@@ -1,0 +1,365 @@
+import { create } from 'zustand';
+import { STARTER_CARDS } from '@card-game/game-core';
+import type { GameEvent, PlayerSnapshot } from '@card-game/game-core';
+import type { ClientCommand, ClientMessage, ServerMessage } from '@card-game/protocol';
+
+type ConnectionStatus = 'DISCONNECTED' | 'CONNECTING' | 'CONNECTED';
+type LobbyPhase = 'LOBBY' | 'QUEUED' | 'WAITING_ROOM' | 'IN_MATCH';
+
+interface StoredSession {
+  roomCode: string;
+  playerId: string;
+  reconnectToken: string;
+  opponentName: string;
+}
+
+interface LogEntry {
+  id: number;
+  text: string;
+}
+
+interface GameStore {
+  connection: ConnectionStatus;
+  phase: LobbyPhase;
+  playerName: string;
+  roomCode: string | null;
+  playerId: string | null;
+  opponentName: string;
+  opponentConnected: boolean;
+  opponentGraceMs: number | null;
+  turnDeadline: number | null;
+  snapshot: PlayerSnapshot | null;
+  logs: LogEntry[];
+  errorMessage: string | null;
+  setPlayerName: (name: string) => void;
+  clearError: () => void;
+  connect: () => void;
+  joinQueue: () => void;
+  leaveQueue: () => void;
+  createRoom: () => void;
+  joinRoom: (code: string) => void;
+  sendCommand: (command: ClientCommand) => void;
+  resetToLobby: () => void;
+}
+
+const SESSION_KEY = 'yugi_h5_session_v1';
+const NAME_KEY = 'yugi_h5_name_v1';
+
+let activeSocket: WebSocket | null = null;
+let manualClose = false;
+let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+let errorTimer: ReturnType<typeof setTimeout> | null = null;
+let logSeq = 0;
+
+function resolveWsUrl(): string {
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${window.location.hostname}:3001/ws`;
+}
+
+function readPlayerName(): string {
+  try {
+    return sessionStorage.getItem(NAME_KEY) || `Duelist-${Math.floor(100 + Math.random() * 899)}`;
+  } catch {
+    return 'Duelist';
+  }
+}
+
+function savePlayerName(name: string): void {
+  try {
+    sessionStorage.setItem(NAME_KEY, name);
+  } catch {
+    return;
+  }
+}
+
+function readSession(): StoredSession | null {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredSession>;
+    if (
+      typeof parsed.roomCode === 'string' &&
+      typeof parsed.playerId === 'string' &&
+      typeof parsed.reconnectToken === 'string'
+    ) {
+      return {
+        roomCode: parsed.roomCode,
+        playerId: parsed.playerId,
+        reconnectToken: parsed.reconnectToken,
+        opponentName: typeof parsed.opponentName === 'string' ? parsed.opponentName : 'Opponent',
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveSession(session: StoredSession): void {
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  } catch {
+    return;
+  }
+}
+
+function clearSession(): void {
+  try {
+    sessionStorage.removeItem(SESSION_KEY);
+  } catch {
+    return;
+  }
+}
+
+function formatEvent(ev: GameEvent, myId: string, opponentName: string): string {
+  const actor = (id: string) => (id === myId ? 'Bạn' : opponentName);
+  switch (ev.type) {
+    case 'MATCH_STARTED':
+      return `Trận bắt đầu — ${actor(ev.firstPlayerId)} đi trước`;
+    case 'CARD_DRAWN':
+      return ev.playerId === myId ? 'Bạn rút 1 lá' : `${opponentName} rút 1 lá (${ev.instanceId})`;
+    case 'MONSTER_SUMMONED':
+      return `${actor(ev.playerId)} triệu hồi ô ${ev.slotIndex + 1} (${ev.position})`;
+    case 'SPELL_CAST':
+      return `${actor(ev.playerId)} kích hoạt ${STARTER_CARDS[ev.definitionId]?.name ?? ev.definitionId}`;
+    case 'CARD_DESTROYED':
+      return `1 lá bị phá hủy (${actor(ev.ownerId)})`;
+    case 'DAMAGE_DEALT':
+      return `${actor(ev.targetPlayerId)} mất ${ev.amount} HP (${ev.source === 'BATTLE' ? 'giao tranh' : 'hiệu ứng'})`;
+    case 'HEALED':
+      return `${actor(ev.targetPlayerId)} hồi ${ev.amount} HP`;
+    case 'TURN_CHANGED':
+      return `Lượt ${ev.turnNumber}: ${actor(ev.nextPlayerId)}`;
+    case 'MATCH_ENDED':
+      return `Kết thúc (${ev.reason}): ${actor(ev.winnerId)} thắng`;
+  }
+}
+
+function sendRaw(msg: ClientMessage): void {
+  if (activeSocket && activeSocket.readyState === WebSocket.OPEN) {
+    activeSocket.send(JSON.stringify(msg));
+  }
+}
+
+export const useGameStore = create<GameStore>((set, get) => {
+  const showError = (text: string) => {
+    if (errorTimer) clearTimeout(errorTimer);
+    set({ errorMessage: text });
+    errorTimer = setTimeout(() => {
+      set({ errorMessage: null });
+    }, 3500);
+  };
+
+  const openSocket = () => {
+    if (
+      activeSocket &&
+      (activeSocket.readyState === WebSocket.OPEN || activeSocket.readyState === WebSocket.CONNECTING)
+    ) {
+      return;
+    }
+
+    manualClose = false;
+    set({ connection: 'CONNECTING' });
+    const ws = new WebSocket(resolveWsUrl());
+    activeSocket = ws;
+
+    ws.onopen = () => {
+      if (activeSocket !== ws) return;
+      set({ connection: 'CONNECTED' });
+      const stored = readSession();
+      if (stored) {
+        sendRaw({
+          type: 'RECONNECT',
+          roomCode: stored.roomCode,
+          playerId: stored.playerId,
+          reconnectToken: stored.reconnectToken,
+        });
+      }
+    };
+
+    ws.onmessage = (event) => {
+      if (activeSocket !== ws) return;
+      let msg: ServerMessage;
+      try {
+        msg = JSON.parse(String(event.data)) as ServerMessage;
+      } catch {
+        return;
+      }
+
+      if (msg.type === 'QUEUED') {
+        set({ phase: 'QUEUED' });
+      } else if (msg.type === 'QUEUE_LEFT') {
+        set({ phase: 'LOBBY' });
+      } else if (msg.type === 'ROOM_CREATED') {
+        saveSession({
+          roomCode: msg.roomCode,
+          playerId: msg.playerId,
+          reconnectToken: msg.reconnectToken,
+          opponentName: 'Opponent',
+        });
+        set({
+          phase: 'WAITING_ROOM',
+          roomCode: msg.roomCode,
+          playerId: msg.playerId,
+          errorMessage: null,
+        });
+      } else if (msg.type === 'MATCH_STARTED') {
+        saveSession({
+          roomCode: msg.roomCode,
+          playerId: msg.playerId,
+          reconnectToken: msg.reconnectToken,
+          opponentName: msg.opponentName,
+        });
+        const newLogs = msg.events.map((ev) => {
+          logSeq += 1;
+          return { id: logSeq, text: formatEvent(ev, msg.playerId, msg.opponentName) };
+        });
+        set({
+          phase: 'IN_MATCH',
+          roomCode: msg.roomCode,
+          playerId: msg.playerId,
+          opponentName: msg.opponentName,
+          opponentConnected: true,
+          opponentGraceMs: null,
+          turnDeadline: msg.turnDeadline,
+          snapshot: msg.snapshot,
+          logs: newLogs.reverse(),
+          errorMessage: null,
+        });
+      } else if (msg.type === 'RECONNECTED') {
+        const stored = readSession();
+        if (stored) {
+          saveSession({ ...stored, opponentName: msg.opponentName });
+        }
+        logSeq += 1;
+        set({
+          phase: 'IN_MATCH',
+          roomCode: msg.roomCode,
+          playerId: msg.playerId,
+          opponentName: msg.opponentName,
+          opponentConnected: true,
+          opponentGraceMs: null,
+          turnDeadline: msg.turnDeadline,
+          snapshot: msg.snapshot,
+          logs: [{ id: logSeq, text: 'Đã khôi phục kết nối vào trận đấu' }],
+          errorMessage: null,
+        });
+      } else if (msg.type === 'STATE_UPDATE') {
+        const current = get();
+        const myId = current.playerId ?? msg.snapshot.self.id;
+        const added = msg.events.map((ev) => {
+          logSeq += 1;
+          return { id: logSeq, text: formatEvent(ev, myId, current.opponentName) };
+        });
+        set({
+          turnDeadline: msg.turnDeadline,
+          snapshot: msg.snapshot,
+          logs: [...added.reverse(), ...current.logs].slice(0, 40),
+        });
+      } else if (msg.type === 'OPPONENT_CONNECTION') {
+        set({
+          opponentConnected: msg.connected,
+          opponentGraceMs: msg.connected ? null : msg.graceMs ?? 60000,
+        });
+      } else if (msg.type === 'ERROR') {
+        if (msg.code === 'ROOM_NOT_FOUND' || msg.code === 'INVALID_TOKEN') {
+          if (get().phase === 'LOBBY') {
+            clearSession();
+          }
+        }
+        showError(msg.message);
+      }
+    };
+
+    ws.onclose = () => {
+      if (activeSocket !== ws) return;
+      activeSocket = null;
+      set({ connection: 'DISCONNECTED' });
+      if (!manualClose) {
+        if (reconnectTimer) clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(() => {
+          openSocket();
+        }, 2000);
+      }
+    };
+  };
+
+  return {
+    connection: 'DISCONNECTED',
+    phase: 'LOBBY',
+    playerName: readPlayerName(),
+    roomCode: null,
+    playerId: null,
+    opponentName: 'Opponent',
+    opponentConnected: true,
+    opponentGraceMs: null,
+    turnDeadline: null,
+    snapshot: null,
+    logs: [],
+    errorMessage: null,
+
+    setPlayerName: (name) => {
+      savePlayerName(name);
+      set({ playerName: name });
+    },
+
+    clearError: () => set({ errorMessage: null }),
+
+    connect: () => openSocket(),
+
+    joinQueue: () => {
+      const name = get().playerName.trim() || 'Duelist';
+      sendRaw({ type: 'JOIN_QUEUE', playerName: name });
+    },
+
+    leaveQueue: () => {
+      sendRaw({ type: 'LEAVE_QUEUE' });
+    },
+
+    createRoom: () => {
+      const name = get().playerName.trim() || 'Duelist';
+      sendRaw({ type: 'CREATE_ROOM', playerName: name });
+    },
+
+    joinRoom: (code) => {
+      const trimmed = code.trim().toUpperCase();
+      if (!trimmed) {
+        showError('Nhập mã phòng trước khi vào');
+        return;
+      }
+      const name = get().playerName.trim() || 'Duelist';
+      sendRaw({ type: 'JOIN_ROOM', roomCode: trimmed, playerName: name });
+    },
+
+    sendCommand: (command) => {
+      sendRaw({ type: 'COMMAND', command });
+    },
+
+    resetToLobby: () => {
+      clearSession();
+      manualClose = true;
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      if (activeSocket) {
+        const old = activeSocket;
+        activeSocket = null;
+        old.close();
+      }
+      set({
+        phase: 'LOBBY',
+        roomCode: null,
+        playerId: null,
+        opponentName: 'Opponent',
+        opponentConnected: true,
+        opponentGraceMs: null,
+        turnDeadline: null,
+        snapshot: null,
+        logs: [],
+        errorMessage: null,
+      });
+      openSocket();
+    },
+  };
+});

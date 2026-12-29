@@ -1,0 +1,132 @@
+import type { GameCommand, GameEvent, PlayerSnapshot } from '@card-game/game-core';
+import { z } from 'zod';
+
+export const MonsterPositionSchema = z.enum(['ATK', 'DEF']);
+
+export const ClientCommandSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('PLAY_MONSTER'),
+    instanceId: z.string().min(1).max(64),
+    slotIndex: z.number().int().min(0).max(2),
+    position: MonsterPositionSchema,
+    targetId: z.string().min(1).max(64).optional(),
+  }),
+  z.object({
+    type: z.literal('PLAY_SPELL'),
+    instanceId: z.string().min(1).max(64),
+    targetId: z.string().min(1).max(64).optional(),
+  }),
+  z.object({
+    type: z.literal('ATTACK'),
+    attackerId: z.string().min(1).max(64),
+    targetId: z.string().min(1).max(64).optional(),
+  }),
+  z.object({
+    type: z.literal('END_TURN'),
+  }),
+]);
+
+export const ClientMessageSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('JOIN_QUEUE'),
+    playerName: z.string().trim().min(1).max(24).optional(),
+  }),
+  z.object({
+    type: z.literal('LEAVE_QUEUE'),
+  }),
+  z.object({
+    type: z.literal('CREATE_ROOM'),
+    playerName: z.string().trim().min(1).max(24).optional(),
+  }),
+  z.object({
+    type: z.literal('JOIN_ROOM'),
+    roomCode: z.string().trim().min(4).max(12),
+    playerName: z.string().trim().min(1).max(24).optional(),
+  }),
+  z.object({
+    type: z.literal('RECONNECT'),
+    roomCode: z.string().trim().min(4).max(12),
+    playerId: z.string().min(1).max(64),
+    reconnectToken: z.string().min(16).max(128),
+  }),
+  z.object({
+    type: z.literal('COMMAND'),
+    command: ClientCommandSchema,
+  }),
+  z.object({
+    type: z.literal('PING'),
+  }),
+]);
+
+export type ClientCommand = z.infer<typeof ClientCommandSchema>;
+export type ClientMessage = z.infer<typeof ClientMessageSchema>;
+
+export function toGameCommand(playerId: string, command: ClientCommand): GameCommand {
+  switch (command.type) {
+    case 'PLAY_MONSTER':
+      return {
+        type: 'PLAY_MONSTER',
+        playerId,
+        instanceId: command.instanceId,
+        slotIndex: command.slotIndex,
+        position: command.position,
+        targetId: command.targetId,
+      };
+    case 'PLAY_SPELL':
+      return {
+        type: 'PLAY_SPELL',
+        playerId,
+        instanceId: command.instanceId,
+        targetId: command.targetId,
+      };
+    case 'ATTACK':
+      return {
+        type: 'ATTACK',
+        playerId,
+        attackerId: command.attackerId,
+        targetId: command.targetId,
+      };
+    case 'END_TURN':
+      return {
+        type: 'END_TURN',
+        playerId,
+      };
+  }
+}
+
+export function parseClientMessage(raw: unknown): ClientMessage | null {
+  const result = ClientMessageSchema.safeParse(raw);
+  return result.success ? result.data : null;
+}
+
+export type ServerMessage =
+  | { type: 'QUEUED' }
+  | { type: 'QUEUE_LEFT' }
+  | { type: 'ROOM_CREATED'; roomCode: string; playerId: string; reconnectToken: string }
+  | {
+      type: 'MATCH_STARTED';
+      roomCode: string;
+      playerId: string;
+      reconnectToken: string;
+      opponentName: string;
+      turnDeadline: number;
+      snapshot: PlayerSnapshot;
+      events: GameEvent[];
+    }
+  | {
+      type: 'STATE_UPDATE';
+      turnDeadline: number | null;
+      snapshot: PlayerSnapshot;
+      events: GameEvent[];
+    }
+  | {
+      type: 'RECONNECTED';
+      roomCode: string;
+      playerId: string;
+      opponentName: string;
+      turnDeadline: number | null;
+      snapshot: PlayerSnapshot;
+    }
+  | { type: 'OPPONENT_CONNECTION'; connected: boolean; graceMs?: number }
+  | { type: 'ERROR'; code: string; message: string }
+  | { type: 'PONG'; serverTime: number };
