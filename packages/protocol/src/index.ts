@@ -1,25 +1,43 @@
 import type { GameCommand, GameEvent, PlayerSnapshot } from '@card-game/game-core';
 import { z } from 'zod';
 
+const MAX_BOARD_SLOT = 4;
+const MAX_ST_SLOT = 4;
+
 export const MonsterPositionSchema = z.enum(['ATK', 'DEF']);
 
 export const ClientCommandSchema = z.discriminatedUnion('type', [
   z.object({
-    type: z.literal('PLAY_MONSTER'),
+    type: z.literal('NORMAL_SUMMON'),
     instanceId: z.string().min(1).max(64),
-    slotIndex: z.number().int().min(0).max(2),
+    slotIndex: z.number().int().min(0).max(MAX_BOARD_SLOT),
     position: MonsterPositionSchema,
+    faceDown: z.boolean().optional(),
+    tributeIds: z.array(z.string().min(1).max(64)).max(2).optional(),
     targetId: z.string().min(1).max(64).optional(),
+    targetSlot: z.number().int().min(0).max(MAX_BOARD_SLOT).optional(),
+  }),
+  z.object({
+    type: z.literal('CHANGE_POSITION'),
+    instanceId: z.string().min(1).max(64),
+  }),
+  z.object({
+    type: z.literal('SET_SPELL_TRAP'),
+    instanceId: z.string().min(1).max(64),
+    slotIndex: z.number().int().min(0).max(MAX_ST_SLOT).optional(),
   }),
   z.object({
     type: z.literal('PLAY_SPELL'),
     instanceId: z.string().min(1).max(64),
+    slotIndex: z.number().int().min(0).max(MAX_ST_SLOT).optional(),
     targetId: z.string().min(1).max(64).optional(),
+    targetSlot: z.number().int().min(0).max(MAX_BOARD_SLOT).optional(),
   }),
   z.object({
     type: z.literal('ATTACK'),
     attackerId: z.string().min(1).max(64),
     targetId: z.string().min(1).max(64).optional(),
+    targetSlot: z.number().int().min(0).max(MAX_BOARD_SLOT).optional(),
   }),
   z.object({
     type: z.literal('END_TURN'),
@@ -63,21 +81,39 @@ export type ClientMessage = z.infer<typeof ClientMessageSchema>;
 
 export function toGameCommand(playerId: string, command: ClientCommand): GameCommand {
   switch (command.type) {
-    case 'PLAY_MONSTER':
+    case 'NORMAL_SUMMON':
       return {
-        type: 'PLAY_MONSTER',
+        type: 'NORMAL_SUMMON',
         playerId,
         instanceId: command.instanceId,
         slotIndex: command.slotIndex,
         position: command.position,
+        faceDown: command.faceDown,
+        tributeIds: command.tributeIds,
         targetId: command.targetId,
+        targetSlot: command.targetSlot,
+      };
+    case 'CHANGE_POSITION':
+      return {
+        type: 'CHANGE_POSITION',
+        playerId,
+        instanceId: command.instanceId,
+      };
+    case 'SET_SPELL_TRAP':
+      return {
+        type: 'SET_SPELL_TRAP',
+        playerId,
+        instanceId: command.instanceId,
+        slotIndex: command.slotIndex,
       };
     case 'PLAY_SPELL':
       return {
         type: 'PLAY_SPELL',
         playerId,
         instanceId: command.instanceId,
+        slotIndex: command.slotIndex,
         targetId: command.targetId,
+        targetSlot: command.targetSlot,
       };
     case 'ATTACK':
       return {
@@ -85,6 +121,7 @@ export function toGameCommand(playerId: string, command: ClientCommand): GameCom
         playerId,
         attackerId: command.attackerId,
         targetId: command.targetId,
+        targetSlot: command.targetSlot,
       };
     case 'END_TURN':
       return {

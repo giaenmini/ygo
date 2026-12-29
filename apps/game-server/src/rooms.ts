@@ -2,15 +2,17 @@ import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import type { WebSocket } from 'ws';
 import {
   DEFAULT_DECK_IDS,
+  DEFAULT_EXTRA_DECK_IDS,
   createMatchState,
   dispatchCommand,
+  sanitizeEventForPlayer,
   sanitizeStateForPlayer,
 } from '@card-game/game-core';
 import type { GameEvent, GameState } from '@card-game/game-core';
 import { toGameCommand } from '@card-game/protocol';
 import type { ClientCommand, ClientMessage, ServerMessage } from '@card-game/protocol';
 
-const TURN_MS = 30_000;
+const TURN_MS = 45_000;
 const GRACE_MS = 60_000;
 const CLEANUP_MS = 120_000;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -49,15 +51,6 @@ function tokensMatch(a: string, b: string): boolean {
   const bb = Buffer.from(b);
   if (ba.length !== bb.length) return false;
   return timingSafeEqual(ba, bb);
-}
-
-function sanitizeEventsForPlayer(events: GameEvent[], viewerId: string): GameEvent[] {
-  return events.map((ev) => {
-    if (ev.type === 'CARD_DRAWN' && ev.playerId !== viewerId) {
-      return { ...ev, instanceId: 'HIDDEN' };
-    }
-    return ev;
-  });
 }
 
 function generateRoomCode(): string {
@@ -361,8 +354,10 @@ export class RoomManager {
       seed,
       p1Id: room.seats[0].playerId,
       p1DeckIds: DEFAULT_DECK_IDS,
+      p1ExtraDeckIds: DEFAULT_EXTRA_DECK_IDS,
       p2Id: room.seats[1].playerId,
       p2DeckIds: DEFAULT_DECK_IDS,
+      p2ExtraDeckIds: DEFAULT_EXTRA_DECK_IDS,
     });
     room.state = state;
     this.resetTurnTimer(room);
@@ -378,7 +373,7 @@ export class RoomManager {
         opponentName: opp.name,
         turnDeadline: room.turnDeadline ?? Date.now() + TURN_MS,
         snapshot: sanitizeStateForPlayer(state, seat.playerId),
-        events: sanitizeEventsForPlayer(events, seat.playerId),
+        events: events.map((ev) => sanitizeEventForPlayer(ev, seat.playerId)),
       });
     }
   }
@@ -390,7 +385,7 @@ export class RoomManager {
         type: 'STATE_UPDATE',
         turnDeadline: room.turnDeadline,
         snapshot: sanitizeStateForPlayer(room.state, seat.playerId),
-        events: sanitizeEventsForPlayer(events, seat.playerId),
+        events: events.map((ev) => sanitizeEventForPlayer(ev, seat.playerId)),
       });
     }
   }

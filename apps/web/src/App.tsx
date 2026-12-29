@@ -1,57 +1,104 @@
 import { useEffect, useState } from 'react';
-import { BOARD_SLOTS, STARTER_CARDS } from '@card-game/game-core';
-import type { CardInstance, MonsterPosition, PlayerSnapshot } from '@card-game/game-core';
+import {
+  BOARD_SLOTS,
+  SPELL_TRAP_SLOTS,
+  STARTER_CARDS,
+  getRequiredTributes,
+  isHiddenCard,
+} from '@card-game/game-core';
+import type {
+  CardInstance,
+  MonsterPosition,
+  PlayerSnapshot,
+  PublicBoardSlot,
+} from '@card-game/game-core';
 import { formatCardEffect, formatWinReason } from './cardText';
 import { getCardArtUrl } from './lib/cardArt';
 import { useGameStore } from './store';
+import type { LogEntry } from './store';
+
+type SummonMode = 'ATK' | 'DEF' | 'SET';
 
 type PendingAction =
   | { kind: 'NONE' }
-  | { kind: 'SUMMON'; card: CardInstance; position: MonsterPosition }
-  | { kind: 'SUMMON_TARGET'; card: CardInstance; slotIndex: number; position: MonsterPosition }
+  | { kind: 'SUMMON_TRIBUTE'; card: CardInstance; mode: SummonMode; required: number; tributeIds: string[] }
+  | { kind: 'SUMMON'; card: CardInstance; mode: SummonMode; tributeIds: string[] }
+  | { kind: 'SUMMON_TARGET'; card: CardInstance; slotIndex: number; mode: SummonMode; tributeIds: string[] }
+  | { kind: 'ST_READY'; card: CardInstance; canPlay: boolean; canSet: boolean }
+  | { kind: 'ST_ACTIVATE'; card: CardInstance }
   | { kind: 'SPELL_TARGET'; card: CardInstance; side: 'ENEMY' | 'SELF' }
-  | { kind: 'SPELL_READY'; card: CardInstance }
-  | { kind: 'ATTACK'; attacker: CardInstance };
+  | { kind: 'MONSTER_ACTION'; card: CardInstance; canAttack: boolean; canChangePos: boolean };
 
 function getInitials(name: string): string {
   const words = name.trim().split(/\s+/).slice(0, 2);
   return words.map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
 }
 
+function getControlledMonsters(snapshot: PlayerSnapshot, controllerId: string): CardInstance[] {
+  const result: CardInstance[] = [];
+  const sourceBoard =
+    controllerId === snapshot.self.id
+      ? snapshot.self.board
+      : snapshot.opponent.board;
+  for (const slot of sourceBoard) {
+    if (slot && !isHiddenCard(slot)) result.push(slot);
+  }
+  for (const m of snapshot.emz) {
+    if (m && m.controllerId === controllerId) result.push(m);
+  }
+  return result;
+}
+
+function enemyHasAnyMonster(snapshot: PlayerSnapshot): boolean {
+  if (snapshot.opponent.board.some((s) => s !== null)) return true;
+  return snapshot.emz.some((m) => m !== null && m.controllerId === snapshot.opponent.id);
+}
+
 function findLiveCard(snapshot: PlayerSnapshot, target: CardInstance | null): CardInstance | null {
   if (!target) return null;
-  const pools: ReadonlyArray<ReadonlyArray<CardInstance | null>> = [
+  const selfPools: ReadonlyArray<ReadonlyArray<CardInstance | null>> = [
     snapshot.self.hand,
     snapshot.self.board,
-    snapshot.opponent.board,
+    snapshot.self.spellTraps,
+    snapshot.self.extraDeck,
     snapshot.self.graveyard,
+    snapshot.emz,
     snapshot.opponent.graveyard,
   ];
-  for (const pool of pools) {
+  for (const pool of selfPools) {
     for (const item of pool) {
-      if (item && item.instanceId === target.instanceId) {
-        return item;
-      }
+      if (item && item.instanceId === target.instanceId) return item;
     }
+  }
+  if (snapshot.self.fieldSpell?.instanceId === target.instanceId) return snapshot.self.fieldSpell;
+  for (const item of snapshot.opponent.board) {
+    if (item && !isHiddenCard(item) && item.instanceId === target.instanceId) return item;
+  }
+  for (const item of snapshot.opponent.spellTraps) {
+    if (item && !isHiddenCard(item) && item.instanceId === target.instanceId) return item;
+  }
+  if (
+    snapshot.opponent.fieldSpell &&
+    !isHiddenCard(snapshot.opponent.fieldSpell) &&
+    snapshot.opponent.fieldSpell.instanceId === target.instanceId
+  ) {
+    return snapshot.opponent.fieldSpell;
   }
   return target;
 }
 
-function canActivateCard(card: CardInstance, snapshot: PlayerSnapshot): boolean {
+function canPlaySpellNow(card: CardInstance, snapshot: PlayerSnapshot, fromHand: boolean): boolean {
   const def = STARTER_CARDS[card.definitionId];
-  if (!def) return false;
+  if (!def || def.kind !== 'SPELL' || !def.spellEffect) return false;
   if (snapshot.activePlayerId !== snapshot.self.id || snapshot.winnerId) return false;
-  if (def.cost > snapshot.self.energy) return false;
-  if (def.kind === 'MONSTER') {
-    return snapshot.self.board.some((s) => s === null);
+  const spellKind = def.spellKind ?? 'NORMAL';
+  if (fromHand && spellKind !== 'FIELD' && !snapshot.self.spellTraps.some((s) => s === null)) {
+    return false;
   }
   const eff = def.spellEffect;
-  if (!eff) return false;
-  if (eff.type === 'DESTROY_MONSTER') {
-    return snapshot.opponent.board.some((m) => m !== null);
-  }
+  if (eff.type === 'DESTROY_MONSTER') return enemyHasAnyMonster(snapshot);
   if (eff.type === 'BUFF_ATK') {
-    return snapshot.self.board.some((m) => m !== null);
+    return getControlledMonsters(snapshot, snapshot.self.id).some((m) => !m.isFaceDown);
   }
   if (eff.type === 'REVIVE_STRONGEST') {
     return (
@@ -60,6 +107,31 @@ function canActivateCard(card: CardInstance, snapshot: PlayerSnapshot): boolean 
     );
   }
   return true;
+}
+
+function canSetCardNow(card: CardInstance, snapshot: PlayerSnapshot): boolean {
+  const def = STARTER_CARDS[card.definitionId];
+  if (!def || (def.kind !== 'SPELL' && def.kind !== 'TRAP')) return false;
+  if (snapshot.activePlayerId !== snapshot.self.id || snapshot.winnerId) return false;
+  if (def.kind === 'SPELL' && def.spellKind === 'FIELD') return true;
+  return snapshot.self.spellTraps.some((s) => s === null);
+}
+
+function canSummonCardNow(card: CardInstance, snapshot: PlayerSnapshot): boolean {
+  const def = STARTER_CARDS[card.definitionId];
+  if (!def || def.kind !== 'MONSTER') return false;
+  if (snapshot.activePlayerId !== snapshot.self.id || snapshot.winnerId) return false;
+  if (snapshot.self.normalSummonUsed) return false;
+  const required = getRequiredTributes(def.level);
+  const controlled = getControlledMonsters(snapshot, snapshot.self.id);
+  if (controlled.length < required) return false;
+  if (required === 0 && !snapshot.self.board.some((s) => s === null)) return false;
+  return true;
+}
+
+function modeToPos(mode: SummonMode): { position: MonsterPosition; faceDown: boolean } {
+  if (mode === 'SET') return { position: 'DEF', faceDown: true };
+  return { position: mode, faceDown: false };
 }
 
 function CardArtwork({ cardId, name }: { cardId: string; name: string }) {
@@ -84,7 +156,7 @@ function CardArtwork({ cardId, name }: { cardId: string; name: string }) {
 interface CardTileProps {
   card: CardInstance;
   selected?: boolean;
-  highlight?: 'NONE' | 'ACTION' | 'TARGET' | 'ATTACK';
+  highlight?: 'NONE' | 'ACTION' | 'TARGET' | 'ATTACK' | 'TRIBUTE';
   disabled?: boolean;
   compact?: boolean;
   onClick?: () => void;
@@ -103,41 +175,74 @@ function CardTile({
   const def = STARTER_CARDS[card.definitionId];
   if (!def) return null;
 
-  const isClickable = Boolean(onClick || onInspect);
+  const isField = def.kind === 'SPELL' && def.spellKind === 'FIELD';
+  const kindClass =
+    def.kind === 'TRAP'
+      ? 'card-trap'
+      : isField
+        ? 'card-field'
+        : def.kind === 'SPELL'
+          ? 'card-spell'
+          : 'card-monster';
+
   const classes = [
     'card',
-    def.kind === 'SPELL' ? 'card-spell' : 'card-monster',
+    kindClass,
     compact ? 'card-compact' : '',
     card.position === 'DEF' ? 'card-def' : '',
+    card.isFaceDown ? 'card-facedown-self' : '',
     selected ? 'card-selected' : '',
     highlight === 'ACTION' ? 'card-playable' : '',
     highlight === 'TARGET' ? 'card-target' : '',
     highlight === 'ATTACK' ? 'card-ready-attack' : '',
+    highlight === 'TRIBUTE' ? 'card-tribute' : '',
     disabled ? 'card-dim' : '',
     !onClick ? 'card-inert' : '',
   ]
     .filter(Boolean)
     .join(' ');
 
+  const topLeft =
+    def.kind === 'MONSTER'
+      ? `★${def.level ?? 4}${def.isTuner ? 'T' : ''}`
+      : def.kind === 'TRAP'
+        ? 'TRAP'
+        : isField
+          ? 'FLD'
+          : 'SPL';
+
+  const topRight =
+    def.kind === 'MONSTER'
+      ? card.isFaceDown
+        ? 'ÚP'
+        : (card.position ?? 'ATK')
+      : def.kind === 'TRAP'
+        ? 'SET'
+        : isField
+          ? 'SÂN'
+          : 'ACT';
+
   return (
     <button
       type="button"
       className={classes}
-      aria-disabled={!isClickable}
       onClick={() => {
-        if (onClick) {
-          onClick();
-        } else if (onInspect) {
-          onInspect();
-        }
+        if (onClick) onClick();
+        else if (onInspect) onInspect();
       }}
       onMouseEnter={onInspect}
       onFocus={onInspect}
     >
       <div className="card-top">
-        <span className="card-cost">{def.cost}</span>
+        <span
+          className={`card-badge ${
+            def.kind === 'MONSTER' ? 'badge-lv' : def.kind === 'TRAP' ? 'badge-trap' : isField ? 'badge-field' : 'badge-spell'
+          }`}
+        >
+          {topLeft}
+        </span>
         <span className={`card-kind ${card.position === 'DEF' ? 'card-kind-def' : ''}`}>
-          {def.kind === 'MONSTER' ? (card.position ?? 'ATK') : 'SPELL'}
+          {topRight}
         </span>
       </div>
 
@@ -155,10 +260,100 @@ function CardTile({
           <span className="stat-def">D {card.currentDefense}</span>
         </div>
       ) : (
-        <div className="card-stats card-stats-spell">
-          <span>INSTANT</span>
+        <div className={`card-stats ${def.kind === 'TRAP' ? 'card-stats-trap' : 'card-stats-spell'}`}>
+          <span>{def.kind === 'TRAP' ? 'BẪY' : isField ? 'SÂN' : 'PHÉP'}</span>
         </div>
       )}
+    </button>
+  );
+}
+
+function HiddenMonsterTile({
+  label,
+  highlightTarget,
+  onClick,
+}: {
+  label: string;
+  highlightTarget: boolean;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`hidden-card-tile ${highlightTarget ? 'card-target' : ''}`}
+      onClick={onClick}
+    >
+      <div className="hidden-card-inner">
+        <span className="hidden-card-label">{label}</span>
+      </div>
+    </button>
+  );
+}
+
+function SpellTrapSquare({
+  slot,
+  emptyLabel,
+  isField,
+  isSelf,
+  highlight,
+  selected,
+  onClick,
+  onInspect,
+}: {
+  slot: PublicBoardSlot;
+  emptyLabel: string;
+  isField?: boolean;
+  isSelf: boolean;
+  highlight?: 'NONE' | 'SET' | 'PLAY';
+  selected?: boolean;
+  onClick?: () => void;
+  onInspect?: (card: CardInstance) => void;
+}) {
+  const classes = [
+    'st-slot',
+    isField ? 'st-field' : '',
+    highlight === 'SET' ? 'slot-summon' : '',
+    highlight === 'PLAY' ? 'st-ready' : '',
+    selected ? 'card-selected' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  if (!slot) {
+    return (
+      <button type="button" className={classes} onClick={onClick} disabled={!onClick}>
+        <span className="st-empty">{emptyLabel}</span>
+      </button>
+    );
+  }
+
+  if (isHiddenCard(slot)) {
+    return (
+      <div className={`${classes} st-back`} title="Lá bài úp">
+        <div className="st-back-inner">{isField ? 'F' : ''}</div>
+      </div>
+    );
+  }
+
+  const def = STARTER_CARDS[slot.definitionId];
+  if (!def) return null;
+
+  return (
+    <button
+      type="button"
+      className={`${classes} ${slot.isFaceDown && isSelf ? 'st-facedown-self' : ''} ${
+        def.kind === 'TRAP' ? 'st-kind-trap' : isField ? 'st-kind-field' : 'st-kind-spell'
+      }`}
+      title={def.name}
+      onClick={() => {
+        if (onClick) onClick();
+        else if (onInspect) onInspect(slot);
+      }}
+      onMouseEnter={() => onInspect?.(slot)}
+      onFocus={() => onInspect?.(slot)}
+    >
+      <CardArtwork key={def.id} cardId={def.id} name={def.name} />
+      {slot.isFaceDown && isSelf && <span className="st-tag">ÚP</span>}
     </button>
   );
 }
@@ -167,7 +362,7 @@ function CardInspector({ card }: { card: CardInstance | null }) {
   if (!card) {
     return (
       <div className="inspector-empty">
-        Di chuột hoặc chạm vào một lá bài để xem ảnh lớn và hiệu ứng.
+        Rê chuột hoặc chạm vào một lá bài để xem ảnh lớn và hiệu ứng.
       </div>
     );
   }
@@ -175,36 +370,45 @@ function CardInspector({ card }: { card: CardInstance | null }) {
   const def = STARTER_CARDS[card.definitionId];
   if (!def) return null;
 
+  const tributes = def.kind === 'MONSTER' ? getRequiredTributes(def.level) : 0;
+  const metaLabel =
+    def.kind === 'MONSTER'
+      ? `QUÁI · ★${def.level ?? 4}${def.isTuner ? ' Tuner' : ''}${tributes > 0 ? ` · ${tributes} HT` : ''} · ${
+          card.isFaceDown ? 'ÚP DEF' : (card.position ?? 'ATK')
+        }`
+      : def.kind === 'TRAP'
+        ? `BẪY · ${def.trapTrigger === 'ON_ATTACK' ? 'Khi bị đánh' : 'Khi triệu hồi'}`
+        : def.spellKind === 'FIELD'
+          ? 'PHÉP SÂN'
+          : 'PHÉP';
+
   return (
     <div className="inspector-body">
       <div className="inspector-art">
         <CardArtwork key={def.id} cardId={def.id} name={def.name} />
       </div>
-      <div className="inspector-head">
-        <span className="card-cost">{def.cost}</span>
-        <span className="inspector-name">{def.name}</span>
-      </div>
-      <div className="inspector-meta">
-        <span>{def.kind === 'MONSTER' ? `QUÁI · ${card.position ?? 'ATK'}` : 'PHÉP · INSTANT'}</span>
-        {def.kind === 'MONSTER' && (
-          <span className="inspector-nums">
-            <span className="stat-atk">A {card.currentAttack}</span>
-            <span className="stat-def">D {card.currentDefense}</span>
-          </span>
-        )}
-      </div>
+      <div className="inspector-name">{def.name}</div>
+      <div className="inspector-meta">{metaLabel}</div>
+      {def.kind === 'MONSTER' && (
+        <div className="inspector-nums">
+          <span className="stat-atk">ATK {card.currentAttack}</span>
+          <span className="stat-def">DEF {card.currentDefense}</span>
+        </div>
+      )}
       <div className="inspector-effect">{formatCardEffect(def)}</div>
     </div>
   );
 }
 
-function GraveyardModal({
+function CardListModal({
   title,
   cards,
+  emptyText,
   onClose,
 }: {
   title: string;
   cards: CardInstance[];
+  emptyText: string;
   onClose: () => void;
 }) {
   const [focused, setFocused] = useState<CardInstance | null>(cards[0] ?? null);
@@ -217,7 +421,7 @@ function GraveyardModal({
           <h3>
             {title} ({cards.length})
           </h3>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
+          <button type="button" className="btn btn-compact btn-secondary" onClick={onClose}>
             Đóng
           </button>
         </div>
@@ -228,7 +432,7 @@ function GraveyardModal({
           </div>
         )}
         {cards.length === 0 ? (
-          <p className="muted-text">Mộ bài đang trống.</p>
+          <p className="muted-text">{emptyText}</p>
         ) : (
           <div className="modal-grid">
             {cards.map((c) => (
@@ -253,7 +457,7 @@ function LogModal({
   onExit,
   onClose,
 }: {
-  logs: Array<{ id: number | string; text: string }>;
+  logs: LogEntry[];
   onExit: () => void;
   onClose: () => void;
 }) {
@@ -263,10 +467,10 @@ function LogModal({
         <div className="modal-header">
           <h3>NHẬT KÝ TRẬN</h3>
           <div className="modal-actions">
-            <button type="button" className="btn btn-danger" onClick={onExit}>
-              Thoát
+            <button type="button" className="btn btn-compact btn-danger" onClick={onExit}>
+              Thoát trận
             </button>
-            <button type="button" className="btn btn-secondary" onClick={onClose}>
+            <button type="button" className="btn btn-compact btn-secondary" onClick={onClose}>
               Đóng
             </button>
           </div>
@@ -363,7 +567,7 @@ function LobbyView() {
             </form>
 
             <p className="muted-text lobby-note">
-              Mở thêm 1 tab trình duyệt cùng địa chỉ để ghép trận hoặc vào chung mã phòng. Mỗi tab giữ phiên kết nối riêng bằng sessionStorage.
+              Bàn chuẩn 5 ô quái + 5 ô Phép/Bẫy + 1 ô Sân + 2 EMZ (6000 LP, deck 24 lá mẫu có Yami, Mirror Force, Trap Hole).
             </p>
           </div>
         )}
@@ -406,23 +610,18 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
     resetToLobby,
   } = useGameStore();
 
-  const [summonPos, setSummonPos] = useState<MonsterPosition>('ATK');
+  const [summonMode, setSummonMode] = useState<SummonMode>('ATK');
   const [pending, setPending] = useState<PendingAction>({ kind: 'NONE' });
   const [timeLeft, setTimeLeft] = useState(0);
-  const [gyView, setGyView] = useState<{ title: string; cards: CardInstance[] } | null>(null);
+  const [listModal, setListModal] = useState<{ title: string; cards: CardInstance[]; emptyText: string } | null>(null);
   const [inspectedCard, setInspectedCard] = useState<CardInstance | null>(null);
   const [showLogModal, setShowLogModal] = useState(false);
 
   const isMyTurn = snapshot.activePlayerId === snapshot.self.id && !snapshot.winnerId;
-  const enemyHasMonsters = snapshot.opponent.board.some((m) => m !== null);
+  const enemyHasMonsters = enemyHasAnyMonster(snapshot);
   const canAttackTurn = snapshot.turnNumber > 1;
 
-  const pendingCard =
-    pending.kind === 'ATTACK'
-      ? pending.attacker
-      : pending.kind === 'NONE'
-        ? null
-        : pending.card;
+  const pendingCard = pending.kind === 'NONE' ? null : pending.card;
   const previewCard = findLiveCard(snapshot, inspectedCard ?? pendingCard);
   const previewDef = previewCard ? STARTER_CARDS[previewCard.definitionId] : undefined;
 
@@ -446,62 +645,99 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
   const handleHandClick = (card: CardInstance) => {
     setInspectedCard(card);
     if (!isMyTurn) return;
+
     if (
-      (pending.kind === 'SUMMON' ||
+      (pending.kind === 'SUMMON_TRIBUTE' ||
+        pending.kind === 'SUMMON' ||
         pending.kind === 'SUMMON_TARGET' ||
-        pending.kind === 'SPELL_TARGET' ||
-        pending.kind === 'SPELL_READY') &&
+        pending.kind === 'ST_READY' ||
+        pending.kind === 'SPELL_TARGET') &&
       pending.card.instanceId === card.instanceId
     ) {
       setPending({ kind: 'NONE' });
       return;
     }
 
-    if (!canActivateCard(card, snapshot)) return;
     const def = STARTER_CARDS[card.definitionId];
     if (!def) return;
 
     if (def.kind === 'MONSTER') {
-      setPending({ kind: 'SUMMON', card, position: summonPos });
+      if (!canSummonCardNow(card, snapshot)) return;
+      const req = getRequiredTributes(def.level);
+      if (req > 0) {
+        setPending({ kind: 'SUMMON_TRIBUTE', card, mode: summonMode, required: req, tributeIds: [] });
+      } else {
+        setPending({ kind: 'SUMMON', card, mode: summonMode, tributeIds: [] });
+      }
       return;
     }
 
-    const eff = def.spellEffect;
-    if (eff?.type === 'DESTROY_MONSTER') {
+    const canPlay = def.kind === 'SPELL' ? canPlaySpellNow(card, snapshot, true) : false;
+    const canSet = canSetCardNow(card, snapshot);
+    if (!canPlay && !canSet) return;
+    setPending({ kind: 'ST_READY', card, canPlay, canSet });
+  };
+
+  const handleTriggerSpellPlay = (card: CardInstance) => {
+    const def = STARTER_CARDS[card.definitionId];
+    if (!def?.spellEffect) return;
+    if (def.spellEffect.type === 'DESTROY_MONSTER') {
       setPending({ kind: 'SPELL_TARGET', card, side: 'ENEMY' });
-    } else if (eff?.type === 'BUFF_ATK') {
+    } else if (def.spellEffect.type === 'BUFF_ATK') {
       setPending({ kind: 'SPELL_TARGET', card, side: 'SELF' });
     } else {
-      setPending({ kind: 'SPELL_READY', card });
+      sendCommand({ type: 'PLAY_SPELL', instanceId: card.instanceId });
+      setPending({ kind: 'NONE' });
     }
   };
 
-  const handleSelfSlotClick = (slotIndex: number, monster: CardInstance | null) => {
+  const handleSelfMonsterClick = (slotIndex: number, monster: CardInstance | null) => {
     if (monster) setInspectedCard(monster);
     if (!isMyTurn) return;
 
-    if (pending.kind === 'SUMMON' && monster === null) {
+    if (pending.kind === 'SUMMON_TRIBUTE' && monster) {
+      const exists = pending.tributeIds.includes(monster.instanceId);
+      const next = exists
+        ? pending.tributeIds.filter((id) => id !== monster.instanceId)
+        : [...pending.tributeIds, monster.instanceId];
+      if (next.length >= pending.required) {
+        setPending({ kind: 'SUMMON', card: pending.card, mode: pending.mode, tributeIds: next });
+      } else {
+        setPending({ ...pending, tributeIds: next });
+      }
+      return;
+    }
+
+    if (pending.kind === 'SUMMON') {
+      const canPlaceHere =
+        slotIndex >= 0 &&
+        (monster === null || pending.tributeIds.includes(monster.instanceId));
+      if (!canPlaceHere) return;
       const def = STARTER_CARDS[pending.card.definitionId];
-      if (def?.monsterEffect?.type === 'DESTROY_OPP_MONSTER' && enemyHasMonsters) {
+      const { position, faceDown } = modeToPos(pending.mode);
+      if (!faceDown && def?.monsterEffect?.type === 'DESTROY_OPP_MONSTER' && enemyHasMonsters) {
         setPending({
           kind: 'SUMMON_TARGET',
           card: pending.card,
           slotIndex,
-          position: pending.position,
+          mode: pending.mode,
+          tributeIds: pending.tributeIds,
         });
         return;
       }
       sendCommand({
-        type: 'PLAY_MONSTER',
+        type: 'NORMAL_SUMMON',
         instanceId: pending.card.instanceId,
         slotIndex,
-        position: pending.position,
+        position,
+        faceDown,
+        tributeIds: pending.tributeIds,
       });
       setPending({ kind: 'NONE' });
       return;
     }
 
-    if (pending.kind === 'SPELL_TARGET' && pending.side === 'SELF' && monster) {
+    if (pending.kind === 'SPELL_TARGET' && pending.side === 'SELF' && monster && !monster.isFaceDown) {
       sendCommand({
         type: 'PLAY_SPELL',
         instanceId: pending.card.instanceId,
@@ -512,53 +748,92 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
     }
 
     if (!monster) return;
-    if (pending.kind === 'ATTACK' && pending.attacker.instanceId === monster.instanceId) {
+    if (pending.kind === 'MONSTER_ACTION' && pending.card.instanceId === monster.instanceId) {
       setPending({ kind: 'NONE' });
       return;
     }
-    if (canAttackTurn && monster.position === 'ATK' && !monster.hasAttacked) {
-      setPending({ kind: 'ATTACK', attacker: monster });
+
+    const canAttack = canAttackTurn && !monster.isFaceDown && monster.position === 'ATK' && !monster.hasAttacked;
+    const canChangePos =
+      monster.summonedTurn !== snapshot.turnNumber && !monster.hasAttacked && !monster.hasChangedPosition;
+
+    if (canAttack || canChangePos) {
+      setPending({ kind: 'MONSTER_ACTION', card: monster, canAttack, canChangePos });
     }
   };
 
-  const handleOpponentSlotClick = (monster: CardInstance | null) => {
-    if (monster) setInspectedCard(monster);
+  const handleOpponentMonsterClick = (slotIndex: number, slot: PublicBoardSlot) => {
+    if (slot && !isHiddenCard(slot)) setInspectedCard(slot);
     if (!isMyTurn) return;
 
-    if (pending.kind === 'SUMMON_TARGET' && monster) {
+    const targetId = slot && !isHiddenCard(slot) ? slot.instanceId : undefined;
+    const targetSlot = slot && isHiddenCard(slot) ? slotIndex : undefined;
+
+    if (pending.kind === 'SUMMON_TARGET' && slot) {
+      const { position, faceDown } = modeToPos(pending.mode);
       sendCommand({
-        type: 'PLAY_MONSTER',
+        type: 'NORMAL_SUMMON',
         instanceId: pending.card.instanceId,
         slotIndex: pending.slotIndex,
-        position: pending.position,
-        targetId: monster.instanceId,
+        position,
+        faceDown,
+        tributeIds: pending.tributeIds,
+        targetId,
+        targetSlot,
       });
       setPending({ kind: 'NONE' });
       return;
     }
 
-    if (pending.kind === 'SPELL_TARGET' && pending.side === 'ENEMY' && monster) {
+    if (pending.kind === 'SPELL_TARGET' && pending.side === 'ENEMY' && slot) {
       sendCommand({
         type: 'PLAY_SPELL',
         instanceId: pending.card.instanceId,
-        targetId: monster.instanceId,
+        targetId,
+        targetSlot,
       });
       setPending({ kind: 'NONE' });
       return;
     }
 
-    if (pending.kind === 'ATTACK') {
+    if (pending.kind === 'MONSTER_ACTION' && pending.canAttack) {
       if (!enemyHasMonsters) {
-        sendCommand({ type: 'ATTACK', attackerId: pending.attacker.instanceId });
+        sendCommand({ type: 'ATTACK', attackerId: pending.card.instanceId });
         setPending({ kind: 'NONE' });
-      } else if (monster) {
+      } else if (slot) {
         sendCommand({
           type: 'ATTACK',
-          attackerId: pending.attacker.instanceId,
-          targetId: monster.instanceId,
+          attackerId: pending.card.instanceId,
+          targetId,
+          targetSlot,
         });
         setPending({ kind: 'NONE' });
       }
+    }
+  };
+
+  const handleSelfStSlotClick = (slotIndex: number, card: CardInstance | null, isField: boolean) => {
+    if (card) setInspectedCard(card);
+    if (!isMyTurn) return;
+
+    if (pending.kind === 'ST_READY' && pending.canSet && (!card || isField)) {
+      const def = STARTER_CARDS[pending.card.definitionId];
+      const matchesZone = isField
+        ? def?.kind === 'SPELL' && def.spellKind === 'FIELD'
+        : !(def?.kind === 'SPELL' && def.spellKind === 'FIELD');
+      if (matchesZone) {
+        sendCommand({
+          type: 'SET_SPELL_TRAP',
+          instanceId: pending.card.instanceId,
+          slotIndex: isField ? undefined : slotIndex,
+        });
+        setPending({ kind: 'NONE' });
+        return;
+      }
+    }
+
+    if (card && card.isFaceDown && canPlaySpellNow(card, snapshot, false)) {
+      setPending({ kind: 'ST_ACTIVATE', card });
     }
   };
 
@@ -567,24 +842,76 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
       return snapshot.winnerId === snapshot.self.id ? 'Bạn đã chiến thắng' : 'Bạn đã thua trận';
     }
     if (!isMyTurn) return `Đang chờ ${opponentName}...`;
-    if (pending.kind === 'SUMMON') return `Chọn ô trống để đặt (${pending.position})`;
+    if (pending.kind === 'SUMMON_TRIBUTE') {
+      return `Chọn ${pending.required - pending.tributeIds.length} quái để hiến tế`;
+    }
+    if (pending.kind === 'SUMMON') {
+      return `Chọn ô trống để ${pending.mode === 'SET' ? 'úp quái' : `gọi (${pending.mode})`}`;
+    }
     if (pending.kind === 'SUMMON_TARGET') return 'Chọn 1 quái địch để phá hủy';
+    if (pending.kind === 'ST_READY') {
+      return `Chọn Kích hoạt / Úp hoặc bấm ô Phép/Bẫy trống`;
+    }
+    if (pending.kind === 'ST_ACTIVATE') {
+      return `Kích hoạt ${STARTER_CARDS[pending.card.definitionId]?.name ?? 'Phép'}?`;
+    }
     if (pending.kind === 'SPELL_TARGET') {
-      return pending.side === 'ENEMY' ? 'Chọn 1 quái địch làm mục tiêu' : 'Chọn 1 quái của bạn để buff';
+      return pending.side === 'ENEMY' ? 'Chọn 1 quái địch làm mục tiêu' : 'Chọn 1 quái ngửa của bạn';
     }
-    if (pending.kind === 'SPELL_READY') {
-      return `Dùng phép ${STARTER_CARDS[pending.card.definitionId]?.name ?? ''}?`;
+    if (pending.kind === 'MONSTER_ACTION') {
+      if (pending.canAttack) {
+        return enemyHasMonsters ? 'Chọn quái địch để đánh' : 'Chọn ô trống đánh thẳng';
+      }
+      return 'Có thể đổi thế quái này';
     }
-    if (pending.kind === 'ATTACK') {
-      return enemyHasMonsters ? 'Chọn quái địch để đánh' : 'Chọn ô trống để đánh thẳng';
-    }
-    return canAttackTurn ? 'Chọn bài để đánh hoặc quái ATK' : 'Lượt 1 cấm tấn công';
+    return canAttackTurn
+      ? snapshot.self.normalSummonUsed
+        ? 'Đã dùng lượt gọi — đánh hoặc kích hoạt Phép/Bẫy'
+        : 'Chọn bài trên tay hoặc quái trên sân'
+      : 'Lượt 1 cấm tấn công';
+  };
+
+  const renderEmzSlot = (emzIdx: 0 | 1) => {
+    const card = snapshot.emz[emzIdx];
+    const isMine = card !== null && card.controllerId === snapshot.self.id;
+    const isEnemy = card !== null && card.controllerId === snapshot.opponent.id;
+    const isTribute =
+      pending.kind === 'SUMMON_TRIBUTE' && isMine;
+    const isTarget =
+      isEnemy &&
+      ((pending.kind === 'MONSTER_ACTION' && pending.canAttack) ||
+        pending.kind === 'SUMMON_TARGET' ||
+        (pending.kind === 'SPELL_TARGET' && pending.side === 'ENEMY'));
+
+    return (
+      <div
+        key={`emz_${emzIdx}`}
+        className={`emz-slot ${isTarget ? 'slot-target' : ''} ${isTribute ? 'slot-summon' : ''}`}
+        onClick={() => {
+          if (card && isMine) handleSelfMonsterClick(-1, card);
+          if (card && isEnemy) handleOpponentMonsterClick(-1, card);
+        }}
+      >
+        {card ? (
+          <CardTile
+            card={card}
+            compact
+            selected={pending.kind === 'SUMMON_TRIBUTE' && pending.tributeIds.includes(card.instanceId)}
+            highlight={isTarget ? 'TARGET' : isTribute ? 'TRIBUTE' : 'NONE'}
+            onInspect={() => setInspectedCard(card)}
+            onClick={() => (isMine ? handleSelfMonsterClick(-1, card) : handleOpponentMonsterClick(-1, card))}
+          />
+        ) : (
+          <span className="slot-empty">EMZ-{emzIdx + 1}</span>
+        )}
+      </div>
+    );
   };
 
   return (
     <div className="arena-layout">
-      <main className="arena-main">
-        <header className="hud-bar">
+      <div className="arena-main">
+        <header className="hud-bar hud-top">
           <div className="hud-identity">
             <span className="hud-name">{opponentName}</span>
             {roomCode && <span className="room-tag">#{roomCode}</span>}
@@ -599,216 +926,411 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             </div>
           </div>
           <div className="hud-stats">
-            <span className="stat-hp">HP {snapshot.opponent.hp}</span>
-            <span className="stat-en">
-              EN {snapshot.opponent.energy}/{snapshot.opponent.maxEnergy}
-            </span>
-            <span className="stat-meta">DECK {snapshot.opponent.deckCount}</span>
+            <span className="stat-lp">LP {snapshot.opponent.hp}</span>
             <button
               type="button"
-              className="stat-btn"
-              onClick={() => setGyView({ title: `Mộ ${opponentName}`, cards: snapshot.opponent.graveyard })}
-            >
-              GY {snapshot.opponent.graveyard.length}
-            </button>
-          </div>
-        </header>
-
-        <section className="board-grid">
-          {Array.from({ length: BOARD_SLOTS }).map((_, idx) => {
-            const card = snapshot.opponent.board[idx] ?? null;
-            const isTarget =
-              (pending.kind === 'ATTACK' && (enemyHasMonsters ? card !== null : true)) ||
-              (pending.kind === 'SUMMON_TARGET' && card !== null) ||
-              (pending.kind === 'SPELL_TARGET' && pending.side === 'ENEMY' && card !== null);
-
-            return (
-              <div
-                key={`opp_${idx}`}
-                className={`board-slot ${isTarget ? 'slot-target' : ''}`}
-                onClick={() => {
-                  if (!card && pending.kind === 'ATTACK' && !enemyHasMonsters) {
-                    handleOpponentSlotClick(null);
-                  }
-                }}
-              >
-                {card ? (
-                  <CardTile
-                    card={card}
-                    compact
-                    highlight={isTarget ? 'TARGET' : 'NONE'}
-                    onInspect={() => setInspectedCard(card)}
-                    onClick={() => handleOpponentSlotClick(card)}
-                  />
-                ) : (
-                  <span className="slot-empty">{isTarget ? 'ĐÁNH THẲNG' : `O-${idx + 1}`}</span>
-                )}
-              </div>
-            );
-          })}
-        </section>
-
-        <div className="center-bar">
-          <div className="center-left">
-            <span className={`turn-chip ${isMyTurn ? 'turn-mine' : 'turn-opp'}`}>
-              LƯỢT {snapshot.turnNumber} · {isMyTurn ? 'BẠN' : 'ĐỊCH'}
-            </span>
-            <span className={`timer-chip ${timeLeft <= 8 && isMyTurn ? 'timer-low' : ''}`}>
-              {timeLeft}s
-            </span>
-          </div>
-
-          <div className="prompt-text">{renderPromptText()}</div>
-
-          <div className="center-actions">
-            {pending.kind === 'SPELL_READY' && (
-              <button
-                type="button"
-                className="btn btn-compact btn-primary"
-                onClick={() => {
-                  sendCommand({ type: 'PLAY_SPELL', instanceId: pending.card.instanceId });
-                  setPending({ kind: 'NONE' });
-                }}
-              >
-                Dùng ngay
-              </button>
-            )}
-            {pending.kind === 'SUMMON_TARGET' && (
-              <button
-                type="button"
-                className="btn btn-compact btn-secondary"
-                onClick={() => {
-                  sendCommand({
-                    type: 'PLAY_MONSTER',
-                    instanceId: pending.card.instanceId,
-                    slotIndex: pending.slotIndex,
-                    position: pending.position,
-                  });
-                  setPending({ kind: 'NONE' });
-                }}
-              >
-                Bỏ qua
-              </button>
-            )}
-            {pending.kind === 'ATTACK' && !enemyHasMonsters && (
-              <button
-                type="button"
-                className="btn btn-compact btn-danger"
-                onClick={() => {
-                  sendCommand({ type: 'ATTACK', attackerId: pending.attacker.instanceId });
-                  setPending({ kind: 'NONE' });
-                }}
-              >
-                Đánh thẳng
-              </button>
-            )}
-            {pending.kind !== 'NONE' && (
-              <button
-                type="button"
-                className="btn btn-compact btn-secondary"
-                onClick={() => setPending({ kind: 'NONE' })}
-              >
-                Hủy
-              </button>
-            )}
-            <button
-              type="button"
-              className="btn btn-compact btn-secondary mobile-only-btn"
+              className="mini-btn mobile-only-btn"
               onClick={() => setShowLogModal(true)}
             >
               LOG
             </button>
-            <button
-              type="button"
-              className="btn btn-compact btn-primary"
-              disabled={!isMyTurn}
-              onClick={() => sendCommand({ type: 'END_TURN' })}
-            >
-              Kết thúc
-            </button>
           </div>
-        </div>
+        </header>
 
-        <section className="board-grid">
-          {Array.from({ length: BOARD_SLOTS }).map((_, idx) => {
-            const card = snapshot.self.board[idx] ?? null;
-            const canSummonHere = pending.kind === 'SUMMON' && card === null;
-            const isBuffTarget = pending.kind === 'SPELL_TARGET' && pending.side === 'SELF' && card !== null;
-            const canAttack =
-              isMyTurn && canAttackTurn && card !== null && card.position === 'ATK' && !card.hasAttacked;
-            const selected =
-              pending.kind === 'ATTACK' && card !== null && pending.attacker.instanceId === card.instanceId;
-
-            return (
-              <div
-                key={`self_${idx}`}
-                className={`board-slot ${canSummonHere ? 'slot-summon' : ''} ${isBuffTarget ? 'slot-target' : ''}`}
-                onClick={() => {
-                  if (!card && canSummonHere) handleSelfSlotClick(idx, null);
-                }}
-              >
-                {card ? (
-                  <CardTile
-                    card={card}
-                    compact
-                    selected={selected}
-                    highlight={isBuffTarget ? 'TARGET' : canAttack ? 'ATTACK' : 'NONE'}
-                    disabled={card.hasAttacked}
-                    onInspect={() => setInspectedCard(card)}
-                    onClick={() => handleSelfSlotClick(idx, card)}
-                  />
-                ) : (
-                  <span className="slot-empty">{canSummonHere ? `ĐẶT (${pending.position})` : `S-${idx + 1}`}</span>
-                )}
+        <div className="field-wings">
+          <div className="wing-left">
+            <div className="stack-group">
+              <div className="pile-box">
+                <span className="pile-label">DECK</span>
+                <span className="pile-count">{snapshot.opponent.deckCount}</span>
               </div>
-            );
-          })}
-        </section>
+              <button
+                type="button"
+                className="pile-box pile-btn"
+                onClick={() =>
+                  setListModal({
+                    title: `Mộ ${opponentName}`,
+                    cards: snapshot.opponent.graveyard,
+                    emptyText: 'Mộ đối thủ đang trống.',
+                  })
+                }
+              >
+                <span className="pile-label">GY</span>
+                <span className="pile-count">{snapshot.opponent.graveyard.length}</span>
+              </button>
+              <div className="pile-box pile-extra">
+                <span className="pile-label">EXTRA</span>
+                <span className="pile-count">{snapshot.opponent.extraDeckCount}</span>
+              </div>
+            </div>
 
-        <div className="bottom-dock">
-          <footer className="hud-bar">
-            <div className="hud-identity">
-              <span className="hud-name">{playerName}</span>
-              <div className="pos-toggle">
+            <div className="stack-group">
+              <button
+                type="button"
+                className="pile-box pile-btn pile-extra"
+                onClick={() =>
+                  setListModal({
+                    title: 'Extra Deck của bạn',
+                    cards: snapshot.self.extraDeck,
+                    emptyText: 'Chưa có quái Fusion / Synchro / Xyz / Link (sẽ nạp ở v0.3+).',
+                  })
+                }
+              >
+                <span className="pile-label">EXTRA</span>
+                <span className="pile-count">{snapshot.self.extraDeck.length}</span>
+              </button>
+              <button
+                type="button"
+                className="pile-box pile-btn"
+                onClick={() =>
+                  setListModal({
+                    title: 'Mộ của bạn',
+                    cards: snapshot.self.graveyard,
+                    emptyText: 'Mộ bài đang trống.',
+                  })
+                }
+              >
+                <span className="pile-label">GY</span>
+                <span className="pile-count">{snapshot.self.graveyard.length}</span>
+              </button>
+              <div className="pile-box">
+                <span className="pile-label">DECK</span>
+                <span className="pile-count">{snapshot.self.deckCount}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="wing-center">
+            <section className="mmz-grid">
+              {Array.from({ length: BOARD_SLOTS }).map((_, idx) => {
+                const slot = snapshot.opponent.board[idx] ?? null;
+                const isTarget =
+                  (pending.kind === 'MONSTER_ACTION' &&
+                    pending.canAttack &&
+                    (enemyHasMonsters ? slot !== null : true)) ||
+                  (pending.kind === 'SUMMON_TARGET' && slot !== null) ||
+                  (pending.kind === 'SPELL_TARGET' && pending.side === 'ENEMY' && slot !== null);
+
+                return (
+                  <div
+                    key={`opp_${idx}`}
+                    className={`board-slot ${isTarget ? 'slot-target' : ''}`}
+                    onClick={() => {
+                      if (!slot && pending.kind === 'MONSTER_ACTION' && pending.canAttack && !enemyHasMonsters) {
+                        handleOpponentMonsterClick(idx, null);
+                      }
+                    }}
+                  >
+                    {slot ? (
+                      isHiddenCard(slot) ? (
+                        <HiddenMonsterTile
+                          label="ÚP · DEF"
+                          highlightTarget={isTarget}
+                          onClick={() => handleOpponentMonsterClick(idx, slot)}
+                        />
+                      ) : (
+                        <CardTile
+                          card={slot}
+                          compact
+                          highlight={isTarget ? 'TARGET' : 'NONE'}
+                          onInspect={() => setInspectedCard(slot)}
+                          onClick={() => handleOpponentMonsterClick(idx, slot)}
+                        />
+                      )
+                    ) : (
+                      <span className="slot-empty">{isTarget ? 'ĐÁNH' : `O-${idx + 1}`}</span>
+                    )}
+                  </div>
+                );
+              })}
+            </section>
+
+            <div className="emz-row">
+              <div className="emz-info">
+                <span className={`turn-chip ${isMyTurn ? 'turn-mine' : 'turn-opp'}`}>
+                  T{snapshot.turnNumber} · {isMyTurn ? 'BẠN' : 'ĐỊCH'}
+                </span>
+                <span className={`timer-chip ${timeLeft <= 10 && isMyTurn ? 'timer-low' : ''}`}>
+                  {timeLeft}s
+                </span>
+              </div>
+
+              {renderEmzSlot(0)}
+
+              <div className="prompt-box">
+                <span className="prompt-text">{renderPromptText()}</span>
+              </div>
+
+              {renderEmzSlot(1)}
+
+              <div className="emz-end">
                 <button
                   type="button"
-                  className={`mini-btn ${summonPos === 'ATK' ? 'mini-active' : ''}`}
-                  onClick={() => {
-                    setSummonPos('ATK');
-                    if (pending.kind === 'SUMMON') {
-                      setPending({ ...pending, position: 'ATK' });
-                    }
-                  }}
+                  className="btn btn-compact btn-primary"
+                  disabled={!isMyTurn}
+                  onClick={() => sendCommand({ type: 'END_TURN' })}
                 >
-                  ATK
-                </button>
-                <button
-                  type="button"
-                  className={`mini-btn ${summonPos === 'DEF' ? 'mini-active' : ''}`}
-                  onClick={() => {
-                    setSummonPos('DEF');
-                    if (pending.kind === 'SUMMON') {
-                      setPending({ ...pending, position: 'DEF' });
-                    }
-                  }}
-                >
-                  DEF
+                  Kết thúc
                 </button>
               </div>
             </div>
-            <div className="hud-stats">
-              <span className="stat-hp">HP {snapshot.self.hp}</span>
-              <span className="stat-en">
-                EN {snapshot.self.energy}/{snapshot.self.maxEnergy}
+
+            <section className="mmz-grid">
+              {Array.from({ length: BOARD_SLOTS }).map((_, idx) => {
+                const card = snapshot.self.board[idx] ?? null;
+                const isSelectedTribute =
+                  card !== null &&
+                  ((pending.kind === 'SUMMON_TRIBUTE' && pending.tributeIds.includes(card.instanceId)) ||
+                    (pending.kind === 'SUMMON' && pending.tributeIds.includes(card.instanceId)));
+                const canSummonHere =
+                  pending.kind === 'SUMMON' && (card === null || pending.tributeIds.includes(card.instanceId));
+                const isTributeCandidate = pending.kind === 'SUMMON_TRIBUTE' && card !== null;
+                const isBuffTarget =
+                  pending.kind === 'SPELL_TARGET' &&
+                  pending.side === 'SELF' &&
+                  card !== null &&
+                  !card.isFaceDown;
+                const canAttack =
+                  isMyTurn &&
+                  canAttackTurn &&
+                  card !== null &&
+                  !card.isFaceDown &&
+                  card.position === 'ATK' &&
+                  !card.hasAttacked;
+                const selected =
+                  isSelectedTribute ||
+                  (pending.kind === 'MONSTER_ACTION' &&
+                    card !== null &&
+                    pending.card.instanceId === card.instanceId);
+
+                return (
+                  <div
+                    key={`self_${idx}`}
+                    className={`board-slot ${canSummonHere ? 'slot-summon' : ''} ${
+                      isBuffTarget ? 'slot-target' : ''
+                    }`}
+                    onClick={() => {
+                      if (!card && canSummonHere) handleSelfMonsterClick(idx, null);
+                    }}
+                  >
+                    {card ? (
+                      <CardTile
+                        card={card}
+                        compact
+                        selected={selected}
+                        highlight={
+                          isTributeCandidate
+                            ? 'TRIBUTE'
+                            : isBuffTarget
+                              ? 'TARGET'
+                              : canAttack
+                                ? 'ATTACK'
+                                : 'NONE'
+                        }
+                        disabled={card.hasAttacked}
+                        onInspect={() => setInspectedCard(card)}
+                        onClick={() => handleSelfMonsterClick(idx, card)}
+                      />
+                    ) : (
+                      <span className="slot-empty">
+                        {canSummonHere ? (pending.mode === 'SET' ? 'ÚP' : pending.mode) : `S-${idx + 1}`}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </section>
+          </div>
+
+          <div className="wing-right">
+            <div className="st-cluster">
+              {Array.from({ length: SPELL_TRAP_SLOTS }).map((_, idx) => (
+                <SpellTrapSquare
+                  key={`opp_st_${idx}`}
+                  slot={snapshot.opponent.spellTraps[idx] ?? null}
+                  emptyLabel={`P${idx + 1}`}
+                  isSelf={false}
+                  onInspect={(c) => setInspectedCard(c)}
+                />
+              ))}
+              <SpellTrapSquare
+                slot={snapshot.opponent.fieldSpell}
+                emptyLabel="FLD"
+                isField
+                isSelf={false}
+                onInspect={(c) => setInspectedCard(c)}
+              />
+            </div>
+
+            <div className="st-cluster">
+              {Array.from({ length: SPELL_TRAP_SLOTS }).map((_, idx) => {
+                const card = snapshot.self.spellTraps[idx] ?? null;
+                const canSetHere =
+                  pending.kind === 'ST_READY' &&
+                  pending.canSet &&
+                  !card &&
+                  !(
+                    STARTER_CARDS[pending.card.definitionId]?.kind === 'SPELL' &&
+                    STARTER_CARDS[pending.card.definitionId]?.spellKind === 'FIELD'
+                  );
+                const canFlipPlay =
+                  card !== null && card.isFaceDown && canPlaySpellNow(card, snapshot, false);
+                return (
+                  <SpellTrapSquare
+                    key={`self_st_${idx}`}
+                    slot={card}
+                    emptyLabel={`P${idx + 1}`}
+                    isSelf
+                    highlight={canSetHere ? 'SET' : canFlipPlay ? 'PLAY' : 'NONE'}
+                    selected={pending.kind === 'ST_ACTIVATE' && card !== null && pending.card.instanceId === card.instanceId}
+                    onInspect={(c) => setInspectedCard(c)}
+                    onClick={() => handleSelfStSlotClick(idx, card, false)}
+                  />
+                );
+              })}
+              <SpellTrapSquare
+                slot={snapshot.self.fieldSpell}
+                emptyLabel="FLD"
+                isField
+                isSelf
+                highlight={
+                  pending.kind === 'ST_READY' &&
+                  pending.canSet &&
+                  STARTER_CARDS[pending.card.definitionId]?.kind === 'SPELL' &&
+                  STARTER_CARDS[pending.card.definitionId]?.spellKind === 'FIELD'
+                    ? 'SET'
+                    : snapshot.self.fieldSpell?.isFaceDown &&
+                        canPlaySpellNow(snapshot.self.fieldSpell, snapshot, false)
+                      ? 'PLAY'
+                      : 'NONE'
+                }
+                selected={
+                  pending.kind === 'ST_ACTIVATE' &&
+                  snapshot.self.fieldSpell !== null &&
+                  pending.card.instanceId === snapshot.self.fieldSpell.instanceId
+                }
+                onInspect={(c) => setInspectedCard(c)}
+                onClick={() => handleSelfStSlotClick(0, snapshot.self.fieldSpell, true)}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="bottom-dock">
+          <footer className="hud-bar hud-bottom">
+            <div className="hud-identity">
+              <span className="hud-name">{playerName}</span>
+              <span className="stat-lp">LP {snapshot.self.hp}</span>
+              <span className={`summon-chip ${snapshot.self.normalSummonUsed ? 'summon-used' : ''}`}>
+                {snapshot.self.normalSummonUsed ? 'ĐÃ GỌI' : 'LƯỢT GỌI: 1'}
               </span>
-              <span className="stat-meta">DECK {snapshot.self.deckCount}</span>
-              <button
-                type="button"
-                className="stat-btn"
-                onClick={() => setGyView({ title: 'Mộ của bạn', cards: snapshot.self.graveyard })}
-              >
-                GY {snapshot.self.graveyard.length}
-              </button>
+              <div className="pos-toggle">
+                {(['ATK', 'DEF', 'SET'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={`mini-btn ${summonMode === m ? 'mini-active' : ''}`}
+                    onClick={() => {
+                      setSummonMode(m);
+                      if (
+                        pending.kind === 'SUMMON' ||
+                        pending.kind === 'SUMMON_TRIBUTE' ||
+                        pending.kind === 'SUMMON_TARGET'
+                      ) {
+                        setPending({ ...pending, mode: m });
+                      }
+                    }}
+                  >
+                    {m === 'SET' ? 'ÚP' : m}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="action-strip">
+              {pending.kind === 'ST_READY' && pending.canPlay && (
+                <button
+                  type="button"
+                  className="btn btn-compact btn-primary"
+                  onClick={() => handleTriggerSpellPlay(pending.card)}
+                >
+                  Kích hoạt
+                </button>
+              )}
+              {pending.kind === 'ST_READY' && pending.canSet && (
+                <button
+                  type="button"
+                  className="btn btn-compact btn-secondary"
+                  onClick={() => {
+                    sendCommand({ type: 'SET_SPELL_TRAP', instanceId: pending.card.instanceId });
+                    setPending({ kind: 'NONE' });
+                  }}
+                >
+                  Úp bài
+                </button>
+              )}
+              {pending.kind === 'ST_ACTIVATE' && (
+                <button
+                  type="button"
+                  className="btn btn-compact btn-primary"
+                  onClick={() => handleTriggerSpellPlay(pending.card)}
+                >
+                  Kích hoạt
+                </button>
+              )}
+              {pending.kind === 'SUMMON_TARGET' && (
+                <button
+                  type="button"
+                  className="btn btn-compact btn-secondary"
+                  onClick={() => {
+                    const { position, faceDown } = modeToPos(pending.mode);
+                    sendCommand({
+                      type: 'NORMAL_SUMMON',
+                      instanceId: pending.card.instanceId,
+                      slotIndex: pending.slotIndex,
+                      position,
+                      faceDown,
+                      tributeIds: pending.tributeIds,
+                    });
+                    setPending({ kind: 'NONE' });
+                  }}
+                >
+                  Bỏ qua
+                </button>
+              )}
+              {pending.kind === 'MONSTER_ACTION' && pending.canChangePos && (
+                <button
+                  type="button"
+                  className="btn btn-compact btn-secondary"
+                  onClick={() => {
+                    sendCommand({ type: 'CHANGE_POSITION', instanceId: pending.card.instanceId });
+                    setPending({ kind: 'NONE' });
+                  }}
+                >
+                  {pending.card.isFaceDown ? 'Lật ATK' : pending.card.position === 'ATK' ? 'Sang DEF' : 'Sang ATK'}
+                </button>
+              )}
+              {pending.kind === 'MONSTER_ACTION' && pending.canAttack && !enemyHasMonsters && (
+                <button
+                  type="button"
+                  className="btn btn-compact btn-danger"
+                  onClick={() => {
+                    sendCommand({ type: 'ATTACK', attackerId: pending.card.instanceId });
+                    setPending({ kind: 'NONE' });
+                  }}
+                >
+                  Đánh thẳng
+                </button>
+              )}
+              {pending.kind !== 'NONE' && (
+                <button
+                  type="button"
+                  className="btn btn-compact btn-secondary"
+                  onClick={() => setPending({ kind: 'NONE' })}
+                >
+                  Hủy
+                </button>
+              )}
             </div>
           </footer>
 
@@ -822,12 +1344,19 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
 
           <section className="hand-tray">
             {snapshot.self.hand.map((card) => {
-              const playable = canActivateCard(card, snapshot);
+              const def = STARTER_CARDS[card.definitionId];
+              const playable =
+                def?.kind === 'MONSTER'
+                  ? canSummonCardNow(card, snapshot)
+                  : def?.kind === 'SPELL'
+                    ? canPlaySpellNow(card, snapshot, true) || canSetCardNow(card, snapshot)
+                    : canSetCardNow(card, snapshot);
               const selected =
                 (pending.kind === 'SUMMON' ||
+                  pending.kind === 'SUMMON_TRIBUTE' ||
                   pending.kind === 'SUMMON_TARGET' ||
-                  pending.kind === 'SPELL_TARGET' ||
-                  pending.kind === 'SPELL_READY') &&
+                  pending.kind === 'ST_READY' ||
+                  pending.kind === 'SPELL_TARGET') &&
                 pending.card.instanceId === card.instanceId;
 
               return (
@@ -846,7 +1375,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
         </div>
 
         {errorMessage && <div className="error-toast">{errorMessage}</div>}
-      </main>
+      </div>
 
       <aside className="side-panel">
         <div className="inspector-panel">
@@ -873,7 +1402,14 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
         </div>
       </aside>
 
-      {gyView && <GraveyardModal title={gyView.title} cards={gyView.cards} onClose={() => setGyView(null)} />}
+      {listModal && (
+        <CardListModal
+          title={listModal.title}
+          cards={listModal.cards}
+          emptyText={listModal.emptyText}
+          onClose={() => setListModal(null)}
+        />
+      )}
 
       {showLogModal && (
         <LogModal

@@ -11,5 +11,8 @@
   "axe_of_despair": { "name": "Axe of Despair" },
   "fissure": { "name": "Fissure" },
   "monster_reborn": { "name": "Monster Reborn" },
-  "dark_hole": { "name": "Dark Hole" }
+  "dark_hole": { "name": "Dark Hole" },
+  "yami": { "name": "Yami" },
+  "mirror_force": { "name": "Mirror Force" },
+  "trap_hole": { "name": "Trap Hole" }
 }

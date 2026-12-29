@@ -10,23 +10,62 @@ import type {
   PlayerState,
 } from './types';
 
-export const STARTING_HP = 4000;
-export const BOARD_SLOTS = 3;
+export const STARTING_HP = 6000;
+export const BOARD_SLOTS = 5;
+export const SPELL_TRAP_SLOTS = 5;
+export const EMZ_SLOTS = 2;
+export const EMZ_LINKED_COLUMNS = [1, 3] as const;
 export const MAX_HAND_SIZE = 7;
-export const MAX_ENERGY_CAP = 10;
 export const MAX_TURNS = 60;
+export const MIN_DECK_SIZE = 20;
+export const MAX_DECK_SIZE = 40;
+export const MAX_EXTRA_DECK_SIZE = 15;
+
+type MonsterRef =
+  | { zone: 'BOARD'; ownerId: PlayerId; index: number }
+  | { zone: 'EMZ'; index: number };
+
+export function getRequiredTributes(level?: number): number {
+  const lv = level ?? 4;
+  if (lv <= 4) return 0;
+  if (lv <= 6) return 1;
+  return 2;
+}
+
+function isExtraDeckFrame(def: CardDefinition): boolean {
+  return (
+    def.monsterFrame === 'FUSION' ||
+    def.monsterFrame === 'SYNCHRO' ||
+    def.monsterFrame === 'XYZ' ||
+    def.monsterFrame === 'LINK'
+  );
+}
+
+function cloneCard(card: CardInstance): CardInstance {
+  return {
+    ...card,
+    overlays: card.overlays.map(cloneCard),
+  };
+}
 
 function cloneState(state: GameState): GameState {
   const clonePlayer = (p: PlayerState): PlayerState => ({
     ...p,
-    deck: p.deck.map((c) => ({ ...c })),
-    hand: p.hand.map((c) => ({ ...c })),
-    board: p.board.map((c) => (c ? { ...c } : null)),
-    graveyard: p.graveyard.map((c) => ({ ...c })),
+    deck: p.deck.map(cloneCard),
+    extraDeck: p.extraDeck.map(cloneCard),
+    hand: p.hand.map(cloneCard),
+    board: p.board.map((c) => (c ? cloneCard(c) : null)),
+    spellTraps: p.spellTraps.map((c) => (c ? cloneCard(c) : null)),
+    fieldSpell: p.fieldSpell ? cloneCard(p.fieldSpell) : null,
+    graveyard: p.graveyard.map(cloneCard),
   });
 
   return {
     ...state,
+    emz: [
+      state.emz[0] ? cloneCard(state.emz[0]) : null,
+      state.emz[1] ? cloneCard(state.emz[1]) : null,
+    ],
     order: [...state.order] as [PlayerId, PlayerId],
     players: {
       [state.order[0]]: clonePlayer(state.players[state.order[0]]),
@@ -39,10 +78,147 @@ function getOpponentId(state: GameState, playerId: PlayerId): PlayerId {
   return state.order[0] === playerId ? state.order[1] : state.order[0];
 }
 
+function getCardAtRef(state: GameState, ref: MonsterRef): CardInstance | null {
+  if (ref.zone === 'EMZ') return state.emz[ref.index];
+  return state.players[ref.ownerId].board[ref.index];
+}
+
+function findControlledMonsterRef(
+  state: GameState,
+  controllerId: PlayerId,
+  instanceId: string
+): MonsterRef | null {
+  const board = state.players[controllerId].board;
+  for (let i = 0; i < BOARD_SLOTS; i += 1) {
+    if (board[i]?.instanceId === instanceId) {
+      return { zone: 'BOARD', ownerId: controllerId, index: i };
+    }
+  }
+  for (let i = 0; i < EMZ_SLOTS; i += 1) {
+    const card = state.emz[i];
+    if (card && card.controllerId === controllerId && card.instanceId === instanceId) {
+      return { zone: 'EMZ', index: i };
+    }
+  }
+  return null;
+}
+
+function findEnemyMonsterRef(
+  state: GameState,
+  oppId: PlayerId,
+  targetId?: string,
+  targetSlot?: number
+): MonsterRef | null {
+  if (targetId) {
+    return findControlledMonsterRef(state, oppId, targetId);
+  }
+  if (targetSlot !== undefined && targetSlot >= 0 && targetSlot < BOARD_SLOTS) {
+    if (state.players[oppId].board[targetSlot]) {
+      return { zone: 'BOARD', ownerId: oppId, index: targetSlot };
+    }
+  }
+  return null;
+}
+
+function listControlledMonsterRefs(state: GameState, controllerId: PlayerId): MonsterRef[] {
+  const refs: MonsterRef[] = [];
+  const board = state.players[controllerId].board;
+  for (let i = 0; i < BOARD_SLOTS; i += 1) {
+    if (board[i]) refs.push({ zone: 'BOARD', ownerId: controllerId, index: i });
+  }
+  for (let i = 0; i < EMZ_SLOTS; i += 1) {
+    if (state.emz[i]?.controllerId === controllerId) refs.push({ zone: 'EMZ', index: i });
+  }
+  return refs;
+}
+
+function sendCardToGraveyard(
+  state: GameState,
+  card: CardInstance,
+  catalog: Record<string, CardDefinition>,
+  events: GameEvent[],
+  emitDestroyed: boolean
+): void {
+  const overlays = card.overlays.splice(0, card.overlays.length);
+  for (const ov of overlays) {
+    sendCardToGraveyard(state, ov, catalog, events, true);
+  }
+  const def = catalog[card.definitionId];
+  card.zone = 'GRAVEYARD';
+  card.controllerId = card.ownerId;
+  card.slotIndex = undefined;
+  card.position = undefined;
+  card.isFaceDown = false;
+  card.setTurn = undefined;
+  card.summonedTurn = undefined;
+  card.hasAttacked = false;
+  card.hasChangedPosition = false;
+  card.atkModifier = 0;
+  card.defModifier = 0;
+  card.currentAttack = def?.attack ?? 0;
+  card.currentDefense = def?.defense ?? 0;
+  state.players[card.ownerId].graveyard.push(card);
+  if (emitDestroyed) {
+    events.push({ type: 'CARD_DESTROYED', instanceId: card.instanceId, ownerId: card.ownerId });
+  }
+}
+
+function destroyMonsterAtRef(
+  state: GameState,
+  ref: MonsterRef,
+  catalog: Record<string, CardDefinition>,
+  events: GameEvent[],
+  emitDestroyed = true
+): void {
+  const card = getCardAtRef(state, ref);
+  if (!card) return;
+  if (ref.zone === 'EMZ') {
+    state.emz[ref.index] = null;
+  } else {
+    state.players[ref.ownerId].board[ref.index] = null;
+  }
+  sendCardToGraveyard(state, card, catalog, events, emitDestroyed);
+}
+
+function recalculateBoardStats(state: GameState, catalog: Record<string, CardDefinition>): void {
+  let fieldAtkBonus = 0;
+  let fieldDefBonus = 0;
+
+  for (const pid of state.order) {
+    const field = state.players[pid].fieldSpell;
+    if (!field || field.isFaceDown) continue;
+    const eff = catalog[field.definitionId]?.spellEffect;
+    if (eff?.type === 'FIELD_BUFF') {
+      fieldAtkBonus += eff.atk;
+      fieldDefBonus += eff.def;
+    }
+  }
+
+  const updateMonster = (card: CardInstance | null): void => {
+    if (!card) return;
+    const def = catalog[card.definitionId];
+    const baseAtk = def?.attack ?? 0;
+    const baseDef = def?.defense ?? 0;
+    if (card.isFaceDown) {
+      card.currentAttack = baseAtk;
+      card.currentDefense = baseDef;
+    } else {
+      card.currentAttack = Math.max(0, baseAtk + card.atkModifier + fieldAtkBonus);
+      card.currentDefense = Math.max(0, baseDef + card.defModifier + fieldDefBonus);
+    }
+  };
+
+  for (const pid of state.order) {
+    for (const card of state.players[pid].board) updateMonster(card);
+  }
+  for (const card of state.emz) updateMonster(card);
+}
+
 function drawCards(
   state: GameState,
   playerId: PlayerId,
   count: number,
+  catalog: Record<string, CardDefinition>,
   events: GameEvent[],
   loseOnEmpty: boolean
 ): void {
@@ -59,32 +235,101 @@ function drawCards(
     }
     const card = player.deck.shift()!;
     if (player.hand.length >= MAX_HAND_SIZE) {
-      card.zone = 'GRAVEYARD';
-      player.graveyard.push(card);
-      events.push({ type: 'CARD_DESTROYED', instanceId: card.instanceId, ownerId: playerId });
+      sendCardToGraveyard(state, card, catalog, events, true);
     } else {
       card.zone = 'HAND';
+      card.isFaceDown = false;
       player.hand.push(card);
       events.push({ type: 'CARD_DRAWN', playerId, instanceId: card.instanceId });
     }
   }
 }
 
-function destroyMonsterAt(
+function resolveMonsterEffect(
   state: GameState,
-  ownerId: PlayerId,
-  slotIndex: number,
+  player: PlayerState,
+  opp: PlayerState,
+  card: CardInstance,
+  def: CardDefinition,
+  targetId: string | undefined,
+  targetSlot: number | undefined,
+  catalog: Record<string, CardDefinition>,
   events: GameEvent[]
 ): void {
-  const owner = state.players[ownerId];
-  const card = owner.board[slotIndex];
-  if (!card) return;
-  owner.board[slotIndex] = null;
-  card.zone = 'GRAVEYARD';
-  card.slotIndex = undefined;
-  card.position = undefined;
-  owner.graveyard.push(card);
-  events.push({ type: 'CARD_DESTROYED', instanceId: card.instanceId, ownerId });
+  const eff = def.monsterEffect;
+  if (!eff) return;
+  if (eff.type === 'DRAW') {
+    drawCards(state, player.id, eff.amount, catalog, events, false);
+  } else if (eff.type === 'DAMAGE_OPP') {
+    opp.hp -= eff.amount;
+    events.push({ type: 'DAMAGE_DEALT', targetPlayerId: opp.id, amount: eff.amount, source: 'EFFECT' });
+  } else if (eff.type === 'BUFF_SELF_ATK') {
+    card.atkModifier += eff.amount;
+  } else if (eff.type === 'DESTROY_OPP_MONSTER' && (targetId || targetSlot !== undefined)) {
+    const targetRef = findEnemyMonsterRef(state, opp.id, targetId, targetSlot);
+    if (targetRef) {
+      destroyMonsterAtRef(state, targetRef, catalog, events);
+    }
+  }
+}
+
+function triggerOnSummonTrap(
+  state: GameState,
+  defenderId: PlayerId,
+  summonedRef: MonsterRef,
+  summonedCard: CardInstance,
+  catalog: Record<string, CardDefinition>,
+  events: GameEvent[]
+): boolean {
+  const defender = state.players[defenderId];
+  for (let i = 0; i < SPELL_TRAP_SLOTS; i += 1) {
+    const trap = defender.spellTraps[i];
+    if (!trap || !trap.isFaceDown) continue;
+    if (trap.setTurn === undefined || trap.setTurn >= state.turnNumber) continue;
+    const def = catalog[trap.definitionId];
+    if (!def || def.kind !== 'TRAP' || def.trapTrigger !== 'ON_SUMMON' || !def.trapEffect) continue;
+    if (def.trapEffect.type === 'DESTROY_SUMMONED' && summonedCard.currentAttack >= def.trapEffect.minAtk) {
+      defender.spellTraps[i] = null;
+      trap.isFaceDown = false;
+      events.push({ type: 'TRAP_TRIGGERED', playerId: defenderId, definitionId: def.id, slotIndex: i });
+      destroyMonsterAtRef(state, summonedRef, catalog, events);
+      sendCardToGraveyard(state, trap, catalog, events, false);
+      return true;
+    }
+  }
+  return false;
+}
+
+function triggerOnAttackTrap(
+  state: GameState,
+  defenderId: PlayerId,
+  attackerId: PlayerId,
+  catalog: Record<string, CardDefinition>,
+  events: GameEvent[]
+): boolean {
+  const defender = state.players[defenderId];
+  for (let i = 0; i < SPELL_TRAP_SLOTS; i += 1) {
+    const trap = defender.spellTraps[i];
+    if (!trap || !trap.isFaceDown) continue;
+    if (trap.setTurn === undefined || trap.setTurn >= state.turnNumber) continue;
+    const def = catalog[trap.definitionId];
+    if (!def || def.kind !== 'TRAP' || def.trapTrigger !== 'ON_ATTACK' || !def.trapEffect) continue;
+    if (def.trapEffect.type === 'DESTROY_ALL_ATTACKERS') {
+      defender.spellTraps[i] = null;
+      trap.isFaceDown = false;
+      events.push({ type: 'TRAP_TRIGGERED', playerId: defenderId, definitionId: def.id, slotIndex: i });
+      const attackerRefs = listControlledMonsterRefs(state, attackerId);
+      for (const ref of attackerRefs) {
+        const m = getCardAtRef(state, ref);
+        if (m && !m.isFaceDown && m.position === 'ATK') {
+          destroyMonsterAtRef(state, ref, catalog, events);
+        }
+      }
+      sendCardToGraveyard(state, trap, catalog, events, false);
+      return true;
+    }
+  }
+  return false;
 }
 
 function checkHpWinner(state: GameState, events: GameEvent[]): void {
@@ -110,68 +355,97 @@ export function createMatchState(params: {
   seed: number;
   p1Id: PlayerId;
   p1DeckIds: string[];
+  p1ExtraDeckIds?: string[];
   p2Id: PlayerId;
   p2DeckIds: string[];
+  p2ExtraDeckIds?: string[];
   catalog?: Record<string, CardDefinition>;
 }): { state: GameState; events: GameEvent[] } {
   const catalog = params.catalog ?? STARTER_CARDS;
   const events: GameEvent[] = [];
 
-  const buildDeck = (ownerId: PlayerId, ids: string[]): CardInstance[] =>
-    ids.map((defId, idx) => {
+  const buildCards = (
+    ownerId: PlayerId,
+    ids: string[],
+    zone: 'DECK' | 'EXTRA_DECK'
+  ): CardInstance[] =>
+    ids.map((defId) => {
       const def = catalog[defId];
       if (!def) throw new Error(`Unknown card definition: ${defId}`);
       return {
-        instanceId: `${ownerId}_${idx}`,
+        instanceId: '',
         definitionId: def.id,
         ownerId,
-        zone: 'DECK',
+        controllerId: ownerId,
+        zone,
+        isFaceDown: false,
         hasAttacked: false,
+        hasChangedPosition: false,
+        atkModifier: 0,
+        defModifier: 0,
         currentAttack: def.attack ?? 0,
         currentDefense: def.defense ?? 0,
+        overlays: [],
       };
     });
 
-  const s1 = shuffle(buildDeck(params.p1Id, params.p1DeckIds), params.seed);
-  const s2 = shuffle(buildDeck(params.p2Id, params.p2DeckIds), s1.nextState);
+  const s1 = shuffle(buildCards(params.p1Id, params.p1DeckIds, 'DECK'), params.seed);
+  const s2 = shuffle(buildCards(params.p2Id, params.p2DeckIds, 'DECK'), s1.nextState);
+  const p1Extra = buildCards(params.p1Id, params.p1ExtraDeckIds ?? [], 'EXTRA_DECK');
+  const p2Extra = buildCards(params.p2Id, params.p2ExtraDeckIds ?? [], 'EXTRA_DECK');
+
+  const totalCards = s1.result.length + s2.result.length + p1Extra.length + p2Extra.length;
+  const tokenPool = Array.from({ length: totalCards }, (_, i) => `c${(i + 1).toString(36).padStart(3, '0')}`);
+  const sIds = shuffle(tokenPool, s2.nextState);
+  let cursor = 0;
+
+  for (const card of s1.result) card.instanceId = sIds.result[cursor++];
+  for (const card of s2.result) card.instanceId = sIds.result[cursor++];
+  for (const card of p1Extra) card.instanceId = sIds.result[cursor++];
+  for (const card of p2Extra) card.instanceId = sIds.result[cursor++];
 
   const state: GameState = {
     matchId: params.matchId,
-    rulesetVersion: '0.1.0',
+    rulesetVersion: '0.2.0',
     seed: params.seed,
-    rngState: s2.nextState,
+    rngState: sIds.nextState,
     turnNumber: 1,
     activePlayerId: params.p1Id,
     winnerId: null,
     winReason: null,
+    emz: [null, null],
     order: [params.p1Id, params.p2Id],
     players: {
       [params.p1Id]: {
         id: params.p1Id,
         hp: STARTING_HP,
-        energy: 1,
-        maxEnergy: 1,
+        normalSummonUsed: false,
         deck: s1.result,
+        extraDeck: p1Extra,
         hand: [],
         board: Array(BOARD_SLOTS).fill(null),
+        spellTraps: Array(SPELL_TRAP_SLOTS).fill(null),
+        fieldSpell: null,
         graveyard: [],
       },
       [params.p2Id]: {
         id: params.p2Id,
         hp: STARTING_HP,
-        energy: 0,
-        maxEnergy: 0,
+        normalSummonUsed: false,
         deck: s2.result,
+        extraDeck: p2Extra,
         hand: [],
         board: Array(BOARD_SLOTS).fill(null),
+        spellTraps: Array(SPELL_TRAP_SLOTS).fill(null),
+        fieldSpell: null,
         graveyard: [],
       },
     },
   };
 
   events.push({ type: 'MATCH_STARTED', firstPlayerId: params.p1Id });
-  drawCards(state, params.p1Id, 4, events, false);
-  drawCards(state, params.p2Id, 5, events, false);
+  drawCards(state, params.p1Id, 4, catalog, events, false);
+  drawCards(state, params.p2Id, 5, catalog, events, false);
 
   return { state, events };
 }
@@ -194,27 +468,64 @@ export function dispatchCommand(
   const oppId = getOpponentId(state, command.playerId);
   const opp = state.players[oppId];
 
-  if (command.type === 'PLAY_MONSTER') {
+  if (command.type === 'NORMAL_SUMMON') {
+    if (player.normalSummonUsed) {
+      throw new Error('Normal Summon already used this turn');
+    }
     if (command.slotIndex < 0 || command.slotIndex >= BOARD_SLOTS) {
       throw new Error('Invalid board slot');
-    }
-    if (player.board[command.slotIndex] !== null) {
-      throw new Error('Board slot is occupied');
     }
     const handIdx = player.hand.findIndex((c) => c.instanceId === command.instanceId);
     if (handIdx === -1) throw new Error('Card not in hand');
 
     const card = player.hand[handIdx];
     const def = catalog[card.definitionId];
-    if (!def || def.kind !== 'MONSTER') throw new Error('Card is not a monster');
-    if (player.energy < def.cost) throw new Error('Insufficient energy');
+    if (!def || def.kind !== 'MONSTER' || isExtraDeckFrame(def)) {
+      throw new Error('Card cannot be normal summoned');
+    }
 
-    player.energy -= def.cost;
+    const requiredTributes = getRequiredTributes(def.level);
+    const tributeIds = command.tributeIds ?? [];
+    if (tributeIds.length !== requiredTributes) {
+      throw new Error(`Requires exactly ${requiredTributes} tribute(s)`);
+    }
+    if (new Set(tributeIds).size !== tributeIds.length) {
+      throw new Error('Duplicate tribute target');
+    }
+
+    const tributeRefs: MonsterRef[] = [];
+    for (const tid of tributeIds) {
+      const ref = findControlledMonsterRef(state, player.id, tid);
+      if (!ref) throw new Error('Invalid tribute monster');
+      tributeRefs.push(ref);
+    }
+
+    const slotFreedByTribute = tributeRefs.some(
+      (r) => r.zone === 'BOARD' && r.ownerId === player.id && r.index === command.slotIndex
+    );
+    if (player.board[command.slotIndex] !== null && !slotFreedByTribute) {
+      throw new Error('Board slot is occupied');
+    }
+
+    for (const ref of tributeRefs) {
+      destroyMonsterAtRef(state, ref, catalog, events, true);
+    }
+
+    const faceDown = Boolean(command.faceDown);
+    const position = faceDown ? 'DEF' : command.position;
+
     player.hand.splice(handIdx, 1);
+    player.normalSummonUsed = true;
     card.zone = 'BOARD';
+    card.controllerId = player.id;
     card.slotIndex = command.slotIndex;
-    card.position = command.position;
+    card.position = position;
+    card.isFaceDown = faceDown;
+    card.summonedTurn = state.turnNumber;
     card.hasAttacked = false;
+    card.hasChangedPosition = false;
+    card.atkModifier = 0;
+    card.defModifier = 0;
     player.board[command.slotIndex] = card;
 
     events.push({
@@ -222,23 +533,18 @@ export function dispatchCommand(
       playerId: player.id,
       instanceId: card.instanceId,
       slotIndex: command.slotIndex,
-      position: command.position,
+      position,
+      faceDown,
     });
 
-    if (def.monsterEffect) {
-      const eff = def.monsterEffect;
-      if (eff.type === 'DRAW') {
-        drawCards(state, player.id, eff.amount, events, false);
-      } else if (eff.type === 'DAMAGE_OPP') {
-        opp.hp -= eff.amount;
-        events.push({ type: 'DAMAGE_DEALT', targetPlayerId: opp.id, amount: eff.amount, source: 'EFFECT' });
-      } else if (eff.type === 'BUFF_SELF_ATK') {
-        card.currentAttack += eff.amount;
-      } else if (eff.type === 'DESTROY_OPP_MONSTER' && command.targetId) {
-        const targetSlot = opp.board.findIndex((m) => m?.instanceId === command.targetId);
-        if (targetSlot !== -1) {
-          destroyMonsterAt(state, opp.id, targetSlot, events);
-        }
+    recalculateBoardStats(state, catalog);
+
+    if (!faceDown) {
+      const summonedRef: MonsterRef = { zone: 'BOARD', ownerId: player.id, index: command.slotIndex };
+      const destroyedByTrap = triggerOnSummonTrap(state, opp.id, summonedRef, card, catalog, events);
+      if (!destroyedByTrap) {
+        resolveMonsterEffect(state, player, opp, card, def, command.targetId, command.targetSlot, catalog, events);
+        recalculateBoardStats(state, catalog);
       }
     }
 
@@ -246,28 +552,188 @@ export function dispatchCommand(
     return { state, events };
   }
 
-  if (command.type === 'PLAY_SPELL') {
+  if (command.type === 'CHANGE_POSITION') {
+    const ref = findControlledMonsterRef(state, player.id, command.instanceId);
+    if (!ref) throw new Error('Monster not on board');
+    const card = getCardAtRef(state, ref)!;
+    if (card.summonedTurn === state.turnNumber) {
+      throw new Error('Cannot change position on the turn summoned');
+    }
+    if (card.hasAttacked) {
+      throw new Error('Cannot change position after attacking');
+    }
+    if (card.hasChangedPosition) {
+      throw new Error('Position already changed this turn');
+    }
+
+    const wasFaceDown = card.isFaceDown;
+    card.hasChangedPosition = true;
+    if (wasFaceDown) {
+      card.isFaceDown = false;
+      card.position = 'ATK';
+      events.push({ type: 'MONSTER_FLIPPED', playerId: player.id, instanceId: card.instanceId });
+      events.push({
+        type: 'POSITION_CHANGED',
+        playerId: player.id,
+        instanceId: card.instanceId,
+        position: 'ATK',
+      });
+      recalculateBoardStats(state, catalog);
+      const def = catalog[card.definitionId];
+      if (def) {
+        resolveMonsterEffect(state, player, opp, card, def, undefined, undefined, catalog, events);
+        recalculateBoardStats(state, catalog);
+      }
+    } else {
+      card.position = card.position === 'ATK' ? 'DEF' : 'ATK';
+      events.push({
+        type: 'POSITION_CHANGED',
+        playerId: player.id,
+        instanceId: card.instanceId,
+        position: card.position,
+      });
+    }
+
+    checkHpWinner(state, events);
+    return { state, events };
+  }
+
+  if (command.type === 'SET_SPELL_TRAP') {
     const handIdx = player.hand.findIndex((c) => c.instanceId === command.instanceId);
     if (handIdx === -1) throw new Error('Card not in hand');
-
     const card = player.hand[handIdx];
+    const def = catalog[card.definitionId];
+    if (!def || (def.kind !== 'SPELL' && def.kind !== 'TRAP')) {
+      throw new Error('Only spells and traps can be set in spell/trap zones');
+    }
+
+    if (def.kind === 'SPELL' && def.spellKind === 'FIELD') {
+      if (player.fieldSpell) {
+        sendCardToGraveyard(state, player.fieldSpell, catalog, events, false);
+        player.fieldSpell = null;
+      }
+      player.hand.splice(handIdx, 1);
+      card.zone = 'FIELD';
+      card.slotIndex = 0;
+      card.isFaceDown = true;
+      card.setTurn = state.turnNumber;
+      player.fieldSpell = card;
+      events.push({
+        type: 'CARD_SET',
+        playerId: player.id,
+        zone: 'FIELD',
+        slotIndex: 0,
+        instanceId: card.instanceId,
+      });
+      recalculateBoardStats(state, catalog);
+      return { state, events };
+    }
+
+    const slotIndex =
+      command.slotIndex !== undefined
+        ? command.slotIndex
+        : player.spellTraps.findIndex((s) => s === null);
+    if (slotIndex < 0 || slotIndex >= SPELL_TRAP_SLOTS) {
+      throw new Error('No open spell/trap slot');
+    }
+    if (player.spellTraps[slotIndex] !== null) {
+      throw new Error('Spell/trap slot is occupied');
+    }
+
+    player.hand.splice(handIdx, 1);
+    card.zone = 'SPELL_TRAP';
+    card.slotIndex = slotIndex;
+    card.isFaceDown = true;
+    card.setTurn = state.turnNumber;
+    player.spellTraps[slotIndex] = card;
+
+    events.push({
+      type: 'CARD_SET',
+      playerId: player.id,
+      zone: 'SPELL_TRAP',
+      slotIndex,
+      instanceId: card.instanceId,
+    });
+    return { state, events };
+  }
+
+  if (command.type === 'PLAY_SPELL') {
+    let source: 'HAND' | 'SPELL_TRAP' | 'FIELD' = 'HAND';
+    let sourceIdx = player.hand.findIndex((c) => c.instanceId === command.instanceId);
+    let card: CardInstance | null = sourceIdx !== -1 ? player.hand[sourceIdx] : null;
+
+    if (!card) {
+      const stIdx = player.spellTraps.findIndex((c) => c?.instanceId === command.instanceId);
+      if (stIdx !== -1) {
+        source = 'SPELL_TRAP';
+        sourceIdx = stIdx;
+        card = player.spellTraps[stIdx];
+      }
+    }
+    if (!card && player.fieldSpell?.instanceId === command.instanceId) {
+      source = 'FIELD';
+      card = player.fieldSpell;
+    }
+
+    if (!card) throw new Error('Spell not found');
     const def = catalog[card.definitionId];
     if (!def || def.kind !== 'SPELL' || !def.spellEffect) {
       throw new Error('Card is not a valid spell');
     }
-    if (player.energy < def.cost) throw new Error('Insufficient energy');
+    if (source === 'FIELD' && !card.isFaceDown) {
+      throw new Error('Field spell is already active');
+    }
+    if (source === 'SPELL_TRAP' && !card.isFaceDown) {
+      throw new Error('Spell is already face-up');
+    }
+
+    const spellKind = def.spellKind ?? 'NORMAL';
+    if (spellKind === 'FIELD') {
+      if (source === 'HAND') {
+        if (player.fieldSpell) {
+          sendCardToGraveyard(state, player.fieldSpell, catalog, events, false);
+          player.fieldSpell = null;
+        }
+        player.hand.splice(sourceIdx, 1);
+        card.zone = 'FIELD';
+        card.slotIndex = 0;
+        card.isFaceDown = false;
+        player.fieldSpell = card;
+      } else {
+        card.isFaceDown = false;
+      }
+      events.push({ type: 'SPELL_CAST', playerId: player.id, definitionId: def.id });
+      recalculateBoardStats(state, catalog);
+      return { state, events };
+    }
+
+    let targetSlot = source === 'SPELL_TRAP' ? sourceIdx : -1;
+    if (source === 'HAND') {
+      targetSlot =
+        command.slotIndex !== undefined
+          ? command.slotIndex
+          : player.spellTraps.findIndex((s) => s === null);
+      if (targetSlot < 0 || targetSlot >= SPELL_TRAP_SLOTS) {
+        throw new Error('No open spell/trap slot');
+      }
+      if (player.spellTraps[targetSlot] !== null) {
+        throw new Error('Spell/trap slot is occupied');
+      }
+    }
 
     const eff = def.spellEffect;
     if (eff.type === 'DESTROY_MONSTER') {
-      const slot = opp.board.findIndex((m) => m?.instanceId === command.targetId);
-      if (slot === -1) throw new Error('Valid enemy monster target required');
-      destroyMonsterAt(state, opp.id, slot, events);
+      const targetRef = findEnemyMonsterRef(state, opp.id, command.targetId, command.targetSlot);
+      if (!targetRef) throw new Error('Valid enemy monster target required');
+      destroyMonsterAtRef(state, targetRef, catalog, events);
     } else if (eff.type === 'BUFF_ATK') {
-      const target = player.board.find((m) => m?.instanceId === command.targetId);
-      if (!target) throw new Error('Valid friendly monster target required');
-      target.currentAttack += eff.amount;
+      if (!command.targetId) throw new Error('Valid friendly monster target required');
+      const targetRef = findControlledMonsterRef(state, player.id, command.targetId);
+      const target = targetRef ? getCardAtRef(state, targetRef) : null;
+      if (!target || target.isFaceDown) throw new Error('Valid face-up friendly monster target required');
+      target.atkModifier += eff.amount;
     } else if (eff.type === 'DRAW') {
-      drawCards(state, player.id, eff.amount, events, false);
+      drawCards(state, player.id, eff.amount, catalog, events, false);
     } else if (eff.type === 'DAMAGE_OPP') {
       opp.hp -= eff.amount;
       events.push({ type: 'DAMAGE_DEALT', targetPlayerId: opp.id, amount: eff.amount, source: 'EFFECT' });
@@ -276,8 +742,15 @@ export function dispatchCommand(
       events.push({ type: 'HEALED', targetPlayerId: player.id, amount: eff.amount });
     } else if (eff.type === 'DESTROY_ALL_MONSTERS') {
       for (let i = 0; i < BOARD_SLOTS; i += 1) {
-        if (player.board[i]) destroyMonsterAt(state, player.id, i, events);
-        if (opp.board[i]) destroyMonsterAt(state, opp.id, i, events);
+        if (player.board[i]) {
+          destroyMonsterAtRef(state, { zone: 'BOARD', ownerId: player.id, index: i }, catalog, events);
+        }
+        if (opp.board[i]) {
+          destroyMonsterAtRef(state, { zone: 'BOARD', ownerId: opp.id, index: i }, catalog, events);
+        }
+      }
+      for (let i = 0; i < EMZ_SLOTS; i += 1) {
+        if (state.emz[i]) destroyMonsterAtRef(state, { zone: 'EMZ', index: i }, catalog, events);
       }
     } else if (eff.type === 'REVIVE_STRONGEST') {
       const openSlot = player.board.findIndex((s) => s === null);
@@ -285,18 +758,23 @@ export function dispatchCommand(
       const monstersInGy = player.graveyard.filter((c) => catalog[c.definitionId]?.kind === 'MONSTER');
       if (monstersInGy.length === 0) throw new Error('No monster in graveyard');
 
-      monstersInGy.sort((a, b) => (catalog[b.definitionId].attack ?? 0) - (catalog[a.definitionId].attack ?? 0));
+      monstersInGy.sort(
+        (a, b) => (catalog[b.definitionId]?.attack ?? 0) - (catalog[a.definitionId]?.attack ?? 0)
+      );
       const chosen = monstersInGy[0];
       const gyIdx = player.graveyard.findIndex((c) => c.instanceId === chosen.instanceId);
       player.graveyard.splice(gyIdx, 1);
 
-      const baseDef = catalog[chosen.definitionId];
       chosen.zone = 'BOARD';
+      chosen.controllerId = player.id;
       chosen.slotIndex = openSlot;
       chosen.position = 'ATK';
+      chosen.isFaceDown = false;
+      chosen.summonedTurn = state.turnNumber;
       chosen.hasAttacked = false;
-      chosen.currentAttack = baseDef.attack ?? 0;
-      chosen.currentDefense = baseDef.defense ?? 0;
+      chosen.hasChangedPosition = false;
+      chosen.atkModifier = 0;
+      chosen.defModifier = 0;
       player.board[openSlot] = chosen;
 
       events.push({
@@ -305,13 +783,25 @@ export function dispatchCommand(
         instanceId: chosen.instanceId,
         slotIndex: openSlot,
         position: 'ATK',
+        faceDown: false,
       });
     }
 
-    player.energy -= def.cost;
-    player.hand.splice(handIdx, 1);
-    card.zone = 'GRAVEYARD';
-    player.graveyard.push(card);
+    if (source === 'HAND') {
+      player.hand.splice(sourceIdx, 1);
+    } else if (source === 'SPELL_TRAP') {
+      player.spellTraps[sourceIdx] = null;
+    }
+
+    if (spellKind === 'CONTINUOUS') {
+      card.zone = 'SPELL_TRAP';
+      card.slotIndex = targetSlot;
+      card.isFaceDown = false;
+      player.spellTraps[targetSlot] = card;
+    } else {
+      sendCardToGraveyard(state, card, catalog, events, false);
+    }
+
     events.push({
       type: 'SPELL_CAST',
       playerId: player.id,
@@ -319,6 +809,7 @@ export function dispatchCommand(
       targetId: command.targetId,
     });
 
+    recalculateBoardStats(state, catalog);
     checkHpWinner(state, events);
     return { state, events };
   }
@@ -327,17 +818,26 @@ export function dispatchCommand(
     if (state.turnNumber === 1) {
       throw new Error('First player cannot attack on turn 1');
     }
-    const attackerSlot = player.board.findIndex((m) => m?.instanceId === command.attackerId);
-    if (attackerSlot === -1) throw new Error('Attacker not on board');
+    const attackerRef = findControlledMonsterRef(state, player.id, command.attackerId);
+    if (!attackerRef) throw new Error('Attacker not on board');
+    const attacker = getCardAtRef(state, attackerRef)!;
+    if (attacker.isFaceDown || attacker.position !== 'ATK') {
+      throw new Error('Monster must be face-up ATK position to attack');
+    }
+    if (attacker.hasAttacked) {
+      throw new Error('Monster has already attacked this turn');
+    }
 
-    const attacker = player.board[attackerSlot]!;
-    if (attacker.position !== 'ATK') throw new Error('Monster must be in ATK position to attack');
-    if (attacker.hasAttacked) throw new Error('Monster has already attacked this turn');
-
-    const enemyMonsters = opp.board.filter((m): m is CardInstance => m !== null);
     attacker.hasAttacked = true;
+    const stoppedByTrap = triggerOnAttackTrap(state, opp.id, player.id, catalog, events);
+    if (stoppedByTrap) {
+      recalculateBoardStats(state, catalog);
+      checkHpWinner(state, events);
+      return { state, events };
+    }
 
-    if (enemyMonsters.length === 0) {
+    const enemyRefs = listControlledMonsterRefs(state, opp.id);
+    if (enemyRefs.length === 0) {
       opp.hp -= attacker.currentAttack;
       events.push({
         type: 'DAMAGE_DEALT',
@@ -346,28 +846,34 @@ export function dispatchCommand(
         source: 'BATTLE',
       });
     } else {
-      const targetSlot = opp.board.findIndex((m) => m?.instanceId === command.targetId);
-      if (targetSlot === -1) throw new Error('Must target an enemy monster');
-      const target = opp.board[targetSlot]!;
+      const targetRef = findEnemyMonsterRef(state, opp.id, command.targetId, command.targetSlot);
+      if (!targetRef) throw new Error('Must target an enemy monster');
+      const target = getCardAtRef(state, targetRef)!;
+
+      if (target.isFaceDown) {
+        target.isFaceDown = false;
+        events.push({ type: 'MONSTER_FLIPPED', playerId: opp.id, instanceId: target.instanceId });
+        recalculateBoardStats(state, catalog);
+      }
 
       if (target.position === 'ATK') {
         if (attacker.currentAttack > target.currentAttack) {
           const diff = attacker.currentAttack - target.currentAttack;
-          destroyMonsterAt(state, opp.id, targetSlot, events);
+          destroyMonsterAtRef(state, targetRef, catalog, events);
           opp.hp -= diff;
           events.push({ type: 'DAMAGE_DEALT', targetPlayerId: opp.id, amount: diff, source: 'BATTLE' });
         } else if (attacker.currentAttack < target.currentAttack) {
           const diff = target.currentAttack - attacker.currentAttack;
-          destroyMonsterAt(state, player.id, attackerSlot, events);
+          destroyMonsterAtRef(state, attackerRef, catalog, events);
           player.hp -= diff;
           events.push({ type: 'DAMAGE_DEALT', targetPlayerId: player.id, amount: diff, source: 'BATTLE' });
         } else {
-          destroyMonsterAt(state, opp.id, targetSlot, events);
-          destroyMonsterAt(state, player.id, attackerSlot, events);
+          destroyMonsterAtRef(state, targetRef, catalog, events);
+          destroyMonsterAtRef(state, attackerRef, catalog, events);
         }
       } else {
         if (attacker.currentAttack > target.currentDefense) {
-          destroyMonsterAt(state, opp.id, targetSlot, events);
+          destroyMonsterAtRef(state, targetRef, catalog, events);
         } else if (attacker.currentAttack < target.currentDefense) {
           const diff = target.currentDefense - attacker.currentAttack;
           player.hp -= diff;
@@ -376,6 +882,7 @@ export function dispatchCommand(
       }
     }
 
+    recalculateBoardStats(state, catalog);
     checkHpWinner(state, events);
     return { state, events };
   }
@@ -392,15 +899,18 @@ export function dispatchCommand(
 
     state.turnNumber += 1;
     state.activePlayerId = opp.id;
-    opp.maxEnergy = Math.min(MAX_ENERGY_CAP, opp.maxEnergy + 1);
-    opp.energy = opp.maxEnergy;
+    opp.normalSummonUsed = false;
 
-    for (const m of opp.board) {
-      if (m) m.hasAttacked = false;
+    for (const ref of listControlledMonsterRefs(state, opp.id)) {
+      const m = getCardAtRef(state, ref);
+      if (m) {
+        m.hasAttacked = false;
+        m.hasChangedPosition = false;
+      }
     }
 
     events.push({ type: 'TURN_CHANGED', nextPlayerId: opp.id, turnNumber: state.turnNumber });
-    drawCards(state, opp.id, 1, events, true);
+    drawCards(state, opp.id, 1, catalog, events, true);
     return { state, events };
   }
 

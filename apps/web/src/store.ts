@@ -13,7 +13,7 @@ interface StoredSession {
   opponentName: string;
 }
 
-interface LogEntry {
+export interface LogEntry {
   id: number;
   text: string;
 }
@@ -117,17 +117,28 @@ function formatEvent(ev: GameEvent, myId: string, opponentName: string): string 
     case 'MATCH_STARTED':
       return `Trận bắt đầu — ${actor(ev.firstPlayerId)} đi trước`;
     case 'CARD_DRAWN':
-      return ev.playerId === myId ? 'Bạn rút 1 lá' : `${opponentName} rút 1 lá (${ev.instanceId})`;
+      return ev.playerId === myId ? 'Bạn rút 1 lá' : `${opponentName} rút 1 lá`;
     case 'MONSTER_SUMMONED':
+      if (ev.faceDown) return `${actor(ev.playerId)} úp 1 quái ở ô ${ev.slotIndex + 1}`;
       return `${actor(ev.playerId)} triệu hồi ô ${ev.slotIndex + 1} (${ev.position})`;
+    case 'MONSTER_FLIPPED':
+      return `${actor(ev.playerId)} lật ngửa 1 quái`;
+    case 'POSITION_CHANGED':
+      return `${actor(ev.playerId)} đổi thế quái sang ${ev.position}`;
+    case 'CARD_SET':
+      return ev.zone === 'FIELD'
+        ? `${actor(ev.playerId)} úp 1 lá Sân`
+        : `${actor(ev.playerId)} úp 1 Phép/Bẫy ô ${ev.slotIndex + 1}`;
     case 'SPELL_CAST':
       return `${actor(ev.playerId)} kích hoạt ${STARTER_CARDS[ev.definitionId]?.name ?? ev.definitionId}`;
+    case 'TRAP_TRIGGERED':
+      return `${actor(ev.playerId)} kích hoạt bẫy ${STARTER_CARDS[ev.definitionId]?.name ?? ev.definitionId}`;
     case 'CARD_DESTROYED':
-      return `1 lá bị phá hủy (${actor(ev.ownerId)})`;
+      return `1 lá vào mộ (${actor(ev.ownerId)})`;
     case 'DAMAGE_DEALT':
-      return `${actor(ev.targetPlayerId)} mất ${ev.amount} HP (${ev.source === 'BATTLE' ? 'giao tranh' : 'hiệu ứng'})`;
+      return `${actor(ev.targetPlayerId)} mất ${ev.amount} LP (${ev.source === 'BATTLE' ? 'giao tranh' : 'hiệu ứng'})`;
     case 'HEALED':
-      return `${actor(ev.targetPlayerId)} hồi ${ev.amount} HP`;
+      return `${actor(ev.targetPlayerId)} hồi ${ev.amount} LP`;
     case 'TURN_CHANGED':
       return `Lượt ${ev.turnNumber}: ${actor(ev.nextPlayerId)}`;
     case 'MATCH_ENDED':
@@ -254,7 +265,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         set({
           turnDeadline: msg.turnDeadline,
           snapshot: msg.snapshot,
-          logs: [...added.reverse(), ...current.logs].slice(0, 40),
+          logs: [...added.reverse(), ...current.logs].slice(0, 60),
         });
       } else if (msg.type === 'OPPONENT_CONNECTION') {
         set({
