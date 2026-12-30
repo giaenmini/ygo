@@ -1,3 +1,4 @@
+import { pushFx } from './fxQueue';
 import { create } from 'zustand';
 import { STARTER_CARDS } from '@card-game/game-core';
 import type { GameEvent, PlayerSnapshot } from '@card-game/game-core';
@@ -157,6 +158,8 @@ function clearSession(): void {
 function formatEvent(ev: GameEvent, myId: string, opponentName: string): string {
   const actor = (id: string) => (id === myId ? 'Bạn' : opponentName);
   switch (ev.type) {
+    case 'ATTACK_DECLARED':
+      return '';
     case 'MATCH_STARTED':
       return `Trận bắt đầu — ${actor(ev.firstPlayerId)} đi trước`;
     case 'CARD_DRAWN':
@@ -304,10 +307,11 @@ export const useGameStore = create<GameStore>((set, get) => {
       } else if (msg.type === 'STATE_UPDATE') {
         const current = get();
         const myId = current.playerId ?? msg.snapshot.self.id;
+        pushFx(msg.events, myId);
         const added = msg.events.map((ev) => {
           logSeq += 1;
           return { id: logSeq, text: formatEvent(ev, myId, current.opponentName) };
-        });
+        }).filter((entry) => entry.text.length > 0);
         set({
           turnDeadline: msg.turnDeadline,
           snapshot: msg.snapshot,

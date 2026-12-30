@@ -250,6 +250,7 @@ export type GameEvent =
       instanceId: string;
     }
   | { type: 'SPELL_CAST'; playerId: PlayerId; definitionId: string; targetId?: string }
+  | { type: 'ATTACK_DECLARED'; playerId: PlayerId; attackerId: string; targetId?: string; targetSlot?: number }
   | { type: 'TRAP_TRIGGERED'; playerId: PlayerId; definitionId: string; slotIndex: number }
   | { type: 'CARD_DESTROYED'; instanceId: string; ownerId: PlayerId }
   | { type: 'DAMAGE_DEALT'; targetPlayerId: PlayerId; amount: number; source: 'BATTLE' | 'EFFECT' }
