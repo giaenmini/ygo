@@ -3,3 +3,4 @@ export * from './rng';
 export * from './cards';
 export * from './sanitize';
 export * from './reducer';
+export * from './bot';

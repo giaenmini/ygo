@@ -3,10 +3,9 @@ import {
   BOARD_SLOTS,
   DEFAULT_DECK_IDS,
   SPELL_TRAP_SLOTS,
-  STARTER_CARDS,
+  chooseBotCommand,
   createMatchState,
   dispatchCommand,
-  getRequiredTributes,
   isHiddenCard,
   sanitizeEventForPlayer,
   sanitizeStateForPlayer,
@@ -229,126 +228,7 @@ describe('game-core engine v0.2', () => {
       let steps = 0;
       while (!state.winnerId && steps < 2000) {
         steps += 1;
-        const pid = state.activePlayerId;
-        const me = state.players[pid];
-        const opp = state.players[pid === 'p1' ? 'p2' : 'p1'];
-
-        const flipTarget = me.board.find(
-          (m) => m && m.isFaceDown && m.summonedTurn !== state.turnNumber && !m.hasChangedPosition
-        );
-        if (flipTarget) {
-          state = dispatchCommand(state, {
-            type: 'CHANGE_POSITION',
-            playerId: pid,
-            instanceId: flipTarget.instanceId,
-          }).state;
-          continue;
-        }
-
-        if (!me.normalSummonUsed) {
-          const controlled = me.board.filter((m): m is NonNullable<typeof m> => m !== null);
-          const candidate = me.hand.find((c) => {
-            const def = STARTER_CARDS[c.definitionId];
-            if (def.kind !== 'MONSTER') return false;
-            return getRequiredTributes(def.level) <= controlled.length;
-          });
-          if (candidate) {
-            const def = STARTER_CARDS[candidate.definitionId];
-            const req = getRequiredTributes(def.level);
-            const sortedTributes = [...controlled].sort((a, b) => a.currentAttack - b.currentAttack);
-            const tributeIds = sortedTributes.slice(0, req).map((m) => m.instanceId);
-            const freedSlot = sortedTributes[0]?.slotIndex;
-            const openSlot = me.board.findIndex((s) => s === null);
-            const slotIndex = openSlot !== -1 ? openSlot : freedSlot ?? -1;
-
-            if (slotIndex !== -1) {
-              const faceDown = (def.defense ?? 0) > (def.attack ?? 0) && req === 0;
-              const enemyTarget = opp.board.find((m) => m !== null);
-              state = dispatchCommand(state, {
-                type: 'NORMAL_SUMMON',
-                playerId: pid,
-                instanceId: candidate.instanceId,
-                slotIndex,
-                position: faceDown ? 'DEF' : 'ATK',
-                faceDown,
-                tributeIds,
-                targetId: enemyTarget && !enemyTarget.isFaceDown ? enemyTarget.instanceId : undefined,
-                targetSlot: enemyTarget && enemyTarget.isFaceDown ? enemyTarget.slotIndex : undefined,
-              }).state;
-              continue;
-            }
-          }
-        }
-
-        const openStSlot = me.spellTraps.findIndex((s) => s === null);
-        const handSpell = me.hand.find((c) => {
-          const def = STARTER_CARDS[c.definitionId];
-          if (def.kind !== 'SPELL' || !def.spellEffect) return false;
-          if (def.spellKind === 'FIELD') {
-            return !me.fieldSpell || me.fieldSpell.isFaceDown;
-          }
-          if (openStSlot === -1) return false;
-          if (def.spellEffect.type === 'DESTROY_MONSTER') return opp.board.some((m) => m !== null);
-          if (def.spellEffect.type === 'BUFF_ATK') return me.board.some((m) => m && !m.isFaceDown);
-          if (def.spellEffect.type === 'REVIVE_STRONGEST') {
-            return (
-              me.board.some((s) => s === null) &&
-              me.graveyard.some((g) => STARTER_CARDS[g.definitionId]?.kind === 'MONSTER')
-            );
-          }
-          return true;
-        });
-
-        if (handSpell) {
-          const def = STARTER_CARDS[handSpell.definitionId];
-          const enemyTarget =
-            def.spellEffect?.type === 'DESTROY_MONSTER' ? opp.board.find((m) => m !== null) : undefined;
-          const allyTarget =
-            def.spellEffect?.type === 'BUFF_ATK'
-              ? me.board.find((m) => m && !m.isFaceDown)
-              : undefined;
-          state = dispatchCommand(state, {
-            type: 'PLAY_SPELL',
-            playerId: pid,
-            instanceId: handSpell.instanceId,
-            slotIndex: def.spellKind === 'FIELD' ? undefined : openStSlot,
-            targetId:
-              allyTarget?.instanceId ??
-              (enemyTarget && !enemyTarget.isFaceDown ? enemyTarget.instanceId : undefined),
-            targetSlot: enemyTarget && enemyTarget.isFaceDown ? enemyTarget.slotIndex : undefined,
-          }).state;
-          continue;
-        }
-
-        const handTrap = me.hand.find((c) => STARTER_CARDS[c.definitionId]?.kind === 'TRAP');
-        if (handTrap && openStSlot !== -1) {
-          state = dispatchCommand(state, {
-            type: 'SET_SPELL_TRAP',
-            playerId: pid,
-            instanceId: handTrap.instanceId,
-            slotIndex: openStSlot,
-          }).state;
-          continue;
-        }
-
-        if (state.turnNumber > 1) {
-          const attacker = me.board.find(
-            (m) => m && !m.isFaceDown && m.position === 'ATK' && !m.hasAttacked
-          );
-          if (attacker) {
-            const target = opp.board.find((m) => m !== null);
-            state = dispatchCommand(state, {
-              type: 'ATTACK',
-              playerId: pid,
-              attackerId: attacker.instanceId,
-              targetId: target && !target.isFaceDown ? target.instanceId : undefined,
-              targetSlot: target && target.isFaceDown ? target.slotIndex : undefined,
-            }).state;
-            continue;
-          }
-        }
-
-        state = dispatchCommand(state, { type: 'END_TURN', playerId: pid }).state;
+        state = dispatchCommand(state, chooseBotCommand(state, state.activePlayerId)).state;
       }
 
       expect(state.winnerId).not.toBeNull();

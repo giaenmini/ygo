@@ -4,6 +4,7 @@ import {
   DEFAULT_DECK_IDS,
   DEFAULT_EXTRA_DECK_IDS,
   createMatchState,
+  chooseBotCommand,
   dispatchCommand,
   sanitizeEventForPlayer,
   sanitizeStateForPlayer,
@@ -15,6 +16,7 @@ import type { ClientCommand, ClientMessage, ServerMessage } from '@card-game/pro
 const TURN_MS = 45_000;
 const GRACE_MS = 60_000;
 const CLEANUP_MS = 120_000;
+const BOT_WAIT_MS = 15_000;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 type TimerHandle = ReturnType<typeof setTimeout>;
@@ -25,6 +27,7 @@ interface Seat {
   reconnectToken: string;
   ws: WebSocket | null;
   disconnectTimer: TimerHandle | null;
+  isBot?: boolean;
 }
 
 interface Room {
@@ -34,6 +37,7 @@ interface Room {
   turnDeadline: number | null;
   turnTimer: TimerHandle | null;
   cleanupTimer: TimerHandle | null;
+  botTimer?: TimerHandle | null;
 }
 
 interface Session {
@@ -42,6 +46,7 @@ interface Session {
 }
 
 interface QueueEntry {
+  botTimer: TimerHandle;
   ws: WebSocket;
   playerName: string;
 }
@@ -153,7 +158,11 @@ export class RoomManager {
   }
 
   private removeFromQueue(ws: WebSocket): void {
-    this.waitingQueue = this.waitingQueue.filter((e) => e.ws !== ws && e.ws.readyState === e.ws.OPEN);
+    this.waitingQueue = this.waitingQueue.filter((e) => {
+      const keep = e.ws !== ws && e.ws.readyState === e.ws.OPEN;
+      if (!keep) clearTimeout(e.botTimer);
+      return keep;
+    });
   }
 
   private allocateRoomCode(): string {
@@ -173,6 +182,7 @@ export class RoomManager {
 
     while (this.waitingQueue.length > 0) {
       const candidate = this.waitingQueue.shift()!;
+      clearTimeout(candidate.botTimer);
       if (candidate.ws === ws || candidate.ws.readyState !== candidate.ws.OPEN) {
         continue;
       }
@@ -206,7 +216,8 @@ export class RoomManager {
       return;
     }
 
-    this.waitingQueue.push({ ws, playerName });
+    const botTimer = setTimeout(() => this.startBotMatch(ws, playerName), BOT_WAIT_MS);
+    this.waitingQueue.push({ ws, playerName, botTimer });
     this.send(ws, { type: 'QUEUED' });
   }
 
@@ -331,20 +342,69 @@ export class RoomManager {
 
     const fullCommand = toGameCommand(session.playerId, command);
     try {
-      const result = dispatchCommand(room.state, fullCommand);
-      room.state = result.state;
-      if (result.state.winnerId) {
-        this.clearTurnTimer(room);
-        this.clearDisconnectTimers(room);
-        this.scheduleCleanup(room);
-      } else if (fullCommand.type === 'END_TURN') {
-        this.resetTurnTimer(room);
-      }
-      this.broadcastState(room, result.events);
+      this.applyCommand(room, fullCommand);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Invalid action';
       this.send(ws, { type: 'ERROR', code: 'INVALID_ACTION', message });
     }
+  }
+
+  private startBotMatch(ws: WebSocket, playerName: string): void {
+    this.removeFromQueue(ws);
+    if (ws.readyState !== ws.OPEN || this.socketToSession.has(ws)) return;
+    const roomCode = this.allocateRoomCode();
+    const makeSeat = (playerId: string, name: string, sock: WebSocket | null): Seat => ({
+      playerId,
+      name,
+      reconnectToken: randomBytes(24).toString('hex'),
+      ws: sock,
+      disconnectTimer: null,
+    });
+    const room: Room = {
+      roomCode,
+      seats: [makeSeat('p1', playerName, ws), { ...makeSeat('p2', 'Bot (AI)', null), isBot: true }],
+      state: null,
+      turnDeadline: null,
+      turnTimer: null,
+      cleanupTimer: null,
+    };
+    this.rooms.set(roomCode, room);
+    this.socketToSession.set(ws, { roomCode, playerId: 'p1' });
+    this.startMatch(room);
+  }
+
+  private scheduleBot(room: Room): void {
+    const bot = room.seats.find((s) => s.isBot);
+    if (!bot || room.botTimer) return;
+    if (!room.state || room.state.winnerId || room.state.activePlayerId !== bot.playerId) return;
+
+    room.botTimer = setTimeout(() => {
+      room.botTimer = null;
+      if (!room.state || room.state.winnerId || room.state.activePlayerId !== bot.playerId) return;
+      try {
+        this.applyCommand(room, chooseBotCommand(room.state, bot.playerId));
+      } catch (err) {
+        console.error('Bot error:', err);
+        try {
+          this.applyCommand(room, { type: 'END_TURN', playerId: bot.playerId });
+        } catch (fallback) {
+          console.error('Bot fallback error:', fallback);
+        }
+      }
+    }, randomInt(800, 1500));
+  }
+
+  private applyCommand(room: Room, command: Parameters<typeof dispatchCommand>[1]): void {
+    const result = dispatchCommand(room.state!, command);
+    room.state = result.state;
+    if (result.state.winnerId) {
+      this.clearTurnTimer(room);
+      this.clearDisconnectTimers(room);
+      this.scheduleCleanup(room);
+    } else if (command.type === 'END_TURN') {
+      this.resetTurnTimer(room);
+    }
+    this.broadcastState(room, result.events);
   }
 
   private startMatch(room: Room): void {
@@ -376,6 +436,7 @@ export class RoomManager {
         events: events.map((ev) => sanitizeEventForPlayer(ev, seat.playerId)),
       });
     }
+    this.scheduleBot(room);
   }
 
   private broadcastState(room: Room, events: GameEvent[]): void {
@@ -388,6 +449,7 @@ export class RoomManager {
         events: events.map((ev) => sanitizeEventForPlayer(ev, seat.playerId)),
       });
     }
+    this.scheduleBot(room);
   }
 
   private clearTurnTimer(room: Room): void {
@@ -441,6 +503,7 @@ export class RoomManager {
   }
 
   private destroyRoom(room: Room): void {
+    if (room.botTimer) clearTimeout(room.botTimer);
     this.clearTurnTimer(room);
     this.clearDisconnectTimers(room);
     if (room.cleanupTimer) {
