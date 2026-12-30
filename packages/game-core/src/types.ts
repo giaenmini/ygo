@@ -29,6 +29,7 @@ export type SpellEffect =
   | { type: 'DESTROY_ALL_MONSTERS' }
   | { type: 'BUFF_ATK'; amount: number }
   | { type: 'REVIVE_STRONGEST' }
+  | { type: 'FUSION' }
   | { type: 'FIELD_BUFF'; atk: number; def: number };
 
 export type TrapEffect =
@@ -45,6 +46,7 @@ export interface CardDefinition {
   isTuner?: boolean;
   linkRating?: number;
   linkArrows?: LinkArrow[];
+  fusionMaterials?: string[];
   attack?: number;
   defense?: number;
   spellKind?: SpellKind;
@@ -160,6 +162,15 @@ export type GameCommand =
       targetSlot?: number;
     }
   | {
+      type: 'FUSION_SUMMON';
+      playerId: PlayerId;
+      instanceId: string;
+      fusionId: string;
+      materialIds: string[];
+      emzIndex: number;
+      position: MonsterPosition;
+    }
+  | {
       type: 'CHANGE_POSITION';
       playerId: PlayerId;
       instanceId: string;
@@ -200,6 +211,7 @@ export type GameEvent =
       slotIndex: number;
       position: MonsterPosition;
       faceDown: boolean;
+      zone?: 'EMZ';
     }
   | { type: 'MONSTER_FLIPPED'; playerId: PlayerId; instanceId: string }
   | { type: 'POSITION_CHANGED'; playerId: PlayerId; instanceId: string; position: MonsterPosition }

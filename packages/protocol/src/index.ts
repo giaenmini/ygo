@@ -18,6 +18,14 @@ export const ClientCommandSchema = z.discriminatedUnion('type', [
     targetSlot: z.number().int().min(0).max(MAX_BOARD_SLOT).optional(),
   }),
   z.object({
+    type: z.literal('FUSION_SUMMON'),
+    instanceId: z.string().min(1).max(64),
+    fusionId: z.string().min(1).max(64),
+    materialIds: z.array(z.string().min(1).max(64)).min(2).max(3),
+    emzIndex: z.number().int().min(0).max(1),
+    position: MonsterPositionSchema,
+  }),
+  z.object({
     type: z.literal('CHANGE_POSITION'),
     instanceId: z.string().min(1).max(64),
   }),
@@ -92,6 +100,16 @@ export function toGameCommand(playerId: string, command: ClientCommand): GameCom
         tributeIds: command.tributeIds,
         targetId: command.targetId,
         targetSlot: command.targetSlot,
+      };
+    case 'FUSION_SUMMON':
+      return {
+        type: 'FUSION_SUMMON',
+        playerId,
+        instanceId: command.instanceId,
+        fusionId: command.fusionId,
+        materialIds: command.materialIds,
+        emzIndex: command.emzIndex,
+        position: command.position,
       };
     case 'CHANGE_POSITION':
       return {

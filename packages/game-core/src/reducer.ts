@@ -552,6 +552,93 @@ export function dispatchCommand(
     return { state, events };
   }
 
+  if (command.type === 'FUSION_SUMMON') {
+    const handIdx = player.hand.findIndex((c) => c.instanceId === command.instanceId);
+    const stIdx = player.spellTraps.findIndex((c) => c?.instanceId === command.instanceId);
+    const spell = handIdx !== -1 ? player.hand[handIdx] : stIdx !== -1 ? player.spellTraps[stIdx] : null;
+    if (!spell || catalog[spell.definitionId]?.spellEffect?.type !== 'FUSION') {
+      throw new Error('Fusion spell not found');
+    }
+    if (handIdx !== -1 && !player.spellTraps.includes(null)) {
+      throw new Error('No open spell/trap slot');
+    }
+
+    const extraIdx = player.extraDeck.findIndex((c) => c.instanceId === command.fusionId);
+    if (extraIdx === -1) throw new Error('Card not in Extra Deck');
+    const fusion = player.extraDeck[extraIdx];
+    const def = catalog[fusion.definitionId];
+    if (!def || def.monsterFrame !== 'FUSION' || !def.fusionMaterials) {
+      throw new Error('Card is not a Fusion monster');
+    }
+
+    const materialIds = command.materialIds;
+    if (new Set(materialIds).size !== materialIds.length) {
+      throw new Error('Duplicate fusion material');
+    }
+    const materials = materialIds.map((id) => {
+      const inHand = player.hand.find((c) => c.instanceId === id);
+      const ref = inHand ? null : findControlledMonsterRef(state, player.id, id);
+      const card = inHand ?? (ref ? getCardAtRef(state, ref) : null);
+      if (!card) throw new Error('Invalid fusion material');
+      return { card, ref };
+    });
+    const given = materials.map((m) => m.card.definitionId).sort();
+    const required = [...def.fusionMaterials].sort();
+    if (given.length !== required.length || given.some((id, i) => id !== required[i])) {
+      throw new Error('Materials do not match the Fusion monster');
+    }
+
+    const { emzIndex, position } = command;
+    if (emzIndex !== 0 && emzIndex !== 1) throw new Error('Invalid Extra Monster Zone');
+    const freed = (i: number) => materials.some((m) => m.ref?.zone === 'EMZ' && m.ref.index === i);
+    if (state.emz[emzIndex] && !freed(emzIndex)) {
+      throw new Error('Extra Monster Zone is occupied');
+    }
+    if (state.emz.some((c, i) => c?.controllerId === player.id && !freed(i))) {
+      throw new Error('You already control a monster in an Extra Monster Zone');
+    }
+
+    for (const { card, ref } of materials) {
+      if (ref) {
+        destroyMonsterAtRef(state, ref, catalog, events, false);
+      } else {
+        player.hand.splice(player.hand.indexOf(card), 1);
+        sendCardToGraveyard(state, card, catalog, events, false);
+      }
+    }
+
+    if (handIdx !== -1) {
+      player.hand.splice(player.hand.indexOf(spell), 1);
+    } else {
+      player.spellTraps[stIdx] = null;
+    }
+    sendCardToGraveyard(state, spell, catalog, events, false);
+    events.push({ type: 'SPELL_CAST', playerId: player.id, definitionId: spell.definitionId });
+
+    player.extraDeck.splice(extraIdx, 1);
+    fusion.zone = 'EMZ';
+    fusion.slotIndex = emzIndex;
+    fusion.position = position;
+    fusion.isFaceDown = false;
+    fusion.summonedTurn = state.turnNumber;
+    state.emz[emzIndex] = fusion;
+    events.push({
+      type: 'MONSTER_SUMMONED',
+      playerId: player.id,
+      instanceId: fusion.instanceId,
+      slotIndex: emzIndex,
+      position,
+      faceDown: false,
+      zone: 'EMZ',
+    });
+
+    recalculateBoardStats(state, catalog);
+    triggerOnSummonTrap(state, opp.id, { zone: 'EMZ', index: emzIndex }, fusion, catalog, events);
+    recalculateBoardStats(state, catalog);
+    checkHpWinner(state, events);
+    return { state, events };
+  }
+
   if (command.type === 'CHANGE_POSITION') {
     const ref = findControlledMonsterRef(state, player.id, command.instanceId);
     if (!ref) throw new Error('Monster not on board');
@@ -685,6 +772,10 @@ export function dispatchCommand(
     }
     if (source === 'SPELL_TRAP' && !card.isFaceDown) {
       throw new Error('Spell is already face-up');
+    }
+
+    if (def.spellEffect.type === 'FUSION') {
+      throw new Error('Use FUSION_SUMMON to activate this card');
     }
 
     const spellKind = def.spellKind ?? 'NORMAL';
