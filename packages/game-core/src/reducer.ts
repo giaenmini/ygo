@@ -1098,6 +1098,7 @@ export function dispatchCommand(
       throw new Error('Monster has already attacked this turn');
     }
 
+    events.push({ type: 'ATTACK_DECLARED', playerId: player.id, attackerId: command.attackerId, targetId: command.targetId, targetSlot: command.targetSlot });
     attacker.hasAttacked = true;
     const stoppedByTrap = triggerOnAttackTrap(state, opp.id, player.id, catalog, events);
     if (stoppedByTrap) {

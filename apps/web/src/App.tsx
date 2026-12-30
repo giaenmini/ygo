@@ -1153,7 +1153,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             <span className="stat-lp"><LpValue value={snapshot.opponent.hp} /></span>
             <button
               type="button"
-              className="mini-btn"
+              className="mini-btn battle-log-btn"
               onClick={() => setShowLogModal(true)}
             >
               Nhật ký
@@ -1805,10 +1805,11 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
 
       {snapshot.winnerId && (
         <div className="modal-backdrop">
-          <div className="modal-box result-box">
+          <div className={`modal-box result-box ${snapshot.winnerId === snapshot.self.id ? 'is-win' : 'is-loss'}`}>
             <div className="brand-mark">MATCH ENDED</div>
             <h2>{snapshot.winnerId === snapshot.self.id ? 'CHIẾN THẮNG' : 'THẤT BẠI'}</h2>
             <p className="muted-text">{formatWinReason(snapshot.winReason)}</p>
+            <p className="result-lp">LP {snapshot.self.hp} : {snapshot.opponent.hp}</p>
             <button type="button" className="btn btn-primary" onClick={resetToLobby}>
               Về sảnh
             </button>
