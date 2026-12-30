@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { STARTER_CARDS } from '@card-game/game-core';
 import type { GameEvent, PlayerSnapshot } from '@card-game/game-core';
-import type { ClientCommand, ClientMessage, ServerMessage } from '@card-game/protocol';
+import type { ClientCommand, ClientMessage, DeckPreset, ServerMessage } from '@card-game/protocol';
 
 type ConnectionStatus = 'DISCONNECTED' | 'CONNECTING' | 'CONNECTED';
 type LobbyPhase = 'LOBBY' | 'QUEUED' | 'WAITING_ROOM' | 'IN_MATCH';
@@ -22,6 +22,7 @@ interface GameStore {
   connection: ConnectionStatus;
   phase: LobbyPhase;
   playerName: string;
+  deckId: DeckPreset;
   roomCode: string | null;
   playerId: string | null;
   opponentName: string;
@@ -32,6 +33,7 @@ interface GameStore {
   logs: LogEntry[];
   errorMessage: string | null;
   setPlayerName: (name: string) => void;
+  setDeckId: (deckId: DeckPreset) => void;
   clearError: () => void;
   connect: () => void;
   joinQueue: () => void;
@@ -44,6 +46,7 @@ interface GameStore {
 
 const SESSION_KEY = 'yugi_h5_session_v1';
 const NAME_KEY = 'yugi_h5_name_v1';
+const DECK_KEY = 'yugi_h5_deck_v1';
 
 let activeSocket: WebSocket | null = null;
 let manualClose = false;
@@ -67,6 +70,24 @@ function readPlayerName(): string {
 function savePlayerName(name: string): void {
   try {
     sessionStorage.setItem(NAME_KEY, name);
+  } catch {
+    return;
+  }
+}
+
+function readDeckId(): DeckPreset {
+  try {
+    const saved = sessionStorage.getItem(DECK_KEY);
+    if (saved === 'AGGRO' || saved === 'CONTROL' || saved === 'DEFAULT') return saved;
+    return 'DEFAULT';
+  } catch {
+    return 'DEFAULT';
+  }
+}
+
+function saveDeckId(deckId: DeckPreset): void {
+  try {
+    sessionStorage.setItem(DECK_KEY, deckId);
   } catch {
     return;
   }
@@ -302,6 +323,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     connection: 'DISCONNECTED',
     phase: 'LOBBY',
     playerName: readPlayerName(),
+    deckId: readDeckId(),
     roomCode: null,
     playerId: null,
     opponentName: 'Opponent',
@@ -317,13 +339,18 @@ export const useGameStore = create<GameStore>((set, get) => {
       set({ playerName: name });
     },
 
+    setDeckId: (deckId) => {
+      saveDeckId(deckId);
+      set({ deckId });
+    },
+
     clearError: () => set({ errorMessage: null }),
 
     connect: () => openSocket(),
 
     joinQueue: () => {
       const name = get().playerName.trim() || 'Duelist';
-      sendRaw({ type: 'JOIN_QUEUE', playerName: name });
+      sendRaw({ type: 'JOIN_QUEUE', playerName: name, deckId: get().deckId });
     },
 
     leaveQueue: () => {
@@ -332,7 +359,7 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     createRoom: () => {
       const name = get().playerName.trim() || 'Duelist';
-      sendRaw({ type: 'CREATE_ROOM', playerName: name });
+      sendRaw({ type: 'CREATE_ROOM', playerName: name, deckId: get().deckId });
     },
 
     joinRoom: (code) => {
@@ -342,7 +369,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         return;
       }
       const name = get().playerName.trim() || 'Duelist';
-      sendRaw({ type: 'JOIN_ROOM', roomCode: trimmed, playerName: name });
+      sendRaw({ type: 'JOIN_ROOM', roomCode: trimmed, playerName: name, deckId: get().deckId });
     },
 
     sendCommand: (command) => {

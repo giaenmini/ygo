@@ -1,6 +1,10 @@
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import type { WebSocket } from 'ws';
 import {
+  AGGRO_DECK_IDS,
+  AGGRO_EXTRA_DECK_IDS,
+  CONTROL_DECK_IDS,
+  CONTROL_EXTRA_DECK_IDS,
   DEFAULT_DECK_IDS,
   DEFAULT_EXTRA_DECK_IDS,
   createMatchState,
@@ -11,7 +15,7 @@ import {
 } from '@card-game/game-core';
 import type { GameEvent, GameState } from '@card-game/game-core';
 import { toGameCommand } from '@card-game/protocol';
-import type { ClientCommand, ClientMessage, ServerMessage } from '@card-game/protocol';
+import type { ClientCommand, ClientMessage, DeckPreset, ServerMessage } from '@card-game/protocol';
 
 const TURN_MS = 45_000;
 const GRACE_MS = 60_000;
@@ -19,11 +23,18 @@ const CLEANUP_MS = 120_000;
 const BOT_WAIT_MS = 15_000;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+const DECK_PRESETS: Record<DeckPreset, { deckIds: string[]; extraDeckIds: string[] }> = {
+  DEFAULT: { deckIds: DEFAULT_DECK_IDS, extraDeckIds: DEFAULT_EXTRA_DECK_IDS },
+  AGGRO: { deckIds: AGGRO_DECK_IDS, extraDeckIds: AGGRO_EXTRA_DECK_IDS },
+  CONTROL: { deckIds: CONTROL_DECK_IDS, extraDeckIds: CONTROL_EXTRA_DECK_IDS },
+};
+
 type TimerHandle = ReturnType<typeof setTimeout>;
 
 interface Seat {
   playerId: string;
   name: string;
+  deckId: DeckPreset;
   reconnectToken: string;
   ws: WebSocket | null;
   disconnectTimer: TimerHandle | null;
@@ -49,6 +60,7 @@ interface QueueEntry {
   botTimer: TimerHandle;
   ws: WebSocket;
   playerName: string;
+  deckId: DeckPreset;
 }
 
 function tokensMatch(a: string, b: string): boolean {
@@ -90,17 +102,17 @@ export class RoomManager {
         this.send(ws, { type: 'PONG', serverTime: Date.now() });
         return;
       case 'JOIN_QUEUE':
-        this.handleJoinQueue(ws, msg.playerName ?? 'Duelist');
+        this.handleJoinQueue(ws, msg.playerName ?? 'Duelist', msg.deckId ?? 'DEFAULT');
         return;
       case 'LEAVE_QUEUE':
         this.removeFromQueue(ws);
         this.send(ws, { type: 'QUEUE_LEFT' });
         return;
       case 'CREATE_ROOM':
-        this.handleCreateRoom(ws, msg.playerName ?? 'Duelist');
+        this.handleCreateRoom(ws, msg.playerName ?? 'Duelist', msg.deckId ?? 'DEFAULT');
         return;
       case 'JOIN_ROOM':
-        this.handleJoinRoom(ws, msg.roomCode.toUpperCase(), msg.playerName ?? 'Duelist');
+        this.handleJoinRoom(ws, msg.roomCode.toUpperCase(), msg.playerName ?? 'Duelist', msg.deckId ?? 'DEFAULT');
         return;
       case 'RECONNECT':
         this.handleReconnect(ws, msg.roomCode.toUpperCase(), msg.playerId, msg.reconnectToken);
@@ -173,7 +185,7 @@ export class RoomManager {
     return code;
   }
 
-  private handleJoinQueue(ws: WebSocket, playerName: string): void {
+  private handleJoinQueue(ws: WebSocket, playerName: string, deckId: DeckPreset): void {
     if (this.socketToSession.has(ws)) {
       this.send(ws, { type: 'ERROR', code: 'ALREADY_IN_ROOM', message: 'You are already in a room' });
       return;
@@ -190,6 +202,7 @@ export class RoomManager {
       const seat1: Seat = {
         playerId: 'p1',
         name: candidate.playerName,
+        deckId: candidate.deckId,
         reconnectToken: randomBytes(24).toString('hex'),
         ws: candidate.ws,
         disconnectTimer: null,
@@ -197,6 +210,7 @@ export class RoomManager {
       const seat2: Seat = {
         playerId: 'p2',
         name: playerName,
+        deckId,
         reconnectToken: randomBytes(24).toString('hex'),
         ws,
         disconnectTimer: null,
@@ -216,12 +230,12 @@ export class RoomManager {
       return;
     }
 
-    const botTimer = setTimeout(() => this.startBotMatch(ws, playerName), BOT_WAIT_MS);
-    this.waitingQueue.push({ ws, playerName, botTimer });
+    const botTimer = setTimeout(() => this.startBotMatch(ws, playerName, deckId), BOT_WAIT_MS);
+    this.waitingQueue.push({ ws, playerName, deckId, botTimer });
     this.send(ws, { type: 'QUEUED' });
   }
 
-  private handleCreateRoom(ws: WebSocket, playerName: string): void {
+  private handleCreateRoom(ws: WebSocket, playerName: string, deckId: DeckPreset): void {
     if (this.socketToSession.has(ws)) {
       this.send(ws, { type: 'ERROR', code: 'ALREADY_IN_ROOM', message: 'You are already in a room' });
       return;
@@ -232,6 +246,7 @@ export class RoomManager {
     const seat: Seat = {
       playerId: 'p1',
       name: playerName,
+      deckId,
       reconnectToken: randomBytes(24).toString('hex'),
       ws,
       disconnectTimer: null,
@@ -254,7 +269,7 @@ export class RoomManager {
     });
   }
 
-  private handleJoinRoom(ws: WebSocket, roomCode: string, playerName: string): void {
+  private handleJoinRoom(ws: WebSocket, roomCode: string, playerName: string, deckId: DeckPreset): void {
     if (this.socketToSession.has(ws)) {
       this.send(ws, { type: 'ERROR', code: 'ALREADY_IN_ROOM', message: 'You are already in a room' });
       return;
@@ -273,6 +288,7 @@ export class RoomManager {
     const seat: Seat = {
       playerId: 'p2',
       name: playerName,
+      deckId,
       reconnectToken: randomBytes(24).toString('hex'),
       ws,
       disconnectTimer: null,
@@ -349,20 +365,30 @@ export class RoomManager {
     }
   }
 
-  private startBotMatch(ws: WebSocket, playerName: string): void {
+  private startBotMatch(ws: WebSocket, playerName: string, deckId: DeckPreset): void {
     this.removeFromQueue(ws);
     if (ws.readyState !== ws.OPEN || this.socketToSession.has(ws)) return;
     const roomCode = this.allocateRoomCode();
-    const makeSeat = (playerId: string, name: string, sock: WebSocket | null): Seat => ({
+    const makeSeat = (
+      playerId: string,
+      name: string,
+      seatDeckId: DeckPreset,
+      sock: WebSocket | null
+    ): Seat => ({
       playerId,
       name,
+      deckId: seatDeckId,
       reconnectToken: randomBytes(24).toString('hex'),
       ws: sock,
       disconnectTimer: null,
     });
+    const botDeckId: DeckPreset = 'DEFAULT';
     const room: Room = {
       roomCode,
-      seats: [makeSeat('p1', playerName, ws), { ...makeSeat('p2', 'Bot (AI)', null), isBot: true }],
+      seats: [
+        makeSeat('p1', playerName, deckId, ws),
+        { ...makeSeat('p2', 'Bot (AI)', botDeckId, null), isBot: true },
+      ],
       state: null,
       turnDeadline: null,
       turnTimer: null,
@@ -409,15 +435,17 @@ export class RoomManager {
 
   private startMatch(room: Room): void {
     const seed = randomInt(1, 2_147_483_647);
+    const p1Deck = DECK_PRESETS[room.seats[0].deckId];
+    const p2Deck = DECK_PRESETS[room.seats[1].deckId];
     const { state, events } = createMatchState({
       matchId: `${room.roomCode}_${Date.now()}`,
       seed,
       p1Id: room.seats[0].playerId,
-      p1DeckIds: DEFAULT_DECK_IDS,
-      p1ExtraDeckIds: DEFAULT_EXTRA_DECK_IDS,
+      p1DeckIds: p1Deck.deckIds,
+      p1ExtraDeckIds: p1Deck.extraDeckIds,
       p2Id: room.seats[1].playerId,
-      p2DeckIds: DEFAULT_DECK_IDS,
-      p2ExtraDeckIds: DEFAULT_EXTRA_DECK_IDS,
+      p2DeckIds: p2Deck.deckIds,
+      p2ExtraDeckIds: p2Deck.extraDeckIds,
     });
     room.state = state;
     this.resetTurnTimer(room);

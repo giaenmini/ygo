@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WebSocket } from 'ws';
+import { parseClientMessage } from '@card-game/protocol';
 import { RoomManager } from './rooms';
 
 const TURN_MS = 45_000;
@@ -179,5 +180,50 @@ describe('bot turn', () => {
     }
     expect(roomOf(manager).state.activePlayerId).toBe('p1');
     expect(errors).not.toHaveBeenCalled();
+  });
+});
+describe('deck selection', () => {
+  const extraIds = (s: FakeSocket): string[] =>
+    s.last('MATCH_STARTED').snapshot.self.extraDeck.map((c: { definitionId: string }) => c.definitionId);
+
+  it('matches queued players with chosen decks without leaking opponent extra deck', () => {
+    const manager = new RoomManager();
+    const a = new FakeSocket();
+    const b = new FakeSocket();
+    manager.handleMessage(asWs(a), { type: 'JOIN_QUEUE', playerName: 'A', deckId: 'AGGRO' });
+    manager.handleMessage(asWs(b), { type: 'JOIN_QUEUE', playerName: 'B', deckId: 'CONTROL' });
+    expect(extraIds(a)).toContain('black_skull_dragon');
+    expect(extraIds(a)).toContain('sword_breaker');
+    expect(extraIds(b)).toContain('spring_sprite');
+    expect(extraIds(b)).toContain('red_dragon_archfiend');
+    expect(JSON.stringify(b.last('MATCH_STARTED'))).not.toContain('black_skull_dragon');
+  });
+
+  it('applies chosen decks in private rooms', () => {
+    const manager = new RoomManager();
+    const a = new FakeSocket();
+    const b = new FakeSocket();
+    manager.handleMessage(asWs(a), { type: 'CREATE_ROOM', playerName: 'A', deckId: 'CONTROL' });
+    const code: string = a.last('ROOM_CREATED').roomCode;
+    manager.handleMessage(asWs(b), { type: 'JOIN_ROOM', roomCode: code, playerName: 'B', deckId: 'AGGRO' });
+    expect(extraIds(a)).toContain('forest_guardian');
+    expect(extraIds(a)).toContain('red_dragon_archfiend');
+    expect(extraIds(b)).toContain('black_skull_dragon');
+    expect(extraIds(b)).not.toContain('spring_sprite');
+  });
+
+  it('applies player deck when queue falls back to bot', () => {
+    const manager = new RoomManager();
+    const a = new FakeSocket();
+    manager.handleMessage(asWs(a), { type: 'JOIN_QUEUE', playerName: 'A', deckId: 'AGGRO' });
+    vi.advanceTimersByTime(BOT_WAIT_MS);
+    expect(extraIds(a)).toContain('black_skull_dragon');
+    expect(roomOf(manager).seats[0].deckId).toBe('AGGRO');
+    expect(roomOf(manager).seats[1].deckId).toBe('DEFAULT');
+  });
+
+  it('rejects unknown deckId in protocol validation', () => {
+    expect(parseClientMessage({ type: 'JOIN_QUEUE', playerName: 'A', deckId: 'INVALID' })).toBeNull();
+    expect(parseClientMessage({ type: 'CREATE_ROOM', playerName: 'A', deckId: 'CONTROL' })).not.toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import type { DeckPreset } from '@card-game/protocol';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -655,14 +656,22 @@ function LogModal({
   );
 }
 
+const DECK_OPTIONS: ReadonlyArray<{ id: DeckPreset; label: string; meta: string; note: string }> = [
+  { id: 'DEFAULT', label: 'Cân bằng', meta: '26 + 7 Extra', note: 'Yami, Mirror Force, Blue-Eyes' },
+  { id: 'AGGRO', label: 'Tấn công', meta: '30 + 7 Extra', note: 'Molten Destruction, Red-Eyes' },
+  { id: 'CONTROL', label: 'Kiểm soát', meta: '30 + 7 Extra', note: 'Bottomless, Drowning, Monarch' },
+];
+
 function LobbyView() {
   const {
     connection,
     phase,
     playerName,
+    deckId,
     roomCode,
     errorMessage,
     setPlayerName,
+    setDeckId,
     joinQueue,
     leaveQueue,
     createRoom,
@@ -710,6 +719,28 @@ function LobbyView() {
               />
             </label>
 
+            <div className="field">
+              <span>Bộ bài</span>
+              <div className="deck-grid" role="group" aria-label="Bộ bài">
+                {DECK_OPTIONS.map((opt) => {
+                  const active = deckId === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className={`deck-option ${active ? 'active' : ''}`}
+                      aria-pressed={active}
+                      onClick={() => setDeckId(opt.id)}
+                    >
+                      <span className="deck-option-name">{opt.label}</span>
+                      <span className="deck-option-meta">{opt.meta}</span>
+                      <span className="deck-option-note">{opt.note}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="lobby-actions">
               <button type="button" className="btn btn-primary" disabled={!connected} onClick={joinQueue}>
                 Tìm trận ngẫu nhiên
@@ -740,9 +771,7 @@ function LobbyView() {
               </button>
             </form>
 
-            <p className="muted-text lobby-note">
-              Bàn chuẩn 5 ô quái + 5 ô Phép/Bẫy + 1 ô Sân + 2 EMZ (6000 LP, deck 26 lá mẫu có Yami, Mirror Force, Trap Hole).
-            </p>
+            <p className="muted-text lobby-note">Bàn chuẩn 5 ô quái + 5 ô Phép/Bẫy + 1 ô Sân + 2 EMZ (6000 LP).</p>
           </div>
         )}
 

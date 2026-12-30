@@ -5,6 +5,8 @@ const MAX_BOARD_SLOT = 4;
 const MAX_ST_SLOT = 4;
 
 export const MonsterPositionSchema = z.enum(['ATK', 'DEF']);
+export const DeckPresetSchema = z.enum(['DEFAULT', 'AGGRO', 'CONTROL']);
+export type DeckPreset = z.infer<typeof DeckPresetSchema>;
 
 export const ClientCommandSchema = z.discriminatedUnion('type', [
   z.object({
@@ -75,6 +77,7 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('JOIN_QUEUE'),
     playerName: z.string().trim().min(1).max(24).optional(),
+    deckId: DeckPresetSchema.optional(),
   }),
   z.object({
     type: z.literal('LEAVE_QUEUE'),
@@ -82,11 +85,13 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('CREATE_ROOM'),
     playerName: z.string().trim().min(1).max(24).optional(),
+    deckId: DeckPresetSchema.optional(),
   }),
   z.object({
     type: z.literal('JOIN_ROOM'),
     roomCode: z.string().trim().min(4).max(12),
     playerName: z.string().trim().min(1).max(24).optional(),
+    deckId: DeckPresetSchema.optional(),
   }),
   z.object({
     type: z.literal('RECONNECT'),
