@@ -21,7 +21,7 @@ describe('bot with Fusion', () => {
     const state = newMatch(1);
     state.turnNumber = 3;
     const { p1, p2 } = state.players;
-    const attacker = p1.deck.find((c) => c.definitionId === 'blue_eyes')!;
+    const attacker = [...p1.deck, ...p1.hand].find((c) => c.definitionId === 'blue_eyes')!;
     Object.assign(attacker, { zone: 'BOARD', position: 'ATK', slotIndex: 0 });
     p1.board[0] = attacker;
     p1.hand = [];

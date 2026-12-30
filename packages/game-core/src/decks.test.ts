@@ -87,7 +87,7 @@ describe('card expansion v0.2', () => {
     }
 
     for (const deck of [AGGRO_DECK_IDS, CONTROL_DECK_IDS]) {
-      expect(deck.length).toBe(30);
+      expect(deck.length).toBe(40);
       expect(deck.length).toBeGreaterThanOrEqual(MIN_DECK_SIZE);
       expect(deck.length).toBeLessThanOrEqual(MAX_DECK_SIZE);
       for (const id of deck) {
@@ -120,11 +120,11 @@ describe('card expansion v0.2', () => {
 
     const ookazi = giveToHand(state, 'p1', 'ookazi');
     state = dispatchCommand(state, { type: 'PLAY_SPELL', playerId: 'p1', instanceId: ookazi.instanceId }).state;
-    expect(state.players.p2.hp).toBe(5200);
+    expect(state.players.p2.hp).toBe(7200);
 
     const dian = giveToHand(state, 'p1', 'dian_keto');
     state = dispatchCommand(state, { type: 'PLAY_SPELL', playerId: 'p1', instanceId: dian.instanceId }).state;
-    expect(state.players.p1.hp).toBe(7000);
+    expect(state.players.p1.hp).toBe(9000);
 
     const upstart = giveToHand(state, 'p1', 'upstart_goblin');
     const handBefore = state.players.p1.hand.length;
@@ -261,7 +261,7 @@ describe('card expansion v0.2', () => {
       position: 'ATK',
     }).state;
     expect(s4.emz[0]?.definitionId).toBe('red_dragon_archfiend');
-    expect(s4.players.p2.hp).toBe(5400);
+    expect(s4.players.p2.hp).toBe(7400);
 
     let s5 = basicMatch();
     const trib = placeOnBoard(s5, 'p1', 0, 'celtic_guardian');

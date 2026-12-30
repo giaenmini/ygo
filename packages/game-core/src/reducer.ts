@@ -10,16 +10,16 @@ import type {
   PlayerState,
 } from './types';
 
-export const STARTING_HP = 6000;
+export const STARTING_HP = 8000;
 export const BOARD_SLOTS = 5;
 export const SPELL_TRAP_SLOTS = 5;
 export const EMZ_SLOTS = 2;
 export const XYZ_MATERIAL_COUNT = 2;
 export const EMZ_LINKED_COLUMNS = [1, 3] as const;
 export const MAX_HAND_SIZE = 7;
-export const MAX_TURNS = 60;
-export const MIN_DECK_SIZE = 20;
-export const MAX_DECK_SIZE = 40;
+export const MAX_TURNS = 100;
+export const MIN_DECK_SIZE = 40;
+export const MAX_DECK_SIZE = 60;
 export const MAX_EXTRA_DECK_SIZE = 15;
 
 type MonsterRef =
@@ -408,7 +408,7 @@ export function createMatchState(params: {
 
   const state: GameState = {
     matchId: params.matchId,
-    rulesetVersion: '0.2.0',
+    rulesetVersion: '0.3.0',
     seed: params.seed,
     rngState: sIds.nextState,
     turnNumber: 1,
@@ -1116,7 +1116,7 @@ export function dispatchCommand(
           destroyMonsterAtRef(state, attackerRef, catalog, events);
           player.hp -= diff;
           events.push({ type: 'DAMAGE_DEALT', targetPlayerId: player.id, amount: diff, source: 'BATTLE' });
-        } else {
+        } else if (attacker.currentAttack > 0) {
           destroyMonsterAtRef(state, targetRef, catalog, events);
           destroyMonsterAtRef(state, attackerRef, catalog, events);
         }

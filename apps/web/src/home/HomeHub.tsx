@@ -283,7 +283,7 @@ export function HomeHub() {
         <div className="hub-ticker">
           <span className="hub-ticker-dot" />
           <span>
-            BẢN V0.4 · {totalCards} lá bài · Deck Builder · Fusion / Xyz / Synchro · 6000 LP
+            BẢN V0.4 · {totalCards} lá bài · Deck Builder · Fusion / Xyz / Synchro · 8000 LP
           </span>
         </div>
         <div className="hub-footer-actions">

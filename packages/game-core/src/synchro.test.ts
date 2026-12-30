@@ -47,7 +47,7 @@ describe('Synchro Summon', () => {
 
   it('level 7: deals 500 damage', () => {
     const { state, synchroId, ids } = prepare('azure_stone_dragon', ['white_stone', 'summoned_skull']);
-    expect(summon(state, synchroId, ids).state.players.p2.hp).toBe(5500);
+    expect(summon(state, synchroId, ids).state.players.p2.hp).toBe(7500);
   });
 
   it('rejects a wrong level total', () => {
@@ -81,6 +81,6 @@ describe('Synchro Summon', () => {
     state.players.p2.spellTraps[0] = trap;
     const next = summon(state, synchroId, ids).state;
     expect(next.emz[0]).toBeNull();
-    expect(next.players.p2.hp).toBe(6000);
+    expect(next.players.p2.hp).toBe(8000);
   });
 });

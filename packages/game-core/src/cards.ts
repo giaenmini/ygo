@@ -492,6 +492,20 @@ export const STARTER_CARDS: Record<string, CardDefinition> = {
 
 export const DEFAULT_DECK_IDS: string[] = [
   'celtic_guardian',
+  'vorse_raider',
+  'kuriboh_guard',
+  'white_stone',
+  'gemini_elf',
+  'gemini_elf',
+  'gemini_elf',
+  'luster_dragon',
+  'luster_dragon',
+  'pot_of_greed',
+  'fissure',
+  'smashing_ground',
+  'mirror_force',
+  'trap_hole',
+  'celtic_guardian',
   'celtic_guardian',
   'kuriboh_guard',
   'kuriboh_guard',
@@ -530,6 +544,16 @@ export const DEFAULT_EXTRA_DECK_IDS: string[] = [
 ];
 
 export const AGGRO_DECK_IDS: string[] = [
+  'alexandrite_dragon',
+  'luster_dragon',
+  'gemini_elf',
+  'vorse_raider',
+  'blade_knight',
+  'tune_warrior',
+  'ookazi',
+  'trap_hole',
+  'fissure',
+  'fissure',
   'alexandrite_dragon',
   'alexandrite_dragon',
   'luster_dragon',
@@ -573,6 +597,16 @@ export const AGGRO_EXTRA_DECK_IDS: string[] = [
 ];
 
 export const CONTROL_DECK_IDS: string[] = [
+  'kuriboh_guard',
+  'celtic_guardian',
+  'aqua_madoor',
+  'mystical_elf',
+  'dekoichi',
+  'flamvell_guard',
+  'fissure',
+  'smashing_ground',
+  'mirror_force',
+  'trap_hole',
   'kuriboh_guard',
   'kuriboh_guard',
   'white_stone',
