@@ -8,6 +8,9 @@ export const MonsterPositionSchema = z.enum(['ATK', 'DEF']);
 export const DeckPresetSchema = z.enum(['DEFAULT', 'AGGRO', 'CONTROL']);
 export type DeckPreset = z.infer<typeof DeckPresetSchema>;
 
+export const BotDeckChoiceSchema = z.enum(['RANDOM', 'DEFAULT', 'AGGRO', 'CONTROL']);
+export type BotDeckChoice = z.infer<typeof BotDeckChoiceSchema>;
+
 export const CustomDeckPayloadSchema = z.object({
   name: z.string().trim().min(1).max(32),
   mainIds: z.array(z.string().min(1).max(64)).min(1).max(60),
@@ -89,6 +92,13 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('LEAVE_QUEUE'),
+  }),
+  z.object({
+    type: z.literal('START_BOT'),
+    playerName: z.string().trim().min(1).max(24).optional(),
+    deckId: DeckPresetSchema.optional(),
+    customDeck: CustomDeckPayloadSchema.optional(),
+    botDeckId: BotDeckChoiceSchema.optional(),
   }),
   z.object({
     type: z.literal('CREATE_ROOM'),
