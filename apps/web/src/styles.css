@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Cormorant+Garamond:wght@700&display=swap');
 :root {
   --bg: #0a0a0a;
   --surface: #121212;
@@ -1208,3 +1209,110 @@ input {
 
 /* Synchro */
 .card-synchro { border-top: 3px solid #f8fafc; }
+
+/* === STONE ARENA 1 === */
+:root {
+  --bg: #12141a; --surface: #1a1d25; --surface-alt: #262a33;
+  --border: #343944; --border-strong: #6b6557;
+  --text: #f2ebdd; --muted: #aaa595;
+  --accent: #c9a24b; --accent-ink: #15120a; --gold: #c9a24b; --warn: #e3bd62;
+  --danger: #b8392f; --danger-soft: #e8766b; --ok: #3e8e7e;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E");
+}
+html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
+.arena-main {
+  background: var(--noise), radial-gradient(ellipse at 50% 50%, #2b2f39 0%, #191c23 55%, #0d0e12 100%);
+}
+.hud-bar, .side-panel, .modal-box, .lobby-panel {
+  background-color: var(--surface);
+  background-image: var(--noise);
+}
+.lobby-header h1, .modal-header h3, .result-box h2, .inspector-name, .card-name, .stat-lp {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 700;
+}
+.stat-lp { font-size: 26px; line-height: 1; color: var(--text); font-variant-numeric: lining-nums tabular-nums; }
+
+/* Ô khắc chìm vào đá */
+.board-slot, .st-slot, .pile-box {
+  background: rgba(8, 9, 12, 0.55);
+  border-color: #3d414c;
+  border-radius: 4px;
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(242, 235, 221, 0.07);
+}
+/* Bệ EMZ */
+.emz-slot {
+  background: var(--noise), linear-gradient(#333844, #1c1f27);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 3px #15171d, inset 0 0 0 4px rgba(201, 162, 75, 0.55), 0 8px 14px rgba(0, 0, 0, 0.6);
+}
+.slot-summon { border-color: var(--gold); background-color: rgba(201, 162, 75, 0.16); animation: slot-breathe 1.6s ease-in-out infinite alternate; }
+.slot-target { border-color: var(--danger-soft); background-color: rgba(184, 57, 47, 0.2); }
+
+.card {
+  border-radius: 5px;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(242, 235, 221, 0.1);
+  transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease), border-color 0.15s;
+}
+.card:not(.card-inert):hover { transform: translateY(-5px) scale(1.04); box-shadow: 0 14px 22px rgba(0, 0, 0, 0.7); position: relative; z-index: 5; }
+.board-slot .card, .emz-slot .card { animation: card-land 0.38s var(--ease) backwards; }
+.card-playable { border-color: var(--gold); }
+.card-ready-attack { border-color: var(--danger-soft); }
+.card-selected { outline: 2px solid var(--warn); transform: translateY(-4px); }
+
+.btn { border-radius: 4px; transition: transform 0.12s var(--ease), background 0.12s, border-color 0.12s; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:focus-visible, .card:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.btn-primary:hover:not(:disabled) { background: #dcb865; }
+.turn-mine { color: var(--gold); border-color: var(--gold); }
+.modal-box { animation: card-land 0.28s var(--ease); }
+
+@keyframes card-land {
+  from { opacity: 0; transform: translateY(-14px) scale(1.14); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slot-breathe {
+  to { box-shadow: inset 0 0 0 2px rgba(201, 162, 75, 0.75); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+/* === STONE ARENA 2 === */
+.card-preview {
+  position: fixed; z-index: 100; pointer-events: none;
+  width: 300px; height: min(480px, calc(100vh - 16px));
+  display: flex; flex-direction: column; gap: 6px; padding: 10px;
+  border-radius: 10px; border: 3px solid #c9a24b; color: #15120a;
+  background: var(--noise), var(--frame, #c9b27a);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.75);
+  animation: preview-in 0.16s var(--ease);
+}
+.preview-effect, .preview-monster, .preview-normal { --frame: #c58a55; }
+.preview-fusion { --frame: #a58ac4; }
+.preview-synchro { --frame: #e9e6de; }
+.preview-xyz { --frame: #2c2e36; color: #f2ebdd; }
+.preview-spell { --frame: #5fa593; }
+.preview-trap { --frame: #bd7398; }
+.preview-name { font: 700 22px/1.15 'Cormorant Garamond', Georgia, serif; }
+.preview-stars { text-align: right; letter-spacing: 2px; font-weight: 700; }
+.preview-art { flex: 1; min-height: 0; border: 3px solid rgba(21, 18, 10, 0.65); background: #15171d; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.preview-art img { width: 100%; height: 100%; object-fit: cover; }
+.preview-art .card-art-fallback { font-size: 48px; color: #f2ebdd; }
+.preview-text { background: #f2ebdd; color: #15120a; padding: 8px 10px; min-height: 96px; line-height: 1.45; text-align: left; }
+.preview-type { font-weight: 700; margin-bottom: 3px; }
+.preview-stats { display: flex; justify-content: flex-end; gap: 16px; font: 700 20px 'Cormorant Garamond', Georgia, serif; font-variant-numeric: lining-nums; }
+@keyframes preview-in { from { opacity: 0; transform: scale(0.94); } }
+
+/* Nhật ký gọn */
+.log-list .log-item {
+  display: flex; justify-content: space-between; gap: 8px;
+  padding: 3px 0 3px 10px; border: 0; border-left: 2px solid #343944;
+  background: transparent; color: var(--muted); font-size: 11.5px; line-height: 1.5;
+}
+.log-list .log-item:first-child { color: var(--text); border-left-color: var(--gold); font-size: 12.5px; }
+.log-count { color: var(--gold); font-weight: 700; }
+
+/* STONE ARENA 3: bo cot phai */
+.arena-layout { grid-template-columns: minmax(0, 1fr); }
