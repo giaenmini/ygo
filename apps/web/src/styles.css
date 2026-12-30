@@ -1202,3 +1202,6 @@ input {
     font-size: 8.5px;
   }
 }
+/* Xyz */
+.card-xyz { border-color: #e5e7eb; }
+.st-slot.st-target { outline: 2px solid #f87171; cursor: pointer; }

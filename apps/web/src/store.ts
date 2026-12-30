@@ -119,6 +119,7 @@ function formatEvent(ev: GameEvent, myId: string, opponentName: string): string 
     case 'CARD_DRAWN':
       return ev.playerId === myId ? 'Bạn rút 1 lá' : `${opponentName} rút 1 lá`;
     case 'MONSTER_SUMMONED':
+      if (ev.zone === 'EMZ') return `${actor(ev.playerId)} triệu hồi vào EMZ-${ev.slotIndex + 1} (${ev.position})`;
       if (ev.faceDown) return `${actor(ev.playerId)} úp 1 quái ở ô ${ev.slotIndex + 1}`;
       return `${actor(ev.playerId)} triệu hồi ô ${ev.slotIndex + 1} (${ev.position})`;
     case 'EFFECT_ACTIVATED':
