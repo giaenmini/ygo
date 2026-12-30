@@ -714,6 +714,79 @@ export function dispatchCommand(
     return { state, events };
   }
 
+  if (command.type === 'SYNCHRO_SUMMON') {
+    const extraIdx = player.extraDeck.findIndex((c) => c.instanceId === command.instanceId);
+    if (extraIdx === -1) throw new Error('Card not in Extra Deck');
+    const synchro = player.extraDeck[extraIdx];
+    const def = catalog[synchro.definitionId];
+    if (!def || def.monsterFrame !== 'SYNCHRO' || def.level === undefined) {
+      throw new Error('Card is not a Synchro monster');
+    }
+
+    const { materialIds, emzIndex, position } = command;
+    if (new Set(materialIds).size !== materialIds.length) {
+      throw new Error('Duplicate Synchro material');
+    }
+    let tuners = 0;
+    let totalLevel = 0;
+    const materials = materialIds.map((id) => {
+      const ref = findControlledMonsterRef(state, player.id, id);
+      const card = ref ? getCardAtRef(state, ref) : null;
+      const matDef = card ? catalog[card.definitionId] : undefined;
+      if (!ref || !card || card.isFaceDown || matDef?.level === undefined) {
+        throw new Error('Invalid Synchro material');
+      }
+      if (matDef.isTuner) tuners += 1;
+      totalLevel += matDef.level;
+      return { ref };
+    });
+    if (tuners !== 1 || materials.length < 2) {
+      throw new Error('Requires exactly 1 Tuner and at least 1 non-Tuner');
+    }
+    if (totalLevel !== def.level) {
+      throw new Error('Material levels do not match the Synchro monster');
+    }
+
+    if (emzIndex !== 0 && emzIndex !== 1) throw new Error('Invalid Extra Monster Zone');
+    const freed = (i: number) => materials.some((m) => m.ref.zone === 'EMZ' && m.ref.index === i);
+    if (state.emz[emzIndex] && !freed(emzIndex)) {
+      throw new Error('Extra Monster Zone is occupied');
+    }
+    if (state.emz.some((c, i) => c?.controllerId === player.id && !freed(i))) {
+      throw new Error('You already control a monster in an Extra Monster Zone');
+    }
+
+    for (const { ref } of materials) {
+      destroyMonsterAtRef(state, ref, catalog, events, false);
+    }
+
+    player.extraDeck.splice(extraIdx, 1);
+    synchro.zone = 'EMZ';
+    synchro.slotIndex = emzIndex;
+    synchro.position = position;
+    synchro.isFaceDown = false;
+    synchro.summonedTurn = state.turnNumber;
+    state.emz[emzIndex] = synchro;
+    events.push({
+      type: 'MONSTER_SUMMONED',
+      playerId: player.id,
+      instanceId: synchro.instanceId,
+      slotIndex: emzIndex,
+      position,
+      faceDown: false,
+      zone: 'EMZ',
+    });
+
+    recalculateBoardStats(state, catalog);
+    const summonedRef: MonsterRef = { zone: 'EMZ', index: emzIndex };
+    if (!triggerOnSummonTrap(state, opp.id, summonedRef, synchro, catalog, events)) {
+      resolveMonsterEffect(state, player, opp, synchro, def, undefined, undefined, catalog, events);
+    }
+    recalculateBoardStats(state, catalog);
+    checkHpWinner(state, events);
+    return { state, events };
+  }
+
   if (command.type === 'ACTIVATE_EFFECT') {
     const ref = findControlledMonsterRef(state, player.id, command.instanceId);
     if (!ref) throw new Error('Monster not on board');
