@@ -672,6 +672,17 @@ function LobbyView() {
 
   return (
     <div className="lobby-shell">
+      <div className="lobby-fan" aria-hidden="true">
+        {Object.values(STARTER_CARDS)
+          .filter((d) => d.kind === 'MONSTER' && !['FUSION', 'XYZ', 'SYNCHRO'].includes(d.monsterFrame ?? ''))
+          .sort((a, b) => (b.level ?? 0) - (a.level ?? 0))
+          .slice(0, 5)
+          .map((d, i) => (
+            <div key={d.id} className="lobby-fan-card" style={{ ['--i' as string]: i - 2 }}>
+              <CardArtwork cardId={d.id} name={d.name} />
+            </div>
+          ))}
+      </div>
       <div className="lobby-panel">
         <div className="lobby-header">
           <div>
