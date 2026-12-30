@@ -21,6 +21,7 @@ import type { LogEntry } from './store';
 import { BattleFx, LpValue } from './BattleFx';
 import { ArenaStage } from './vfx/ArenaStage';
 import { isSfxEnabled, playSfx, setSfxEnabled, unlockSfx } from './vfx/sfx';
+import { isBgmEnabled, setBgmEnabled, syncBgmPlayback, unlockBgmOnGesture } from './vfx/bgm';
 
 type SummonMode = 'ATK' | 'DEF' | 'SET';
 
@@ -115,8 +116,11 @@ function isXyzMaterial(card: CardInstance, xyz: CardInstance): boolean {
 
 function canXyz(xyz: CardInstance, snapshot: PlayerSnapshot): boolean {
   if (STARTER_CARDS[xyz.definitionId]?.monsterFrame !== 'XYZ') return false;
-  const count = snapshot.self.board.filter((m) => m && isXyzMaterial(m, xyz)).length;
-  return count >= 2 && (canUseEmz(snapshot, [], 0) || canUseEmz(snapshot, [], 1));
+  const pool = getControlledMonsters(snapshot, snapshot.self.id).filter((m) => isXyzMaterial(m, xyz));
+  if (pool.length < 2) return false;
+  const emzMat = pool.find((m) => m.zone === 'EMZ');
+  const matIds = emzMat ? [emzMat.instanceId] : [];
+  return canUseEmz(snapshot, matIds, 0) || canUseEmz(snapshot, matIds, 1);
 }
 
 function getSynchroPool(snapshot: PlayerSnapshot): CardInstance[] {
@@ -298,6 +302,7 @@ interface CardTileProps {
   highlight?: 'NONE' | 'ACTION' | 'TARGET' | 'ATTACK' | 'TRIBUTE';
   disabled?: boolean;
   compact?: boolean;
+  hasEffectReady?: boolean;
   onClick?: () => void;
   onInspect?: () => void;
 }
@@ -356,6 +361,7 @@ function CardTile({
   highlight = 'NONE',
   disabled = false,
   compact = false,
+  hasEffectReady = false,
   onClick,
   onInspect,
 }: CardTileProps) {
@@ -388,6 +394,7 @@ function CardTile({
     highlight === 'ATTACK' ? 'card-ready-attack' : '',
     highlight === 'TRIBUTE' ? 'card-tribute' : '',
     disabled ? 'card-dim' : '',
+    hasEffectReady ? 'card-effect-ready' : '',
     !onClick ? 'card-inert' : '',
   ]
     .filter(Boolean)
@@ -448,6 +455,7 @@ function CardTile({
           {topLeft}
         </span>
         <span className={`card-kind ${card.position === 'DEF' ? 'card-kind-def' : ''}`}>
+          {hasEffectReady && <span className="card-fx-pip">FX</span>}
           {topRight}
         </span>
       </div>
@@ -553,6 +561,7 @@ function SpellTrapSquare({
         def.kind === 'TRAP' ? 'st-kind-trap' : isField ? 'st-kind-field' : 'st-kind-spell'
       }`}
       title={def.name}
+      data-iid={slot.instanceId}
       onClick={() => {
         if (onClick) onClick();
         else if (onInspect) onInspect(slot);
@@ -681,6 +690,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
   const [inspectedCard, setInspectedCard] = useState<CardInstance | null>(null);
   const [showLogModal, setShowLogModal] = useState(false);
   const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
+  const [bgmOn, setBgmOn] = useState(() => isBgmEnabled());
 
   const isMyTurn = snapshot.activePlayerId === snapshot.self.id && !snapshot.winnerId;
   const enemyHasMonsters = enemyHasAnyMonster(snapshot);
@@ -695,6 +705,14 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
   useEffect(() => {
     setPending({ kind: 'NONE' });
   }, [snapshot.turnNumber, snapshot.activePlayerId, snapshot.winnerId]);
+
+  useEffect(() => {
+    unlockBgmOnGesture();
+    syncBgmPlayback(true);
+    return () => {
+      syncBgmPlayback(false);
+    };
+  }, []);
 
   useEffect(() => {
     const tick = () => {
@@ -1069,6 +1087,12 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
       card !== null &&
       isMine &&
       isFusionMaterial(card, pending.fusion, pending.materialIds, snapshot);
+    const isXyzCandidate =
+      pending.kind === 'XYZ_MATERIAL' &&
+      card !== null &&
+      isMine &&
+      isXyzMaterial(card, pending.card);
+    const canUseFx = isMyTurn && card !== null && isMine && canActivateEffect(card, snapshot);
     const isSynchroCandidate =
       pending.kind === 'SYNCHRO_MATERIAL' &&
       card !== null &&
@@ -1115,10 +1139,13 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             selected={
               (pending.kind === 'SUMMON_TRIBUTE' && pending.tributeIds.includes(card.instanceId)) ||
               (pending.kind === 'FUSION_MATERIAL' && pending.materialIds.includes(card.instanceId)) ||
+              ((pending.kind === 'XYZ_MATERIAL' || pending.kind === 'XYZ_SLOT') &&
+                pending.materialIds.includes(card.instanceId)) ||
               ((pending.kind === 'SYNCHRO_MATERIAL' || pending.kind === 'SYNCHRO_SLOT') &&
                 pending.materialIds.includes(card.instanceId))
             }
-            highlight={isTarget ? 'TARGET' : isTribute || isMaterial || isSynchroCandidate ? 'TRIBUTE' : 'NONE'}
+            highlight={isTarget ? 'TARGET' : isTribute || isMaterial || isXyzCandidate || isSynchroCandidate ? 'TRIBUTE' : 'NONE'}
+            hasEffectReady={pending.kind === 'NONE' && canUseFx}
             onInspect={() => setInspectedCard(card)}
             onClick={() => (isMine ? handleSelfMonsterClick(-1, card) : handleOpponentMonsterClick(-1, card))}
           />
@@ -1169,6 +1196,21 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
               }}
             >
               {sfxOn ? 'SFX: BẬT' : 'SFX: TẮT'}
+            </button>
+            <button
+              type="button"
+              className={`mini-btn vfx-bgm-btn ${bgmOn ? 'is-on' : ''}`}
+              onClick={() => {
+                const next = !bgmOn;
+                setBgmEnabled(next);
+                setBgmOn(next);
+                if (next && sfxOn) {
+                  unlockSfx();
+                  playSfx('uiClick');
+                }
+              }}
+            >
+              {bgmOn ? 'NHẠC: BẬT' : 'NHẠC: TẮT'}
             </button>
             <button type="button" className="mini-btn" onClick={resetToLobby}>
               Thoát
@@ -1346,6 +1388,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                   !card.isFaceDown &&
                   card.position === 'ATK' &&
                   !card.hasAttacked;
+                const canUseFx = isMyTurn && card !== null && canActivateEffect(card, snapshot);
                 const selected =
                   isSelectedTribute ||
                   ((pending.kind === 'SYNCHRO_MATERIAL' || pending.kind === 'SYNCHRO_SLOT') &&
@@ -1386,6 +1429,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                                 : 'NONE'
                         }
                         disabled={card.hasAttacked}
+                        hasEffectReady={pending.kind === 'NONE' && canUseFx}
                         onInspect={() => setInspectedCard(card)}
                         onClick={() => handleSelfMonsterClick(idx, card)}
                       />
@@ -1524,7 +1568,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                   className="btn btn-compact btn-primary"
                   onClick={() => handleEffect(pending.card)}
                 >
-                  Hiệu ứng
+                  Hiệu ứng (-1◆)
                 </button>
               )}
               {pending.kind === 'ST_READY' && pending.canPlay && (

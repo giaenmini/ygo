@@ -1,5 +1,6 @@
 import { pushFx } from './fxQueue';
 import { emitArenaVfx } from './vfx/vfxBus';
+import { ATTACK_IMPACT_MS, clearCardMotion, playCardMotion } from './vfx/cardMotion';
 import { create } from 'zustand';
 import { STARTER_CARDS } from '@card-game/game-core';
 import type { GameEvent, PlayerSnapshot } from '@card-game/game-core';
@@ -79,6 +80,7 @@ let manualClose = false;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let errorTimer: ReturnType<typeof setTimeout> | null = null;
 let logSeq = 0;
+const vfxDelayTimers = new Set<ReturnType<typeof setTimeout>>();
 
 function resolveWsUrl(): string {
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -311,8 +313,19 @@ export const useGameStore = create<GameStore>((set, get) => {
       } else if (msg.type === 'STATE_UPDATE') {
         const current = get();
         const myId = current.playerId ?? msg.snapshot.self.id;
+        const hasAttack = playCardMotion(msg.events, myId, msg.snapshot);
         pushFx(msg.events, myId);
-        emitArenaVfx(msg.events, myId, msg.snapshot);
+        if (hasAttack) {
+          const delayedEvents = msg.events;
+          const delayedSnapshot = msg.snapshot;
+          const timerId = setTimeout(() => {
+            vfxDelayTimers.delete(timerId);
+            emitArenaVfx(delayedEvents, myId, delayedSnapshot);
+          }, ATTACK_IMPACT_MS);
+          vfxDelayTimers.add(timerId);
+        } else {
+          emitArenaVfx(msg.events, myId, msg.snapshot);
+        }
         const added = msg.events.map((ev) => {
           logSeq += 1;
           return { id: logSeq, text: formatEvent(ev, myId, current.opponentName) };
@@ -502,6 +515,9 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
 
     resetToLobby: () => {
+      vfxDelayTimers.forEach((id) => clearTimeout(id));
+      vfxDelayTimers.clear();
+      clearCardMotion();
       clearSession();
       manualClose = true;
       if (reconnectTimer) {
