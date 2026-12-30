@@ -11,7 +11,11 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
   const oppId = Object.keys(state.players).find((id) => id !== playerId)!;
 
   // Chỉ giữ thông tin công khai: bài úp chỉ còn vị trí ô
-  const foes = state.players[oppId].board.flatMap((m): Foe[] => {
+  const foeMonsters = [
+    ...state.players[oppId].board,
+    ...state.emz.filter((m) => m?.controllerId === oppId),
+  ];
+  const foes = foeMonsters.flatMap((m): Foe[] => {
     if (!m) return [];
     if (m.isFaceDown) return [{ aim: { targetSlot: m.slotIndex }, power: null }];
     const power =
@@ -23,6 +27,41 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
     (m) => m && m.isFaceDown && m.summonedTurn !== state.turnNumber && !m.hasChangedPosition
   );
   if (flip) return { type: 'CHANGE_POSITION', playerId, instanceId: flip.instanceId };
+
+  const myEmz = state.emz.filter((m) => m?.controllerId === playerId);
+  const myMonsters = [...me.board, ...myEmz];
+
+  // Fusion trước Normal Summon để không dùng mất nguyên liệu
+  const poly = [...me.hand, ...me.spellTraps].find(
+    (c) => c && STARTER_CARDS[c.definitionId]?.spellEffect?.type === 'FUSION'
+  );
+  if (poly && (poly.zone !== 'HAND' || me.spellTraps.includes(null))) {
+    const fusions = [...me.extraDeck].sort((a, b) => b.currentAttack - a.currentAttack);
+    for (const fusion of fusions) {
+      const required = STARTER_CARDS[fusion.definitionId]?.fusionMaterials;
+      if (!required) continue;
+      const pool = [...me.hand, ...myMonsters].flatMap((c) => (c ? [c] : []));
+      const materialIds: string[] = [];
+      for (const id of required) {
+        const found = pool.findIndex((c) => c.definitionId === id);
+        if (found !== -1) materialIds.push(pool.splice(found, 1)[0].instanceId);
+      }
+      if (materialIds.length !== required.length) continue;
+      const freed = (i: number) => materialIds.includes(state.emz[i]?.instanceId ?? '');
+      if (state.emz.some((c, i) => c?.controllerId === playerId && !freed(i))) continue;
+      const emzIndex = [0, 1].find((i) => !state.emz[i] || freed(i));
+      if (emzIndex === undefined) continue;
+      return {
+        type: 'FUSION_SUMMON',
+        playerId,
+        instanceId: poly.instanceId,
+        fusionId: fusion.instanceId,
+        materialIds,
+        emzIndex,
+        position: 'ATK',
+      };
+    }
+  }
 
   if (!me.normalSummonUsed) {
     const mine = me.board
@@ -55,8 +94,9 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
     const def = STARTER_CARDS[card.definitionId];
     if (def.kind !== 'SPELL' || !def.spellEffect) continue;
     const effect = def.spellEffect.type;
+    if (effect === 'FUSION') continue;
     const isField = def.spellKind === 'FIELD';
-    const ally = me.board.find((m) => m && !m.isFaceDown);
+    const ally = myMonsters.find((m) => m && !m.isFaceDown);
     if (isField) {
       if (me.fieldSpell && !me.fieldSpell.isFaceDown) continue;
     } else {
@@ -88,7 +128,7 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
   }
 
   if (state.turnNumber > 1) {
-    for (const m of me.board) {
+    for (const m of myMonsters) {
       if (!m || m.isFaceDown || m.position !== 'ATK' || m.hasAttacked) continue;
       // Không lao vào quái ngửa mạnh hơn
       const target = foes.find((f) => f.power === null || m.currentAttack >= f.power);

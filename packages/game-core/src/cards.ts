@@ -198,10 +198,16 @@ export const DEFAULT_DECK_IDS: string[] = [
   'fissure',
   'monster_reborn',
   'dark_hole',
+  'polymerization',
+  'polymerization',
   'yami',
   'mirror_force',
   'trap_hole',
   'trap_hole',
 ];
 
-export const DEFAULT_EXTRA_DECK_IDS: string[] = [];
+export const DEFAULT_EXTRA_DECK_IDS: string[] = [
+  'twin_magicians',
+  'skull_raider',
+  'forest_guardian',
+];
