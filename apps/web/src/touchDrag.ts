@@ -1,9 +1,18 @@
 import { STARTER_CARDS, getRequiredTributes } from '@card-game/game-core';
 import type { CardDefinition } from '@card-game/game-core';
 import { formatCardEffect } from './cardText';
+import {
+  getCardArtSrc,
+  getCardFrameKey,
+  getCardFrameLabel,
+  getCardLevelLabel,
+  getCardStarCount,
+} from './home/homeData';
 
 const CARD = '.hand-tray [data-iid], .arena-main .board-slot [data-iid], .arena-main .emz-slot [data-iid]';
+const INSPECT_CARD = `${CARD}, .arena-main .st-slot [data-iid]`;
 const SLOT = '.board-slot, .emz-slot, .st-slot';
+const HOLD_MS = 300;
 
 type Drag = {
   el: HTMLElement;
@@ -26,15 +35,6 @@ function getDefFromElement(el: Element): CardDefinition | undefined {
   const name = el.querySelector('.card-name')?.textContent?.trim();
   if (!name) return undefined;
   return Object.values(STARTER_CARDS).find((d) => d.name === name);
-}
-
-function getMonsterBadge(def: CardDefinition): string {
-  const rec = def as unknown as { monsterFrame?: string; rank?: unknown; level?: unknown };
-  if (rec.monsterFrame === 'XYZ') {
-    const rank = typeof rec.rank === 'number' ? rec.rank : typeof rec.level === 'number' ? rec.level : null;
-    return rank !== null ? `Rank ${rank}` : 'Xyz';
-  }
-  return `★${typeof rec.level === 'number' ? rec.level : 4}`;
 }
 
 function isOpponentMainSlot(el: Element): boolean {
@@ -80,30 +80,64 @@ function toast(text: string) {
   window.setTimeout(() => t.remove(), 1600);
 }
 
-function showDetail(el: HTMLElement) {
+function showDetail(el: Element): boolean {
+  if (el.classList.contains('card-back')) return false;
   const def = getDefFromElement(el);
-  if (!def) return;
-  document.querySelector('.card-detail')?.remove();
-  const add = (parent: HTMLElement, tag: string, cls: string, text = '') => {
+  if (!def) return false;
+
+  document.querySelector('.card-detail.cd-overlay')?.remove();
+
+  const add = <K extends keyof HTMLElementTagNameMap>(
+    parent: HTMLElement,
+    tag: K,
+    cls: string,
+    text = ''
+  ): HTMLElementTagNameMap[K] => {
     const node = parent.appendChild(document.createElement(tag));
-    node.className = cls;
-    node.textContent = text;
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
     return node;
   };
-  const back = add(document.body, 'div', 'card-detail');
-  const box = add(back, 'div', 'card-detail-box');
-  const img = el.querySelector('img');
-  if (img) (add(box, 'img', '') as HTMLImageElement).src = img.src;
-  const info = add(box, 'div', 'card-detail-info');
-  add(info, 'h3', '', def.name);
-  if (def.kind === 'MONSTER') {
-    const atk = el.querySelector('.stat-atk')?.textContent ?? `A ${def.attack}`;
-    const defense = el.querySelector('.stat-def')?.textContent ?? `D ${def.defense}`;
-    add(info, 'strong', '', `${getMonsterBadge(def)}   ${atk}   ${defense}`);
+
+  const back = add(document.body, 'div', 'card-detail cd-overlay');
+  const card = add(back, 'div', `cd-card frame-${getCardFrameKey(def)}`);
+
+  const head = add(card, 'div', 'cd-head');
+  add(head, 'h3', 'cd-name', def.name);
+  add(head, 'span', 'cd-badge', getCardLevelLabel(def));
+
+  const starCount = Math.min(getCardStarCount(def), 12);
+  if (starCount > 0) {
+    const stars = add(card, 'div', 'cd-stars');
+    for (let i = 0; i < starCount; i += 1) {
+      add(stars, 'span', 'cd-star');
+    }
   }
-  add(info, 'p', '', formatCardEffect(def));
-  add(info, 'small', '', 'Chạm để đóng');
+
+  const artBox = add(card, 'div', 'cd-art');
+  const img = add(artBox, 'img', '');
+  const srcImg = el.querySelector('img');
+  img.src = srcImg?.getAttribute('src') ? srcImg.src : getCardArtSrc(def.id);
+  img.alt = def.name;
+  img.draggable = false;
+
+  const plate = add(card, 'div', 'cd-plate');
+  add(plate, 'div', 'cd-type', getCardFrameLabel(def));
+  add(plate, 'p', 'cd-desc', formatCardEffect(def));
+
+  if (def.kind === 'MONSTER') {
+    const rawAtk = el.querySelector('.stat-atk')?.textContent?.replace(/\D/g, '');
+    const rawDef = el.querySelector('.stat-def')?.textContent?.replace(/\D/g, '');
+    const stats = add(plate, 'div', 'cd-stats');
+    const atkSpan = add(stats, 'span', '');
+    atkSpan.textContent = `ATK ${rawAtk || def.attack}`;
+    const defSpan = add(stats, 'span', '');
+    defSpan.textContent = `DEF ${rawDef || def.defense}`;
+  }
+
+  add(card, 'div', 'cd-hint', 'Chạm hoặc ESC để đóng');
   back.addEventListener('click', () => back.remove());
+  return true;
 }
 
 function releaseHoldSwallow() {
@@ -260,8 +294,8 @@ export function installTouchDrag() {
   document.addEventListener('pointerdown', (e) => {
     cancelAll();
     if (!(e.target instanceof Element)) return;
-    const el = e.target.closest<HTMLElement>(CARD);
-    if (!el) return;
+    const inspectEl = e.target.closest<HTMLElement>(INSPECT_CARD);
+    if (!inspectEl) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
 
     holdStart = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -271,14 +305,17 @@ export function installTouchDrag() {
       drag?.ghost?.remove();
       drag?.line?.remove();
       drag = null;
-      holdActive = true;
-      swallowClickUntil = performance.now() + 10000;
-      showDetail(el);
-    }, 400);
+      if (showDetail(inspectEl)) {
+        holdActive = true;
+        swallowClickUntil = performance.now() + 10000;
+      }
+    }, HOLD_MS);
 
-    const fromHand = Boolean(el.closest('.hand-tray'));
-    if (!fromHand && isOpponentMainSlot(el)) return;
-    drag = { el, id: e.pointerId, x: e.clientX, y: e.clientY, fromHand };
+    const dragEl = e.target.closest<HTMLElement>(CARD);
+    if (!dragEl) return;
+    const fromHand = Boolean(dragEl.closest('.hand-tray'));
+    if (!fromHand && isOpponentMainSlot(dragEl)) return;
+    drag = { el: dragEl, id: e.pointerId, x: e.clientX, y: e.clientY, fromHand };
   });
 
   document.addEventListener('pointermove', (e) => {
@@ -386,12 +423,8 @@ export function installTouchDrag() {
     const dragged = Boolean(drag.ghost || drag.line);
     const source = drag.el;
     cancelAll();
-    if (!dragged) {
-      if (e.pointerType === 'touch' && source.closest('.hand-tray')) {
-        window.setTimeout(() => showDetail(source), 0);
-      }
-      return;
-    }
+    if (!dragged) return;
+
     swallowClickUntil = performance.now() + 400;
     const hit = document.elementFromPoint(e.clientX, e.clientY);
     if (source.closest('.hand-tray')) {
@@ -405,6 +438,12 @@ export function installTouchDrag() {
     const slot = hit?.closest<HTMLElement>(SLOT);
     if (!hit || !slot || slot.contains(source)) return;
     (hit.closest<HTMLElement>('button') ?? slot).click();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.querySelector('.card-detail.cd-overlay')?.remove();
+    }
   });
 
   document.addEventListener('pointercancel', cancelAll);
