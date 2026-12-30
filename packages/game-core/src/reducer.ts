@@ -869,30 +869,8 @@ export function dispatchCommand(
     if (handIdx === -1) throw new Error('Card not in hand');
     const card = player.hand[handIdx];
     const def = catalog[card.definitionId];
-    if (!def || (def.kind !== 'SPELL' && def.kind !== 'TRAP')) {
-      throw new Error('Only spells and traps can be set in spell/trap zones');
-    }
-
-    if (def.kind === 'SPELL' && def.spellKind === 'FIELD') {
-      if (player.fieldSpell) {
-        sendCardToGraveyard(state, player.fieldSpell, catalog, events, false);
-        player.fieldSpell = null;
-      }
-      player.hand.splice(handIdx, 1);
-      card.zone = 'FIELD';
-      card.slotIndex = 0;
-      card.isFaceDown = true;
-      card.setTurn = state.turnNumber;
-      player.fieldSpell = card;
-      events.push({
-        type: 'CARD_SET',
-        playerId: player.id,
-        zone: 'FIELD',
-        slotIndex: 0,
-        instanceId: card.instanceId,
-      });
-      recalculateBoardStats(state, catalog);
-      return { state, events };
+    if (!def || def.kind !== 'TRAP') {
+      throw new Error('Only traps can be set face-down; activate spells directly');
     }
 
     const slotIndex =
