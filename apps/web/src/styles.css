@@ -767,6 +767,10 @@ input {
   border-top: 3px solid var(--trap);
 }
 
+.card-fusion {
+  border-top: 3px solid #8b5cf6;
+}
+
 .card-def {
   border-left: 3px solid var(--blue);
 }
