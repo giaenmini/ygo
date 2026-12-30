@@ -16,6 +16,7 @@ import {
 } from './HomeModals';
 import { getDeckInfo } from './homeData';
 import './home.css';
+import './home-polish.css';
 
 type HubPage = 'HOME' | 'DECKS' | 'COLLECTION' | 'EVENTS';
 type HubModal = 'NONE' | 'PRIVATE' | 'BOT' | 'RULES' | 'SETTINGS' | 'HISTORY';
