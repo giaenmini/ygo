@@ -211,10 +211,10 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
     <ModalFrame title="Cẩm Nang Đấu Trường" onClose={onClose}>
       <div className="hub-rules-list">
         <div>
-          <strong>Thông số trận:</strong> 6000 LP, 5 ô quái, 5 ô Phép/Bẫy, 1 ô Sân và 2 ô EMZ. Giới hạn 45 giây/lượt.
+          <strong>Thông số trận:</strong> 8000 LP, 5 ô quái, 5 ô Phép/Bẫy, 1 ô Sân và 2 ô EMZ. Giới hạn 45 giây/lượt.
         </div>
         <div>
-          <strong>Bộ bài tự ghép:</strong> Main Deck 20–40 lá, Extra Deck 0–15 lá, tối đa 3 bản cùng tên.
+          <strong>Bộ bài tự ghép:</strong> Main Deck 40–60 lá, Extra Deck 0–15 lá, tối đa 3 bản cùng tên.
         </div>
         <div>
           <strong>Tribute:</strong> Quái cấp 1–4 triệu hồi trực tiếp; cấp 5–6 hiến tế 1 quái; cấp 7+ hiến tế 2 quái.

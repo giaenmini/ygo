@@ -79,6 +79,9 @@ export const ClientCommandSchema = z.discriminatedUnion('type', [
     targetSlot: z.number().int().min(0).max(MAX_BOARD_SLOT).optional(),
   }),
   z.object({
+    type: z.literal('NEXT_PHASE'),
+  }),
+  z.object({
     type: z.literal('END_TURN'),
   }),
 ]);
@@ -209,6 +212,11 @@ export function toGameCommand(playerId: string, command: ClientCommand): GameCom
         attackerId: command.attackerId,
         targetId: command.targetId,
         targetSlot: command.targetSlot,
+      };
+    case 'NEXT_PHASE':
+      return {
+        type: 'NEXT_PHASE',
+        playerId,
       };
     case 'END_TURN':
       return {

@@ -229,14 +229,12 @@ describe('deck selection', () => {
 });
 describe('custom deck', () => {
   const customMain = [
-    ...Array<string>(3).fill('celtic_guardian'),
-    ...Array<string>(3).fill('alexandrite_dragon'),
-    ...Array<string>(3).fill('vorse_raider'),
-    ...Array<string>(3).fill('gemini_elf'),
-    ...Array<string>(3).fill('luster_dragon'),
-    ...Array<string>(3).fill('pot_of_greed'),
+    ...[
+      'celtic_guardian', 'alexandrite_dragon', 'vorse_raider', 'gemini_elf', 'luster_dragon',
+      'pot_of_greed', 'blade_knight', 'tune_warrior', 'summoned_skull', 'red_eyes',
+      'trap_hole', 'fissure', 'mystical_elf',
+    ].flatMap((id) => Array<string>(3).fill(id)),
     'monster_reborn',
-    'dark_hole',
   ];
 
   const extraIds = (s: FakeSocket): string[] =>
@@ -302,7 +300,7 @@ describe('custom deck', () => {
     expect(a.last('ERROR').code).toBe('INVALID_DECK');
     expect(manager.getStats()).toEqual({ activeRooms: 0, waitingPlayers: 0 });
 
-    const overflow = [...Array<string>(4).fill('celtic_guardian'), ...customMain.slice(0, 16)];
+    const overflow = [...Array<string>(4).fill('celtic_guardian'), ...customMain.slice(0, 36)];
     manager.handleMessage(asWs(a), {
       type: 'JOIN_QUEUE',
       playerName: 'A',

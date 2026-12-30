@@ -105,7 +105,10 @@ export interface PlayerState {
   graveyard: CardInstance[];
 }
 
+export type Phase = 'MAIN1' | 'BATTLE' | 'MAIN2';
+
 export interface GameState {
+  phase: Phase;
   matchId: string;
   rulesetVersion: string;
   seed: number;
@@ -120,6 +123,7 @@ export interface GameState {
 }
 
 export interface PlayerSnapshot {
+  phase: Phase;
   matchId: string;
   rulesetVersion: string;
   turnNumber: number;
@@ -221,6 +225,10 @@ export type GameCommand =
       attackerId: string;
       targetId?: string;
       targetSlot?: number;
+    }
+  | {
+      type: 'NEXT_PHASE';
+      playerId: PlayerId;
     }
   | {
       type: 'END_TURN';

@@ -48,7 +48,7 @@ describe('Xyz Summon', () => {
     const { state, xyzId } = summon('spring_sprite', 'kuriboh_guard');
     const cmd = { type: 'ACTIVATE_EFFECT', playerId: 'p1', instanceId: xyzId } as const;
     const next = dispatchCommand(state, cmd).state;
-    expect(next.players.p1.hp).toBe(6800);
+    expect(next.players.p1.hp).toBe(8800);
     expect(next.emz[0]?.overlays).toHaveLength(1);
     expect(next.players.p1.graveyard).toHaveLength(1);
     expect(() => dispatchCommand(next, cmd)).toThrow('Effect already used this turn');

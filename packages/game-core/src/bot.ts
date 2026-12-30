@@ -23,6 +23,19 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
     return [{ aim: { targetId: m.instanceId }, power }];
   });
 
+  const findAttack = (): Command | null => {
+    if (state.turnNumber === 1 || state.phase === 'MAIN2') return null;
+    for (const m of [...me.board, ...state.emz.filter((c) => c?.controllerId === playerId)]) {
+      if (!m || m.isFaceDown || m.position !== 'ATK' || m.hasAttacked) continue;
+      // Không lao vào quái ngửa mạnh hơn
+      const target = foes.find((f) => f.power === null || m.currentAttack >= f.power);
+      if (foes.length > 0 && !target) continue;
+      return { type: 'ATTACK', playerId, attackerId: m.instanceId, ...target?.aim };
+    }
+    return null;
+  };
+  if (state.phase === 'BATTLE') return findAttack() ?? { type: 'NEXT_PHASE', playerId };
+
   const flip = me.board.find(
     (m) => m && m.isFaceDown && m.summonedTurn !== state.turnNumber && !m.hasChangedPosition
   );
@@ -196,15 +209,5 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
     return { type: 'SET_SPELL_TRAP', playerId, instanceId: trap.instanceId, slotIndex: stSlot };
   }
 
-  if (state.turnNumber > 1) {
-    for (const m of myMonsters) {
-      if (!m || m.isFaceDown || m.position !== 'ATK' || m.hasAttacked) continue;
-      // Không lao vào quái ngửa mạnh hơn
-      const target = foes.find((f) => f.power === null || m.currentAttack >= f.power);
-      if (foes.length > 0 && !target) continue;
-      return { type: 'ATTACK', playerId, attackerId: m.instanceId, ...target?.aim };
-    }
-  }
-
-  return { type: 'END_TURN', playerId };
+  return findAttack() ?? { type: 'END_TURN', playerId };
 }
