@@ -252,4 +252,6 @@ export const DEFAULT_EXTRA_DECK_IDS: string[] = [
   'forest_guardian',
   'rune_breaker',
   'spring_sprite',
+  'stone_knight',
+  'azure_stone_dragon',
 ];

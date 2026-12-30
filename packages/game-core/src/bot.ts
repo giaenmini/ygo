@@ -77,6 +77,38 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
     }
   }
 
+  // Synchro: 1 Tuner + 1 non-Tuner on own side, never for a weaker monster
+  const field = myMonsters.flatMap((c) => (c && !c.isFaceDown ? [c] : []));
+  const synchros = me.extraDeck
+    .filter((c) => STARTER_CARDS[c.definitionId]?.monsterFrame === 'SYNCHRO')
+    .sort((a, b) => b.currentAttack - a.currentAttack);
+  for (const synchro of synchros) {
+    const level = STARTER_CARDS[synchro.definitionId]?.level;
+    for (const tuner of field) {
+      const tunerDef = STARTER_CARDS[tuner.definitionId];
+      if (!tunerDef?.isTuner) continue;
+      const other = field.find((c) => {
+        const def = STARTER_CARDS[c.definitionId];
+        if (!def || def.isTuner || def.level === undefined) return false;
+        return (tunerDef.level ?? 0) + def.level === level && c.currentAttack < synchro.currentAttack;
+      });
+      if (!other) continue;
+      const materialIds = [tuner.instanceId, other.instanceId];
+      const freed = (i: number) => materialIds.includes(state.emz[i]?.instanceId ?? '');
+      if (state.emz.some((c, i) => c?.controllerId === playerId && !freed(i))) continue;
+      const slot = [0, 1].find((i) => !state.emz[i] || freed(i));
+      if (slot === undefined) continue;
+      return {
+        type: 'SYNCHRO_SUMMON',
+        playerId,
+        instanceId: synchro.instanceId,
+        materialIds,
+        emzIndex: slot,
+        position: 'ATK',
+      };
+    }
+  }
+
   const emzIndex = [0, 1].find((i) => !state.emz[i]);
   if (myEmz.length === 0 && emzIndex !== undefined) {
     const xyzs = [...me.extraDeck].sort((a, b) => b.currentAttack - a.currentAttack);
