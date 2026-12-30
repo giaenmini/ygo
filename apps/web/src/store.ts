@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { STARTER_CARDS } from '@card-game/game-core';
 import type { GameEvent, PlayerSnapshot } from '@card-game/game-core';
 import type {
+  BotDeckChoice,
   ClientCommand,
   ClientMessage,
   CustomDeckPayload,
@@ -61,6 +62,7 @@ interface GameStore {
   connect: () => void;
   joinQueue: () => void;
   leaveQueue: () => void;
+  startBot: (botDeckId?: BotDeckChoice) => void;
   createRoom: () => void;
   joinRoom: (code: string) => void;
   sendCommand: (command: ClientCommand) => void;
@@ -470,6 +472,11 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     leaveQueue: () => {
       sendRaw({ type: 'LEAVE_QUEUE' });
+    },
+
+    startBot: (botDeckId = 'RANDOM') => {
+      const name = get().playerName.trim() || 'Duelist';
+      sendRaw({ type: 'START_BOT', playerName: name, ...buildDeckArgs(), botDeckId });
     },
 
     createRoom: () => {

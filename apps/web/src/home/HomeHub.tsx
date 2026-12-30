@@ -48,6 +48,7 @@ export function HomeHub() {
     reloadCustomDecks,
     joinQueue,
     leaveQueue,
+    startBot,
     createRoom,
     joinRoom,
     resetToLobby,
@@ -312,7 +313,7 @@ export function HomeHub() {
           deckId={deckId}
           activeCustomDeckName={activeCustomDeck?.name ?? null}
           onSelectDeck={setDeckId}
-          onStartQueue={joinQueue}
+          onStartBot={startBot}
           onClose={() => setModal('NONE')}
         />
       )}
@@ -331,7 +332,11 @@ export function HomeHub() {
       {modal === 'HISTORY' && <HistoryModal onClose={() => setModal('NONE')} />}
 
       {phase === 'QUEUED' && (
-        <QueuedOverlay deckName={activeDeckName} onCancel={leaveQueue} />
+        <QueuedOverlay
+          deckName={activeDeckName}
+          onStartBotNow={() => startBot('RANDOM')}
+          onCancel={leaveQueue}
+        />
       )}
 
       {phase === 'WAITING_ROOM' && roomCode && (

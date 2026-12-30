@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { DeckPreset } from '@card-game/protocol';
+import type { BotDeckChoice, DeckPreset } from '@card-game/protocol';
 import { HOME_DECKS } from './homeData';
 
 function ModalFrame({
@@ -82,42 +82,69 @@ export function PrivateRoomModal({
   );
 }
 
+const BOT_DECK_OPTIONS: ReadonlyArray<{ id: BotDeckChoice; label: string }> = [
+  { id: 'RANDOM', label: 'Ngẫu nhiên' },
+  ...HOME_DECKS.map((d) => ({ id: d.id, label: d.name })),
+];
+
 export function BotModal({
   connected,
   deckId,
   activeCustomDeckName,
   onSelectDeck,
-  onStartQueue,
+  onStartBot,
   onClose,
 }: {
   connected: boolean;
   deckId: DeckPreset;
   activeCustomDeckName: string | null;
   onSelectDeck: (id: DeckPreset) => void;
-  onStartQueue: () => void;
+  onStartBot: (botDeckId: BotDeckChoice) => void;
   onClose: () => void;
 }) {
+  const [botDeckId, setBotDeckId] = useState<BotDeckChoice>('RANDOM');
+
   return (
     <ModalFrame title="Luyện Tập Với Bot (AI)" onClose={onClose}>
       <p className="hub-muted">
-        Hàng đợi hiện tự động ghép bạn với <strong>Bot (AI)</strong> sau 15 giây nếu chưa có người chơi khác vào cùng.
+        Vào trận ngay với <strong>Bot (AI)</strong> (Fusion, Xyz, Synchro), không cần chờ hàng đợi.
       </p>
       {activeCustomDeckName && (
         <div className="db-custom-note">
           Đang trang bị bộ tự ghép: <strong>{activeCustomDeckName}</strong>
         </div>
       )}
-      <div className="hub-mini-deck-pick">
-        {HOME_DECKS.map((d) => (
-          <button
-            key={d.id}
-            type="button"
-            className={`hub-deck-tab ${!activeCustomDeckName && d.id === deckId ? 'is-active' : ''}`}
-            onClick={() => onSelectDeck(d.id)}
-          >
-            {d.name}
-          </button>
-        ))}
+      <div className="hub-field">
+        <span>Bộ bài của bạn</span>
+        <div className="hub-mini-deck-pick">
+          {HOME_DECKS.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              className={`hub-deck-tab ${!activeCustomDeckName && d.id === deckId ? 'is-active' : ''}`}
+              aria-pressed={!activeCustomDeckName && d.id === deckId}
+              onClick={() => onSelectDeck(d.id)}
+            >
+              {d.name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="hub-field">
+        <span>Bộ bài của Bot</span>
+        <div className="hub-bot-deck-pick">
+          {BOT_DECK_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              className={`hub-deck-tab ${botDeckId === opt.id ? 'is-active' : ''}`}
+              aria-pressed={botDeckId === opt.id}
+              onClick={() => setBotDeckId(opt.id)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </div>
       <button
         type="button"
@@ -125,15 +152,14 @@ export function BotModal({
         disabled={!connected}
         onClick={() => {
           onClose();
-          onStartQueue();
+          onStartBot(botDeckId);
         }}
       >
-        Bắt đầu hàng đợi (AI sau 15s)
+        Đấu Bot ngay
       </button>
     </ModalFrame>
   );
 }
-
 export function SettingsModal({
   playerName,
   onChangeName,
@@ -204,9 +230,11 @@ export function HistoryModal({ onClose }: { onClose: () => void }) {
 
 export function QueuedOverlay({
   deckName,
+  onStartBotNow,
   onCancel,
 }: {
   deckName: string;
+  onStartBotNow: () => void;
   onCancel: () => void;
 }) {
   const [elapsed, setElapsed] = useState(0);
@@ -233,14 +261,18 @@ export function QueuedOverlay({
         <p className="hub-muted">
           Tự ghép với Bot (AI) sau {Math.max(0, 15 - elapsed)} giây nếu chưa có đối thủ.
         </p>
-        <button type="button" className="hub-btn hub-btn-full" onClick={onCancel}>
-          Hủy tìm trận
-        </button>
+        <div className="hub-event-actions hub-actions-stretch">
+          <button type="button" className="hub-btn hub-btn-brass" onClick={onStartBotNow}>
+            Đấu Bot ngay
+          </button>
+          <button type="button" className="hub-btn" onClick={onCancel}>
+            Hủy tìm trận
+          </button>
+        </div>
       </div>
     </div>
   );
 }
-
 export function WaitingRoomOverlay({
   roomCode,
   deckName,

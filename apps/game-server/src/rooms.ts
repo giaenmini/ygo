@@ -17,6 +17,7 @@ import {
 import type { GameEvent, GameState } from '@card-game/game-core';
 import { toGameCommand } from '@card-game/protocol';
 import type {
+  BotDeckChoice,
   ClientCommand,
   ClientMessage,
   CustomDeckPayload,
@@ -35,6 +36,8 @@ const DECK_PRESETS: Record<DeckPreset, { deckIds: string[]; extraDeckIds: string
   AGGRO: { deckIds: AGGRO_DECK_IDS, extraDeckIds: AGGRO_EXTRA_DECK_IDS },
   CONTROL: { deckIds: CONTROL_DECK_IDS, extraDeckIds: CONTROL_EXTRA_DECK_IDS },
 };
+
+const BOT_DECK_PRESETS: readonly DeckPreset[] = ['DEFAULT', 'AGGRO', 'CONTROL'];
 
 interface ResolvedDeck {
   deckId: DeckPreset;
@@ -124,6 +127,15 @@ export class RoomManager {
       case 'LEAVE_QUEUE':
         this.removeFromQueue(ws);
         this.send(ws, { type: 'QUEUE_LEFT' });
+        return;
+      case 'START_BOT':
+        this.handleStartBot(
+          ws,
+          msg.playerName ?? 'Duelist',
+          msg.deckId ?? 'DEFAULT',
+          msg.customDeck,
+          msg.botDeckId ?? 'RANDOM'
+        );
         return;
       case 'CREATE_ROOM':
         this.handleCreateRoom(ws, msg.playerName ?? 'Duelist', msg.deckId ?? 'DEFAULT', msg.customDeck);
@@ -454,7 +466,41 @@ export class RoomManager {
     }
   }
 
-  private startBotMatch(ws: WebSocket, playerName: string, playerDeck: ResolvedDeck): void {
+  private pickBotDeck(choice: BotDeckChoice): ResolvedDeck {
+    const deckId =
+      choice === 'RANDOM'
+        ? BOT_DECK_PRESETS[randomInt(0, BOT_DECK_PRESETS.length)]
+        : choice;
+    const preset = DECK_PRESETS[deckId];
+    return {
+      deckId,
+      deckIds: preset.deckIds,
+      extraDeckIds: preset.extraDeckIds,
+    };
+  }
+
+  private handleStartBot(
+    ws: WebSocket,
+    playerName: string,
+    deckId: DeckPreset,
+    customDeck: CustomDeckPayload | undefined,
+    botDeckId: BotDeckChoice
+  ): void {
+    if (this.socketToSession.has(ws)) {
+      this.send(ws, { type: 'ERROR', code: 'ALREADY_IN_ROOM', message: 'You are already in a room' });
+      return;
+    }
+    const resolved = this.resolveDeck(ws, deckId, customDeck);
+    if (!resolved) return;
+    this.startBotMatch(ws, playerName, resolved, botDeckId);
+  }
+
+  private startBotMatch(
+    ws: WebSocket,
+    playerName: string,
+    playerDeck: ResolvedDeck,
+    botDeckId: BotDeckChoice = 'DEFAULT'
+  ): void {
     this.removeFromQueue(ws);
     if (ws.readyState !== ws.OPEN || this.socketToSession.has(ws)) return;
     const roomCode = this.allocateRoomCode();
@@ -473,12 +519,7 @@ export class RoomManager {
       ws: sock,
       disconnectTimer: null,
     });
-    const botPreset = DECK_PRESETS.DEFAULT;
-    const botDeck: ResolvedDeck = {
-      deckId: 'DEFAULT',
-      deckIds: botPreset.deckIds,
-      extraDeckIds: botPreset.extraDeckIds,
-    };
+    const botDeck = this.pickBotDeck(botDeckId);
     const room: Room = {
       roomCode,
       seats: [

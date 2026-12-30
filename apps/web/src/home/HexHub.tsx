@@ -155,7 +155,7 @@ export function HexHub({ connected, activeDeckName, totalCards, onAction }: HexH
     {
       id: 'BOT',
       title: 'ĐẤU BOT',
-      sub: 'Luyện tập AI',
+      sub: 'Vào ngay',
       x: '50%',
       y: '80%',
       delay: 6,
