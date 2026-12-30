@@ -31,6 +31,20 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
   const myEmz = state.emz.filter((m) => m?.controllerId === playerId);
   const myMonsters = [...me.board, ...myEmz];
 
+  // Dùng hiệu ứng Xyz; chỉ nhìn vị trí ô úp của đối thủ
+  for (const m of myEmz) {
+    if (!m || m.isFaceDown || m.overlays.length === 0 || m.effectUsedTurn === state.turnNumber) continue;
+    const effect = STARTER_CARDS[m.definitionId]?.xyzEffect;
+    if (!effect) continue;
+    if (effect.type === 'HEAL_SELF') {
+      return { type: 'ACTIVATE_EFFECT', playerId, instanceId: m.instanceId };
+    }
+    const targetSlot = state.players[oppId].spellTraps.findIndex((s) => s?.isFaceDown);
+    if (targetSlot !== -1) {
+      return { type: 'ACTIVATE_EFFECT', playerId, instanceId: m.instanceId, targetSlot };
+    }
+  }
+
   // Fusion trước Normal Summon để không dùng mất nguyên liệu
   const poly = [...me.hand, ...me.spellTraps].find(
     (c) => c && STARTER_CARDS[c.definitionId]?.spellEffect?.type === 'FUSION'
@@ -59,6 +73,29 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
         materialIds,
         emzIndex,
         position: 'ATK',
+      };
+    }
+  }
+
+  const emzIndex = [0, 1].find((i) => !state.emz[i]);
+  if (myEmz.length === 0 && emzIndex !== undefined) {
+    const xyzs = [...me.extraDeck].sort((a, b) => b.currentAttack - a.currentAttack);
+    for (const xyz of xyzs) {
+      const def = STARTER_CARDS[xyz.definitionId];
+      if (def?.monsterFrame !== 'XYZ') continue;
+      const materialIds = me.board
+        .flatMap((m) =>
+          m && !m.isFaceDown && STARTER_CARDS[m.definitionId]?.level === def.rank ? [m.instanceId] : []
+        )
+        .slice(0, 2);
+      if (materialIds.length !== 2) continue;
+      return {
+        type: 'XYZ_SUMMON',
+        playerId,
+        instanceId: xyz.instanceId,
+        materialIds,
+        emzIndex,
+        position: (def.defense ?? 0) > (def.attack ?? 0) ? 'DEF' : 'ATK',
       };
     }
   }

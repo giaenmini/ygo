@@ -26,6 +26,18 @@ export const ClientCommandSchema = z.discriminatedUnion('type', [
     position: MonsterPositionSchema,
   }),
   z.object({
+    type: z.literal('XYZ_SUMMON'),
+    instanceId: z.string().min(1).max(64),
+    materialIds: z.array(z.string().min(1).max(64)).length(2),
+    emzIndex: z.number().int().min(0).max(1),
+    position: MonsterPositionSchema,
+  }),
+  z.object({
+    type: z.literal('ACTIVATE_EFFECT'),
+    instanceId: z.string().min(1).max(64),
+    targetSlot: z.number().int().min(0).max(MAX_ST_SLOT).optional(),
+  }),
+  z.object({
     type: z.literal('CHANGE_POSITION'),
     instanceId: z.string().min(1).max(64),
   }),
@@ -110,6 +122,22 @@ export function toGameCommand(playerId: string, command: ClientCommand): GameCom
         materialIds: command.materialIds,
         emzIndex: command.emzIndex,
         position: command.position,
+      };
+    case 'XYZ_SUMMON':
+      return {
+        type: 'XYZ_SUMMON',
+        playerId,
+        instanceId: command.instanceId,
+        materialIds: command.materialIds,
+        emzIndex: command.emzIndex,
+        position: command.position,
+      };
+    case 'ACTIVATE_EFFECT':
+      return {
+        type: 'ACTIVATE_EFFECT',
+        playerId,
+        instanceId: command.instanceId,
+        targetSlot: command.targetSlot,
       };
     case 'CHANGE_POSITION':
       return {
