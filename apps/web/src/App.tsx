@@ -17,6 +17,7 @@ import { formatCardEffect, formatWinReason } from './cardText';
 import { getCardArtUrl } from './lib/cardArt';
 import { useGameStore } from './store';
 import type { LogEntry } from './store';
+import { BattleFx, LpValue } from './BattleFx';
 
 type SummonMode = 'ATK' | 'DEF' | 'SET';
 
@@ -434,6 +435,7 @@ function CardTile({
       onPointerLeave={() => setPreview(null)}
       onMouseEnter={onInspect}
       onFocus={onInspect}
+      data-iid={card.instanceId}
     >
       <div className="card-top">
         <span
@@ -1242,6 +1244,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
 
   return (
     <div className="arena-layout">
+      <BattleFx snapshot={snapshot} />
       <div className="arena-main">
         <header className="hud-bar hud-top">
           <div className="hud-identity">
@@ -1258,7 +1261,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             </div>
           </div>
           <div className="hud-stats">
-            <span className="stat-lp">LP {Math.max(0, snapshot.opponent.hp)}</span>
+            <span className="stat-lp"><LpValue value={snapshot.opponent.hp} /></span>
             <button
               type="button"
               className="mini-btn"
@@ -1580,7 +1583,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
           <footer className="hud-bar hud-bottom">
             <div className="hud-identity">
               <span className="hud-name">{playerName}</span>
-              <span className="stat-lp">LP {Math.max(0, snapshot.self.hp)}</span>
+              <span className="stat-lp"><LpValue value={snapshot.self.hp} /></span>
               <span className={`summon-chip ${snapshot.self.normalSummonUsed ? 'summon-used' : ''}`}>
                 {snapshot.self.normalSummonUsed ? 'ĐÃ GỌI' : 'LƯỢT GỌI: 1'}
               </span>

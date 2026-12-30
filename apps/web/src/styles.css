@@ -1421,3 +1421,21 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
 .hud-bar:not(.hud-top) .stat-lp { background: linear-gradient(90deg, #14508f, #2f94c4); }
 .emz-end .btn { width: 66px; height: 66px; border-radius: 50%; padding: 4px; white-space: normal; line-height: 1.2; border: 3px solid #e0b450; background: radial-gradient(circle, #2b8fc0, #123a6b); color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,.6); }
 .emz-end .btn:hover:not(:disabled) { background: radial-gradient(circle, #3aa9dc, #184b86); }
+/* === BATTLE FX === */
+.fx { position: fixed; z-index: 90; pointer-events: none; transform: translate(-50%, -50%); }
+.fx-fusion { --c: #c79bff; } .fx-synchro { --c: #ffffff; } .fx-xyz { --c: #ffd45c; } .fx-normal { --c: #8fd0ff; }
+.fx-ring { width: 130px; height: 130px; border-radius: 50%; border: 4px solid var(--c); animation: fx-ring .7s ease-out forwards; }
+.fx-ring::after { content: ''; position: absolute; inset: -20px; border-radius: 50%; background: repeating-conic-gradient(var(--c) 0 3deg, transparent 3deg 24deg); -webkit-mask: radial-gradient(transparent 45%, #000 46% 62%, transparent 70%); mask: radial-gradient(transparent 45%, #000 46% 62%, transparent 70%); }
+.fx-flash { inset: 0; transform: none; background: radial-gradient(circle, var(--c), transparent 65%); animation: fx-flash .6s ease-out forwards; }
+.fx-break { width: 150px; height: 150px; background: repeating-conic-gradient(#ffd9a0 0 5deg, transparent 5deg 31deg); border-radius: 50%; -webkit-mask: radial-gradient(transparent 20%, #000 40%, transparent 70%); mask: radial-gradient(transparent 20%, #000 40%, transparent 70%); animation: fx-ring .55s ease-out forwards; }
+.fx-num { font: 700 56px 'Cormorant Garamond', Georgia, serif; color: #ff5a45; -webkit-text-stroke: 2px #2a0500; animation: fx-num 1.3s ease-out forwards; }
+.fx-heal { color: #6ff0b0; }
+.turn-banner { position: fixed; z-index: 80; left: 0; right: 0; top: 46%; padding: 8px; pointer-events: none; text-align: center; font: 700 42px 'Cormorant Garamond', Georgia, serif; color: #fff; background: linear-gradient(90deg, transparent, rgba(20,80,143,.95) 30% 70%, transparent); opacity: 0; animation: turn-in 1.3s ease both; }
+.turn-banner-opp { background: linear-gradient(90deg, transparent, rgba(141,31,44,.95) 30% 70%, transparent); }
+.board-slot .card-ready-attack { animation: card-land .38s var(--ease) backwards, ready 1.2s .4s ease-in-out infinite alternate; }
+@keyframes ready { to { box-shadow: 0 0 0 4px #ffb057, 0 10px 18px rgba(0,0,0,.7); } }
+@keyframes fx-ring { from { opacity: 1; scale: .3; } to { opacity: 0; scale: 1.8; rotate: 40deg; } }
+@keyframes fx-flash { from { opacity: .55; } to { opacity: 0; } }
+@keyframes fx-num { 0% { opacity: 0; scale: 2; } 20% { opacity: 1; scale: 1; } 75% { opacity: 1; } 100% { opacity: 0; translate: 0 -30px; } }
+@keyframes turn-in { 0% { opacity: 0; translate: -40px 0; } 20%, 70% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 40px 0; } }
+@media (prefers-reduced-motion: reduce) { .turn-banner, .fx { display: none; } }
