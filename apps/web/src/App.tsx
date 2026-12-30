@@ -249,9 +249,8 @@ function canPlaySpellNow(card: CardInstance, snapshot: PlayerSnapshot, fromHand:
 
 function canSetCardNow(card: CardInstance, snapshot: PlayerSnapshot): boolean {
   const def = STARTER_CARDS[card.definitionId];
-  if (!def || (def.kind !== 'SPELL' && def.kind !== 'TRAP')) return false;
+  if (!def || def.kind !== 'TRAP') return false;
   if (snapshot.activePlayerId !== snapshot.self.id || snapshot.winnerId) return false;
-  if (def.kind === 'SPELL' && def.spellKind === 'FIELD') return true;
   return snapshot.self.spellTraps.some((s) => s === null);
 }
 
@@ -989,20 +988,14 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
     if (card) setInspectedCard(card);
     if (!isMyTurn) return;
 
-    if (pending.kind === 'ST_READY' && pending.canSet && (!card || isField)) {
-      const def = STARTER_CARDS[pending.card.definitionId];
-      const matchesZone = isField
-        ? def?.kind === 'SPELL' && def.spellKind === 'FIELD'
-        : !(def?.kind === 'SPELL' && def.spellKind === 'FIELD');
-      if (matchesZone) {
-        sendCommand({
-          type: 'SET_SPELL_TRAP',
-          instanceId: pending.card.instanceId,
-          slotIndex: isField ? undefined : slotIndex,
-        });
-        setPending({ kind: 'NONE' });
-        return;
-      }
+    if (pending.kind === 'ST_READY' && pending.canSet && !card && !isField) {
+      sendCommand({
+        type: 'SET_SPELL_TRAP',
+        instanceId: pending.card.instanceId,
+        slotIndex,
+      });
+      setPending({ kind: 'NONE' });
+      return;
     }
 
     if (card && card.isFaceDown && canPlaySpellNow(card, snapshot, false)) {
@@ -1023,7 +1016,9 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
     }
     if (pending.kind === 'SUMMON_TARGET') return 'Chọn 1 quái địch để phá hủy';
     if (pending.kind === 'ST_READY') {
-      return `Chọn Kích hoạt / Úp hoặc bấm ô Phép/Bẫy trống`;
+      return pending.canSet
+        ? 'Chọn Úp bài hoặc bấm ô Bẫy trống'
+        : 'Bấm Kích hoạt để dùng lá Phép';
     }
     if (pending.kind === 'ST_ACTIVATE') {
       return `Kích hoạt ${STARTER_CARDS[pending.card.definitionId]?.name ?? 'Phép'}?`;
@@ -1055,7 +1050,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
     }
     return canAttackTurn
       ? snapshot.self.normalSummonUsed
-        ? 'Đã dùng lượt gọi — đánh hoặc kích hoạt Phép/Bẫy'
+        ? 'Đã dùng lượt gọi — đánh, dùng Phép hoặc úp Bẫy'
         : 'Chọn bài trên tay hoặc quái trên sân'
       : 'Lượt 1 cấm tấn công';
   };
@@ -1417,14 +1412,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             <div className="st-cluster">
               {Array.from({ length: SPELL_TRAP_SLOTS }).map((_, idx) => {
                 const card = snapshot.self.spellTraps[idx] ?? null;
-                const canSetHere =
-                  pending.kind === 'ST_READY' &&
-                  pending.canSet &&
-                  !card &&
-                  !(
-                    STARTER_CARDS[pending.card.definitionId]?.kind === 'SPELL' &&
-                    STARTER_CARDS[pending.card.definitionId]?.spellKind === 'FIELD'
-                  );
+                const canSetHere = pending.kind === 'ST_READY' && pending.canSet && !card;
                 const canFlipPlay =
                   card !== null && card.isFaceDown && canPlaySpellNow(card, snapshot, false);
                 return (
@@ -1446,15 +1434,10 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                 isField
                 isSelf
                 highlight={
-                  pending.kind === 'ST_READY' &&
-                  pending.canSet &&
-                  STARTER_CARDS[pending.card.definitionId]?.kind === 'SPELL' &&
-                  STARTER_CARDS[pending.card.definitionId]?.spellKind === 'FIELD'
-                    ? 'SET'
-                    : snapshot.self.fieldSpell?.isFaceDown &&
-                        canPlaySpellNow(snapshot.self.fieldSpell, snapshot, false)
-                      ? 'PLAY'
-                      : 'NONE'
+                  snapshot.self.fieldSpell?.isFaceDown &&
+                  canPlaySpellNow(snapshot.self.fieldSpell, snapshot, false)
+                    ? 'PLAY'
+                    : 'NONE'
                 }
                 selected={
                   pending.kind === 'ST_ACTIVATE' &&
@@ -1631,7 +1614,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                   : def?.kind === 'MONSTER'
                   ? canSummonCardNow(card, snapshot)
                   : def?.kind === 'SPELL'
-                    ? canPlaySpellNow(card, snapshot, true) || canSetCardNow(card, snapshot)
+                    ? canPlaySpellNow(card, snapshot, true)
                     : canSetCardNow(card, snapshot);
               const selected =
                 (pending.kind === 'FUSION_MATERIAL' && pending.materialIds.includes(card.instanceId)) ||

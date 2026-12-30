@@ -201,14 +201,31 @@ function pickTributes(need: number, set: boolean, card: HTMLElement) {
 function autoPlay(slot: HTMLElement | null | undefined, set: boolean, card: HTMLElement) {
   requestAnimationFrame(() => {
     const def = getDefFromElement(card);
+    if (def?.kind === 'SPELL') {
+      if (set) {
+        toast('Lá Phép không úp được — kéo lên để kích hoạt');
+        return;
+      }
+      const activateBtn = findButtonByLabel('Kích hoạt');
+      if (activateBtn) {
+        activateBtn.click();
+      } else {
+        toast('Chưa đủ điều kiện kích hoạt lá Phép này');
+      }
+      return;
+    }
+    if (def?.kind === 'TRAP') {
+      const setBtn = findButtonByLabel('Úp bài');
+      if (setBtn) {
+        setBtn.click();
+      } else {
+        toast('Không còn ô trống để úp Bẫy');
+      }
+      return;
+    }
     const need = def?.kind === 'MONSTER' ? getRequiredTributes(def.level) : 0;
     if (need > 0) {
       pickTributes(need, set, card);
-      return;
-    }
-    const action = (set ? undefined : findButtonByLabel('Kích hoạt')) ?? findButtonByLabel('Úp bài');
-    if (action) {
-      action.click();
       return;
     }
     const target =
@@ -290,6 +307,18 @@ export function installTouchDrag() {
         cancelAll();
         swallowClickUntil = performance.now() + 600;
         if (fromHand) {
+          const def = getDefFromElement(el);
+          if (def?.kind === 'SPELL') {
+            toast('Lá Phép không úp được — kéo lên để kích hoạt');
+            return;
+          }
+          if (def?.kind === 'TRAP') {
+            requestAnimationFrame(() => {
+              select(el);
+              autoPlay(null, true, el);
+            });
+            return;
+          }
           setMode(1);
           requestAnimationFrame(() => {
             select(el);

@@ -179,7 +179,7 @@ function formatEvent(ev: GameEvent, myId: string, opponentName: string): string 
     case 'CARD_SET':
       return ev.zone === 'FIELD'
         ? `${actor(ev.playerId)} úp 1 lá Sân`
-        : `${actor(ev.playerId)} úp 1 Phép/Bẫy ô ${ev.slotIndex + 1}`;
+        : `${actor(ev.playerId)} úp 1 Bẫy ô ${ev.slotIndex + 1}`;
     case 'SPELL_CAST':
       return `${actor(ev.playerId)} kích hoạt ${STARTER_CARDS[ev.definitionId]?.name ?? ev.definitionId}`;
     case 'TRAP_TRIGGERED':
