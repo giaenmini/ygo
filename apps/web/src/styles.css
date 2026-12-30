@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Cormorant+Garamond:wght@700&display=swap');
 :root {
   --bg: #0a0a0a;
   --surface: #121212;
@@ -1208,3 +1209,233 @@ input {
 
 /* Synchro */
 .card-synchro { border-top: 3px solid #f8fafc; }
+
+/* === STONE ARENA 1 === */
+:root {
+  --bg: #12141a; --surface: #1a1d25; --surface-alt: #262a33;
+  --border: #343944; --border-strong: #6b6557;
+  --text: #f2ebdd; --muted: #aaa595;
+  --accent: #c9a24b; --accent-ink: #15120a; --gold: #c9a24b; --warn: #e3bd62;
+  --danger: #b8392f; --danger-soft: #e8766b; --ok: #3e8e7e;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E");
+}
+html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
+.arena-main {
+  background: var(--noise), radial-gradient(ellipse at 50% 50%, #2b2f39 0%, #191c23 55%, #0d0e12 100%);
+}
+.hud-bar, .side-panel, .modal-box, .lobby-panel {
+  background-color: var(--surface);
+  background-image: var(--noise);
+}
+.lobby-header h1, .modal-header h3, .result-box h2, .inspector-name, .card-name, .stat-lp {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 700;
+}
+.stat-lp { font-size: 26px; line-height: 1; color: var(--text); font-variant-numeric: lining-nums tabular-nums; }
+
+/* Ô khắc chìm vào đá */
+.board-slot, .st-slot, .pile-box {
+  background: rgba(8, 9, 12, 0.55);
+  border-color: #3d414c;
+  border-radius: 4px;
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(242, 235, 221, 0.07);
+}
+/* Bệ EMZ */
+.emz-slot {
+  background: var(--noise), linear-gradient(#333844, #1c1f27);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 3px #15171d, inset 0 0 0 4px rgba(201, 162, 75, 0.55), 0 8px 14px rgba(0, 0, 0, 0.6);
+}
+.slot-summon { border-color: var(--gold); background-color: rgba(201, 162, 75, 0.16); animation: slot-breathe 1.6s ease-in-out infinite alternate; }
+.slot-target { border-color: var(--danger-soft); background-color: rgba(184, 57, 47, 0.2); }
+
+.card {
+  border-radius: 5px;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(242, 235, 221, 0.1);
+  transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease), border-color 0.15s;
+}
+.card:not(.card-inert):hover { transform: translateY(-5px) scale(1.04); box-shadow: 0 14px 22px rgba(0, 0, 0, 0.7); position: relative; z-index: 5; }
+.board-slot .card, .emz-slot .card { animation: card-land 0.38s var(--ease) backwards; }
+.card-playable { border-color: var(--gold); }
+.card-ready-attack { border-color: var(--danger-soft); }
+.card-selected { outline: 2px solid var(--warn); transform: translateY(-4px); }
+
+.btn { border-radius: 4px; transition: transform 0.12s var(--ease), background 0.12s, border-color 0.12s; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:focus-visible, .card:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.btn-primary:hover:not(:disabled) { background: #dcb865; }
+.turn-mine { color: var(--gold); border-color: var(--gold); }
+.modal-box { animation: card-land 0.28s var(--ease); }
+
+@keyframes card-land {
+  from { opacity: 0; transform: translateY(-14px) scale(1.14); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slot-breathe {
+  to { box-shadow: inset 0 0 0 2px rgba(201, 162, 75, 0.75); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+/* === STONE ARENA 2 === */
+.card-preview {
+  position: fixed; z-index: 100; pointer-events: none;
+  width: 300px; height: min(480px, calc(100vh - 16px));
+  display: flex; flex-direction: column; gap: 6px; padding: 10px;
+  border-radius: 10px; border: 3px solid #c9a24b; color: #15120a;
+  background: var(--noise), var(--frame, #c9b27a);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.75);
+  animation: preview-in 0.16s var(--ease);
+}
+.preview-effect, .preview-monster, .preview-normal { --frame: #c58a55; }
+.preview-fusion { --frame: #a58ac4; }
+.preview-synchro { --frame: #e9e6de; }
+.preview-xyz { --frame: #2c2e36; color: #f2ebdd; }
+.preview-spell { --frame: #5fa593; }
+.preview-trap { --frame: #bd7398; }
+.preview-name { font: 700 22px/1.15 'Cormorant Garamond', Georgia, serif; }
+.preview-stars { text-align: right; letter-spacing: 2px; font-weight: 700; }
+.preview-art { flex: 1; min-height: 0; border: 3px solid rgba(21, 18, 10, 0.65); background: #15171d; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.preview-art img { width: 100%; height: 100%; object-fit: cover; }
+.preview-art .card-art-fallback { font-size: 48px; color: #f2ebdd; }
+.preview-text { background: #f2ebdd; color: #15120a; padding: 8px 10px; min-height: 96px; line-height: 1.45; text-align: left; }
+.preview-type { font-weight: 700; margin-bottom: 3px; }
+.preview-stats { display: flex; justify-content: flex-end; gap: 16px; font: 700 20px 'Cormorant Garamond', Georgia, serif; font-variant-numeric: lining-nums; }
+@keyframes preview-in { from { opacity: 0; transform: scale(0.94); } }
+
+/* Nhật ký gọn */
+.log-list .log-item {
+  display: flex; justify-content: space-between; gap: 8px;
+  padding: 3px 0 3px 10px; border: 0; border-left: 2px solid #343944;
+  background: transparent; color: var(--muted); font-size: 11.5px; line-height: 1.5;
+}
+.log-list .log-item:first-child { color: var(--text); border-left-color: var(--gold); font-size: 12.5px; }
+.log-count { color: var(--gold); font-weight: 700; }
+
+/* STONE ARENA 3: bo cot phai */
+.arena-layout { grid-template-columns: minmax(0, 1fr); }
+
+/* === STONE ARENA 4: dai dau === */
+:root { --bg: #0b1026; --surface: #141a36; --surface-alt: #1f274a; --border: #33406e; --border-strong: #8a743f; --gold: #e0b450; --accent: #e0b450; }
+
+/* Ban dau: hai nua san, vong la ban o giua */
+.arena-main {
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 50% 46%, transparent 0 108px, rgba(224,180,80,.55) 109px 111px, transparent 112px 124px, rgba(224,180,80,.3) 125px 126px, transparent 127px),
+    repeating-conic-gradient(from 0deg at 50% 46%, rgba(224,180,80,.07) 0 3deg, transparent 3deg 15deg),
+    var(--noise),
+    linear-gradient(180deg, #3a1420 0%, #1c1230 40%, #0e1530 52%, #102a52 100%);
+}
+.hud-bar { border: 1px solid var(--border-strong); background: linear-gradient(#232b52, #11162e); box-shadow: inset 0 1px 0 rgba(255,236,190,.18), 0 6px 14px rgba(0,0,0,.45); }
+.stat-lp { font-size: 32px; color: #ffe2a0; padding: 0 14px; border: 1px solid var(--border-strong); background: #0b1026; }
+.board-slot, .st-slot, .pile-box { background: rgba(6,10,28,.45); border: 1px solid rgba(224,180,80,.32); box-shadow: inset 0 0 0 3px rgba(6,10,28,.6), inset 0 0 0 4px rgba(224,180,80,.16); }
+.pile-box { background: linear-gradient(145deg, #2a335f, #141a36); box-shadow: 3px 3px 0 #0a0d20, 6px 6px 0 #252d52; }
+.slot-empty { opacity: .35; }
+
+/* La bai: khung mau tron ven theo loai */
+.card { --frame: #c99a55; --ink: #1b1206; border: 2px solid #f1d68a; border-radius: 7px; padding: 4px; gap: 3px;
+  background: linear-gradient(160deg, rgba(255,255,255,.35), transparent 35%, rgba(0,0,0,.28)), var(--frame); color: var(--ink); }
+.card-fusion { --frame: #8e62b8; } .card-synchro { --frame: #dcd8cc; } .card-xyz { --frame: #30323c; --ink: #f4efe0; }
+.card-spell { --frame: #2f9484; } .card-field { --frame: #3c8a62; } .card-trap { --frame: #b0487c; }
+.card .card-name { order: -1; font-size: 11.5px; text-align: left; color: var(--ink); }
+.card .card-top { order: 0; }
+.card .card-art { border: 2px solid #e8cf86; box-shadow: inset 0 0 0 1px #3a2a0c; }
+.card .card-stats { background: #f4ead0; color: #1b1206; border: 1px solid #8a6a2a; border-radius: 3px; padding: 1px 4px; }
+.card .stat-atk { color: #9c1f16; } .card .stat-def { color: #14468f; }
+.card .card-kind { color: var(--ink); }
+.card-playable { box-shadow: 0 0 0 2px #fff4cf, 0 8px 14px rgba(0,0,0,.6); }
+.card-ready-attack { box-shadow: 0 0 0 3px #ff6a4d, 0 8px 14px rgba(0,0,0,.6); }
+.card-tribute { box-shadow: 0 0 0 3px var(--gold); }
+.card-target { box-shadow: 0 0 0 3px var(--danger); }
+.hand-tray .card { width: 112px; min-width: 112px; height: 144px; margin-top: 8px; }
+.hand-tray .card:not(.card-inert):hover { transform: translateY(-8px) scale(1.06); }
+
+/* Lung bai */
+.card-back, .st-back-inner, .hidden-card-inner {
+  background: radial-gradient(circle, #f1d68a 0 9%, #5a1b24 10% 22%, #e0b450 23% 26%, transparent 27%),
+    repeating-conic-gradient(#232c5c 0 15deg, #161c40 15deg 30deg);
+  border: 2px solid #e0b450; border-radius: 4px; }
+.card-back { width: 18px; height: 26px; border-width: 1px; }
+
+/* Sanh */
+.lobby-shell { flex-direction: column; gap: 28px; overflow-x: hidden;
+  background: repeating-conic-gradient(from 0deg at 50% 30%, rgba(224,180,80,.09) 0 4deg, transparent 4deg 12deg),
+    radial-gradient(circle at 50% 30%, #2b3570, #0b1026 70%); }
+.lobby-fan { display: flex; justify-content: center; height: 220px; align-items: center; }
+.lobby-fan-card { width: 130px; height: 190px; margin: 0 -18px; padding: 6px; border: 2px solid #f1d68a; border-radius: 9px; background: #c99a55; box-shadow: 0 18px 30px rgba(0,0,0,.65);
+  transform: rotate(calc(var(--i) * 9deg)) translateY(calc(var(--i) * var(--i) * 9px)); animation: deal .7s var(--ease) backwards; animation-delay: calc((var(--i) + 2) * 90ms); }
+.lobby-fan-card img { width: 100%; height: 100%; object-fit: cover; }
+.lobby-fan-card .card-art-fallback { display: flex; height: 100%; align-items: center; justify-content: center; font-size: 30px; color: #1b1206; }
+.lobby-panel { border: 2px solid var(--border-strong); border-radius: 12px; box-shadow: inset 0 0 0 4px #0b1026, inset 0 0 0 5px rgba(224,180,80,.45), 0 24px 50px rgba(0,0,0,.6); }
+.lobby-header h1 { font-size: 40px; color: #ffe2a0; letter-spacing: 0; }
+.lobby-actions .btn { padding: 14px; font-size: 15px; }
+@keyframes deal { from { opacity: 0; transform: translateY(80px) rotate(0deg); } }
+
+/* === STONE ARENA 5: bo cuc kieu H5 === */
+.arena-main {
+  background:
+    radial-gradient(1.5px 1.5px at 20% 30%, #fff 50%, transparent 52%) 0 0/190px 170px,
+    radial-gradient(1px 1px at 70% 60%, #bfe0ff 50%, transparent 52%) 0 0/110px 130px,
+    radial-gradient(2px 2px at 40% 80%, #ffe9b0 50%, transparent 52%) 0 0/310px 260px,
+    radial-gradient(ellipse 60% 35% at 70% 25%, rgba(60,110,200,.35), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 20% 75%, rgba(40,150,170,.28), transparent 70%),
+    linear-gradient(160deg, #081234, #0c2150 55%, #06102a);
+}
+.board-slot, .st-slot { background: rgba(70,130,220,.10); border: 1px solid rgba(130,190,255,.35); border-radius: 3px; box-shadow: inset 0 0 18px rgba(80,150,255,.14); }
+.slot-empty { opacity: .18; }
+.emz-row { border-color: rgba(130,190,255,.25); }
+.emz-slot { background: rgba(70,130,220,.12); border: 1px solid rgba(224,180,80,.7); box-shadow: inset 0 0 14px rgba(224,180,80,.2); }
+
+/* Quai tren san: dung doc, anh phu kin, so lon */
+.board-slot .card, .emz-slot .card { position: relative; width: auto; height: 100%; aspect-ratio: 5 / 7; padding: 0; overflow: hidden; }
+.board-slot .card .card-art, .emz-slot .card .card-art { position: absolute; inset: 0; border: 0; box-shadow: none; }
+.board-slot .card .card-art img, .emz-slot .card .card-art img { width: 100%; height: 100%; object-fit: cover; }
+.board-slot .card .card-name, .emz-slot .card .card-name { display: none; }
+.board-slot .card .card-top, .emz-slot .card .card-top { position: absolute; z-index: 2; top: 3px; left: 3px; right: 3px; }
+.board-slot .card .card-kind, .emz-slot .card .card-kind { color: #fff; background: rgba(5,10,30,.8); padding: 0 4px; border-radius: 3px; }
+.board-slot .card .card-stats, .emz-slot .card .card-stats { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; flex-direction: column; align-items: flex-end; gap: 0; padding: 18px 6px 3px; border: 0; border-radius: 0; background: linear-gradient(transparent, rgba(3,6,20,.92) 55%); }
+.board-slot .card .stat-atk, .board-slot .card .stat-def { font: 700 24px/1.05 'Cormorant Garamond', Georgia, serif; font-variant-numeric: lining-nums; text-shadow: 0 2px 3px #000, 0 0 2px #000; }
+.board-slot .card .stat-atk { color: #fff; }
+.board-slot .card .stat-def { color: #c8c2b2; font-size: 19px; }
+.emz-slot .card .card-stats { padding-top: 6px; font-size: 10px; }
+.emz-slot .card .stat-atk { color: #fff; } .emz-slot .card .stat-def { color: #c8c2b2; }
+.board-slot .card-def { border-color: #6db8ff; }
+.board-slot .card-def .stat-def { color: #fff; font-size: 24px; }
+.board-slot .card-def .stat-atk { color: #c8c2b2; font-size: 19px; }
+.board-slot .hidden-card-tile { width: auto; height: 100%; aspect-ratio: 5 / 7; margin: 0 auto; }
+.hidden-card-inner { position: relative; }
+.hidden-card-label { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; color: #fff; text-shadow: 0 1px 3px #000; }
+
+/* Bai tren tay */
+.hand-tray { gap: 2px; }
+.hand-tray .card { width: 108px; min-width: 108px; height: 150px; }
+.hand-tray .card-dim { opacity: 1; filter: saturate(.55) brightness(.75); }
+.hand-tray .card-stats-spell, .hand-tray .card-stats-trap { justify-content: center; color: #1b1206; }
+
+/* LP va nut ket thuc */
+.hud-bar { border: 0; border-bottom: 1px solid rgba(224,180,80,.55); background: linear-gradient(90deg, rgba(12,24,60,.95), rgba(12,24,60,.35)); box-shadow: none; }
+.stat-lp { border: 0; padding: 2px 28px 2px 18px; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); background: linear-gradient(90deg, #8d1f2c, #d0533c); color: #fff; }
+.hud-bar:not(.hud-top) .stat-lp { background: linear-gradient(90deg, #14508f, #2f94c4); }
+.emz-end .btn { width: 66px; height: 66px; border-radius: 50%; padding: 4px; white-space: normal; line-height: 1.2; border: 3px solid #e0b450; background: radial-gradient(circle, #2b8fc0, #123a6b); color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,.6); }
+.emz-end .btn:hover:not(:disabled) { background: radial-gradient(circle, #3aa9dc, #184b86); }
+/* === BATTLE FX === */
+.fx { position: fixed; z-index: 90; pointer-events: none; transform: translate(-50%, -50%); }
+.fx-fusion { --c: #c79bff; } .fx-synchro { --c: #ffffff; } .fx-xyz { --c: #ffd45c; } .fx-normal { --c: #8fd0ff; }
+.fx-ring { width: 130px; height: 130px; border-radius: 50%; border: 4px solid var(--c); animation: fx-ring .7s ease-out forwards; }
+.fx-ring::after { content: ''; position: absolute; inset: -20px; border-radius: 50%; background: repeating-conic-gradient(var(--c) 0 3deg, transparent 3deg 24deg); -webkit-mask: radial-gradient(transparent 45%, #000 46% 62%, transparent 70%); mask: radial-gradient(transparent 45%, #000 46% 62%, transparent 70%); }
+.fx-flash { inset: 0; transform: none; background: radial-gradient(circle, var(--c), transparent 65%); animation: fx-flash .6s ease-out forwards; }
+.fx-break { width: 150px; height: 150px; background: repeating-conic-gradient(#ffd9a0 0 5deg, transparent 5deg 31deg); border-radius: 50%; -webkit-mask: radial-gradient(transparent 20%, #000 40%, transparent 70%); mask: radial-gradient(transparent 20%, #000 40%, transparent 70%); animation: fx-ring .55s ease-out forwards; }
+.fx-num { font: 700 56px 'Cormorant Garamond', Georgia, serif; color: #ff5a45; -webkit-text-stroke: 2px #2a0500; animation: fx-num 1.3s ease-out forwards; }
+.fx-heal { color: #6ff0b0; }
+.turn-banner { position: fixed; z-index: 80; left: 0; right: 0; top: 46%; padding: 8px; pointer-events: none; text-align: center; font: 700 42px 'Cormorant Garamond', Georgia, serif; color: #fff; background: linear-gradient(90deg, transparent, rgba(20,80,143,.95) 30% 70%, transparent); opacity: 0; animation: turn-in 1.3s ease both; }
+.turn-banner-opp { background: linear-gradient(90deg, transparent, rgba(141,31,44,.95) 30% 70%, transparent); }
+.board-slot .card-ready-attack { animation: card-land .38s var(--ease) backwards, ready 1.2s .4s ease-in-out infinite alternate; }
+@keyframes ready { to { box-shadow: 0 0 0 4px #ffb057, 0 10px 18px rgba(0,0,0,.7); } }
+@keyframes fx-ring { from { opacity: 1; scale: .3; } to { opacity: 0; scale: 1.8; rotate: 40deg; } }
+@keyframes fx-flash { from { opacity: .55; } to { opacity: 0; } }
+@keyframes fx-num { 0% { opacity: 0; scale: 2; } 20% { opacity: 1; scale: 1; } 75% { opacity: 1; } 100% { opacity: 0; translate: 0 -30px; } }
+@keyframes turn-in { 0% { opacity: 0; translate: -40px 0; } 20%, 70% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 40px 0; } }
+@media (prefers-reduced-motion: reduce) { .turn-banner, .fx { display: none; } }

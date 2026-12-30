@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BOARD_SLOTS,
   SPELL_TRAP_SLOTS,
@@ -16,6 +17,7 @@ import { formatCardEffect, formatWinReason } from './cardText';
 import { getCardArtUrl } from './lib/cardArt';
 import { useGameStore } from './store';
 import type { LogEntry } from './store';
+import { BattleFx, LpValue } from './BattleFx';
 
 type SummonMode = 'ATK' | 'DEF' | 'SET';
 
@@ -298,6 +300,54 @@ interface CardTileProps {
   onInspect?: () => void;
 }
 
+// Lá bài phóng to khi rê chuột. Chỉ CardTile dùng, nên không bao giờ hiện bài ẩn.
+function CardPreview({ card, left, top }: { card: CardInstance; left: number; top: number }) {
+  const def = STARTER_CARDS[card.definitionId];
+  if (!def) return null;
+  const isMonster = def.kind === 'MONSTER';
+  const frame = isMonster ? (def.monsterFrame ?? 'NORMAL') : def.kind;
+  const typeLine = !isMonster
+    ? def.kind === 'TRAP'
+      ? 'Bài bẫy'
+      : def.spellKind === 'FIELD'
+        ? 'Phép sân'
+        : 'Bài phép'
+    : [
+        'Quái',
+        def.monsterFrame === 'FUSION' ? 'Fusion' : def.monsterFrame === 'XYZ' ? 'Xyz' : def.monsterFrame === 'SYNCHRO' ? 'Synchro' : null,
+        def.isTuner ? 'Tuner' : null,
+      ]
+        .filter(Boolean)
+        .join(' / ');
+
+  return createPortal(
+    <div className={`card-preview preview-${frame.toLowerCase()}`} style={{ left, top }}>
+      <div className="preview-name">{def.name}</div>
+      {isMonster && (
+        <div className="preview-stars">
+          {def.rank !== undefined ? `Rank ${def.rank} ` : ''}
+          {'★'.repeat(def.rank ?? def.level ?? 4)}
+        </div>
+      )}
+      <div className="preview-art">
+        <CardArtwork key={def.id} cardId={def.id} name={def.name} />
+      </div>
+      <div className="preview-text">
+        <div className="preview-type">[{typeLine}]</div>
+        <div>{describeCard(def)}</div>
+        {card.overlays.length > 0 && <div>Overlay: {card.overlays.length}</div>}
+      </div>
+      {isMonster && (
+        <div className="preview-stats">
+          <span>ATK {card.currentAttack}</span>
+          <span>DEF {card.currentDefense}</span>
+        </div>
+      )}
+    </div>,
+    document.body
+  );
+}
+
 function CardTile({
   card,
   selected = false,
@@ -308,6 +358,7 @@ function CardTile({
   onInspect,
 }: CardTileProps) {
   const def = STARTER_CARDS[card.definitionId];
+  const [preview, setPreview] = useState<{ left: number; top: number } | null>(null);
   if (!def) return null;
 
   const isField = def.kind === 'SPELL' && def.spellKind === 'FIELD';
@@ -367,11 +418,24 @@ function CardTile({
       type="button"
       className={classes}
       onClick={() => {
+        setPreview(null);
         if (onClick) onClick();
         else if (onInspect) onInspect();
       }}
+      onPointerEnter={(e) => {
+        if (e.pointerType !== 'mouse') return;
+        const r = e.currentTarget.getBoundingClientRect();
+        const width = 300;
+        const height = Math.min(480, window.innerHeight - 16);
+        const right = r.right + 14;
+        const left = right + width > window.innerWidth - 8 ? Math.max(8, r.left - width - 14) : right;
+        const top = Math.max(8, Math.min(r.top + r.height / 2 - height / 2, window.innerHeight - height - 8));
+        setPreview({ left, top });
+      }}
+      onPointerLeave={() => setPreview(null)}
       onMouseEnter={onInspect}
       onFocus={onInspect}
+      data-iid={card.instanceId}
     >
       <div className="card-top">
         <span
@@ -404,6 +468,7 @@ function CardTile({
           <span>{def.kind === 'TRAP' ? 'BẪY' : isField ? 'SÂN' : 'PHÉP'}</span>
         </div>
       )}
+      {preview && <CardPreview card={card} left={preview.left} top={preview.top} />}
     </button>
   );
 }
@@ -496,53 +561,6 @@ function SpellTrapSquare({
       <CardArtwork key={def.id} cardId={def.id} name={def.name} />
       {slot.isFaceDown && isSelf && <span className="st-tag">ÚP</span>}
     </button>
-  );
-}
-
-function CardInspector({ card }: { card: CardInstance | null }) {
-  if (!card) {
-    return (
-      <div className="inspector-empty">
-        Rê chuột hoặc chạm vào một lá bài để xem ảnh lớn và hiệu ứng.
-      </div>
-    );
-  }
-
-  const def = STARTER_CARDS[card.definitionId];
-  if (!def) return null;
-
-  const tributes = def.kind === 'MONSTER' && !def.fusionMaterials ? getRequiredTributes(def.level) : 0;
-  const metaLabel =
-    def.kind === 'MONSTER'
-      ? `QUÁI · ${def.rank !== undefined ? `Rank ${def.rank}` : `★${def.level ?? 4}`}${def.isTuner ? ' Tuner' : ''}${tributes > 0 ? ` · ${tributes} HT` : ''} · ${
-          card.isFaceDown ? 'ÚP DEF' : (card.position ?? 'ATK')
-        }`
-      : def.kind === 'TRAP'
-        ? `BẪY · ${def.trapTrigger === 'ON_ATTACK' ? 'Khi bị đánh' : 'Khi triệu hồi'}`
-        : def.spellKind === 'FIELD'
-          ? 'PHÉP SÂN'
-          : 'PHÉP';
-
-  return (
-    <div className="inspector-body">
-      <div className="inspector-art">
-        <CardArtwork key={def.id} cardId={def.id} name={def.name} />
-      </div>
-      <div className="inspector-name">{def.name}</div>
-      <div className="inspector-meta">{metaLabel}</div>
-      {def.kind === 'MONSTER' && (
-        <div className="inspector-nums">
-          <span className="stat-atk">ATK {card.currentAttack}</span>
-          <span className="stat-def">DEF {card.currentDefense}</span>
-        </div>
-      )}
-      <div className="inspector-effect">{describeCard(def)}</div>
-      {card.overlays.length > 0 && (
-        <div className="inspector-effect">
-          Overlay: {card.overlays.map((o) => STARTER_CARDS[o.definitionId]?.name ?? '?').join(', ')}
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -656,6 +674,17 @@ function LobbyView() {
 
   return (
     <div className="lobby-shell">
+      <div className="lobby-fan" aria-hidden="true">
+        {Object.values(STARTER_CARDS)
+          .filter((d) => d.kind === 'MONSTER' && !['FUSION', 'XYZ', 'SYNCHRO'].includes(d.monsterFrame ?? ''))
+          .sort((a, b) => (b.level ?? 0) - (a.level ?? 0))
+          .slice(0, 5)
+          .map((d, i) => (
+            <div key={d.id} className="lobby-fan-card" style={{ ['--i' as string]: i - 2 }}>
+              <CardArtwork cardId={d.id} name={d.name} />
+            </div>
+          ))}
+      </div>
       <div className="lobby-panel">
         <div className="lobby-header">
           <div>
@@ -1215,6 +1244,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
 
   return (
     <div className="arena-layout">
+      <BattleFx snapshot={snapshot} />
       <div className="arena-main">
         <header className="hud-bar hud-top">
           <div className="hud-identity">
@@ -1231,13 +1261,16 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             </div>
           </div>
           <div className="hud-stats">
-            <span className="stat-lp">LP {Math.max(0, snapshot.opponent.hp)}</span>
+            <span className="stat-lp"><LpValue value={snapshot.opponent.hp} /></span>
             <button
               type="button"
-              className="mini-btn mobile-only-btn"
+              className="mini-btn"
               onClick={() => setShowLogModal(true)}
             >
-              LOG
+              Nhật ký
+            </button>
+            <button type="button" className="mini-btn" onClick={resetToLobby}>
+              Thoát
             </button>
           </div>
         </header>
@@ -1550,7 +1583,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
           <footer className="hud-bar hud-bottom">
             <div className="hud-identity">
               <span className="hud-name">{playerName}</span>
-              <span className="stat-lp">LP {Math.max(0, snapshot.self.hp)}</span>
+              <span className="stat-lp"><LpValue value={snapshot.self.hp} /></span>
               <span className={`summon-chip ${snapshot.self.normalSummonUsed ? 'summon-used' : ''}`}>
                 {snapshot.self.normalSummonUsed ? 'ĐÃ GỌI' : 'LƯỢT GỌI: 1'}
               </span>
@@ -1739,31 +1772,6 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
 
         {errorMessage && <div className="error-toast">{errorMessage}</div>}
       </div>
-
-      <aside className="side-panel">
-        <div className="inspector-panel">
-          <div className="panel-header">
-            <span>CHI TIẾT THẺ</span>
-          </div>
-          <CardInspector card={previewCard} />
-        </div>
-
-        <div className="log-panel">
-          <div className="panel-header">
-            <span>NHẬT KÝ TRẬN</span>
-            <button type="button" className="mini-btn" onClick={resetToLobby}>
-              Thoát
-            </button>
-          </div>
-          <div className="log-list">
-            {logs.map((entry) => (
-              <div key={entry.id} className="log-item">
-                {entry.text}
-              </div>
-            ))}
-          </div>
-        </div>
-      </aside>
 
       {pending.kind === 'FUSION_PICK' && (
         <div className="modal-backdrop" onClick={() => setPending({ kind: 'NONE' })}>
