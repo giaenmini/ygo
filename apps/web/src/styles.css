@@ -1439,3 +1439,76 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
 @keyframes fx-num { 0% { opacity: 0; scale: 2; } 20% { opacity: 1; scale: 1; } 75% { opacity: 1; } 100% { opacity: 0; translate: 0 -30px; } }
 @keyframes turn-in { 0% { opacity: 0; translate: -40px 0; } 20%, 70% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 40px 0; } }
 @media (prefers-reduced-motion: reduce) { .turn-banner, .fx { display: none; } }
+/* === EMZ & HIGHLIGHT FIX === */
+.emz-slot {
+  height: 88px;
+  padding: 3px;
+}
+.emz-slot .card .card-top {
+  top: 2px;
+  left: 2px;
+  right: 2px;
+  gap: 2px;
+}
+.emz-slot .card .card-badge {
+  font-size: 8px;
+  padding: 0 3px;
+}
+.emz-slot .card .card-kind {
+  font-size: 7.5px;
+  padding: 0 2px;
+}
+.emz-slot .card .card-stats {
+  padding: 10px 4px 2px;
+  line-height: 1;
+}
+.emz-slot .card .stat-atk,
+.emz-slot .card .stat-def {
+  font: 700 14px/1 'Cormorant Garamond', Georgia, serif;
+  font-variant-numeric: lining-nums;
+  text-shadow: 0 1px 2px #000, 0 0 2px #000;
+}
+.emz-slot .card .stat-def {
+  font-size: 11px;
+}
+.emz-slot .card-def {
+  border-color: #6db8ff;
+}
+.emz-slot .card-def .stat-def {
+  color: #fff;
+  font-size: 14px;
+}
+.emz-slot .card-def .stat-atk {
+  color: #c8c2b2;
+  font-size: 11px;
+}
+.board-slot.slot-summon,
+.emz-slot.slot-summon,
+.st-slot.slot-summon {
+  border: 2px solid var(--gold);
+  background-color: rgba(224, 180, 80, 0.22);
+}
+.board-slot.slot-target,
+.emz-slot.slot-target,
+.st-slot.st-target {
+  border: 2px solid var(--danger-soft);
+  background-color: rgba(184, 57, 47, 0.28);
+}
+@media (max-height: 700px) {
+  .emz-slot {
+    height: 70px;
+  }
+  .emz-slot .card .card-badge,
+  .emz-slot .card .card-kind {
+    font-size: 7px;
+    padding: 0 2px;
+  }
+  .emz-slot .card .stat-atk,
+  .emz-slot .card-def .stat-def {
+    font-size: 12px;
+  }
+  .emz-slot .card .stat-def,
+  .emz-slot .card-def .stat-atk {
+    font-size: 10px;
+  }
+}

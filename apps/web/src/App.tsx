@@ -675,10 +675,9 @@ function LobbyView() {
   return (
     <div className="lobby-shell">
       <div className="lobby-fan" aria-hidden="true">
-        {Object.values(STARTER_CARDS)
-          .filter((d) => d.kind === 'MONSTER' && !['FUSION', 'XYZ', 'SYNCHRO'].includes(d.monsterFrame ?? ''))
-          .sort((a, b) => (b.level ?? 0) - (a.level ?? 0))
-          .slice(0, 5)
+        {['vorse_raider', 'dark_magician', 'blue_eyes', 'summoned_skull', 'dark_magician_girl']
+          .map((id) => STARTER_CARDS[id])
+          .filter((d): d is NonNullable<typeof d> => Boolean(d))
           .map((d, i) => (
             <div key={d.id} className="lobby-fan-card" style={{ ['--i' as string]: i - 2 }}>
               <CardArtwork cardId={d.id} name={d.name} />
@@ -688,7 +687,7 @@ function LobbyView() {
       <div className="lobby-panel">
         <div className="lobby-header">
           <div>
-            <div className="brand-mark">YUGI H5 // V0.2</div>
+            <div className="brand-mark">YUGI H5 // V0.4</div>
             <h1>Đấu Trường Thẻ Bài</h1>
           </div>
           <span className={`status-badge ${connected ? 'status-on' : 'status-off'}`}>
@@ -1204,7 +1203,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             ? 'slot-summon'
             : ''
         }`}
-        onClick={() => {
+        onClick={(e) => {
           if (pending.kind === 'XYZ_SLOT') {
             handleXyzSlot(emzIdx);
             return;
@@ -1217,6 +1216,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             handleFusionSlot(emzIdx);
             return;
           }
+          if (e.target !== e.currentTarget) return;
           if (card && isMine) handleSelfMonsterClick(-1, card);
           if (card && isEnemy) handleOpponentMonsterClick(-1, card);
         }}
