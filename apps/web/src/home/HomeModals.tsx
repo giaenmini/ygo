@@ -1,3 +1,4 @@
+import { isSfxEnabled, playSfx, setSfxEnabled, unlockSfx } from '../vfx/sfx';
 import { useEffect, useState } from 'react';
 import type { BotDeckChoice, DeckPreset } from '@card-game/protocol';
 import { HOME_DECKS } from './homeData';
@@ -171,6 +172,7 @@ export function SettingsModal({
   onToggleFullscreen: () => void;
   onClose: () => void;
 }) {
+  const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
   return (
     <ModalFrame title="Hồ Sơ &amp; Cài Đặt" onClose={onClose}>
       <label className="hub-field">
@@ -184,6 +186,19 @@ export function SettingsModal({
           placeholder="Duelist"
         />
       </label>
+      <button
+        type="button"
+        className={`hub-btn hub-btn-full ${sfxOn ? 'hub-btn-brass' : ''}`}
+        onClick={() => {
+          unlockSfx();
+          const next = !sfxOn;
+          setSfxEnabled(next);
+          setSfxOn(next);
+          if (next) playSfx('uiClick');
+        }}
+      >
+        {sfxOn ? 'Âm thanh hiệu ứng (SFX): BẬT' : 'Âm thanh hiệu ứng (SFX): TẮT'}
+      </button>
       <button type="button" className="hub-btn hub-btn-full" onClick={onToggleFullscreen}>
         Bật / Tắt toàn màn hình
       </button>

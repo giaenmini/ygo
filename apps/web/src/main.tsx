@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles.css';
 import './battle-polish.css';
+import './vfx/arena-vfx.css';
 import { installBoardFx } from './fxBoard';
 import { installTouchDrag } from './touchDrag';
 
