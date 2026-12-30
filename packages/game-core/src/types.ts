@@ -21,6 +21,8 @@ export type MonsterEffect =
   | { type: 'BUFF_SELF_ATK'; amount: number }
   | { type: 'DESTROY_OPP_MONSTER' };
 
+export type XyzEffect = { type: 'DESTROY_SET_CARD' } | { type: 'HEAL_SELF'; amount: number };
+
 export type SpellEffect =
   | { type: 'DRAW'; amount: number }
   | { type: 'DAMAGE_OPP'; amount: number }
@@ -47,6 +49,7 @@ export interface CardDefinition {
   linkRating?: number;
   linkArrows?: LinkArrow[];
   fusionMaterials?: string[];
+  xyzEffect?: XyzEffect;
   attack?: number;
   defense?: number;
   spellKind?: SpellKind;
@@ -75,6 +78,7 @@ export interface CardInstance {
   currentAttack: number;
   currentDefense: number;
   overlays: CardInstance[];
+  effectUsedTurn?: number;
 }
 
 export interface HiddenCardSlot {
@@ -171,6 +175,20 @@ export type GameCommand =
       position: MonsterPosition;
     }
   | {
+      type: 'XYZ_SUMMON';
+      playerId: PlayerId;
+      instanceId: string;
+      materialIds: string[];
+      emzIndex: number;
+      position: MonsterPosition;
+    }
+  | {
+      type: 'ACTIVATE_EFFECT';
+      playerId: PlayerId;
+      instanceId: string;
+      targetSlot?: number;
+    }
+  | {
       type: 'CHANGE_POSITION';
       playerId: PlayerId;
       instanceId: string;
@@ -213,6 +231,7 @@ export type GameEvent =
       faceDown: boolean;
       zone?: 'EMZ';
     }
+  | { type: 'EFFECT_ACTIVATED'; playerId: PlayerId; instanceId: string; definitionId: string }
   | { type: 'MONSTER_FLIPPED'; playerId: PlayerId; instanceId: string }
   | { type: 'POSITION_CHANGED'; playerId: PlayerId; instanceId: string; position: MonsterPosition }
   | {

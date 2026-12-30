@@ -14,6 +14,7 @@ export const STARTING_HP = 6000;
 export const BOARD_SLOTS = 5;
 export const SPELL_TRAP_SLOTS = 5;
 export const EMZ_SLOTS = 2;
+export const XYZ_MATERIAL_COUNT = 2;
 export const EMZ_LINKED_COLUMNS = [1, 3] as const;
 export const MAX_HAND_SIZE = 7;
 export const MAX_TURNS = 60;
@@ -155,6 +156,7 @@ function sendCardToGraveyard(
   card.hasChangedPosition = false;
   card.atkModifier = 0;
   card.defModifier = 0;
+  card.effectUsedTurn = undefined;
   card.currentAttack = def?.attack ?? 0;
   card.currentDefense = def?.defense ?? 0;
   state.players[card.ownerId].graveyard.push(card);
@@ -636,6 +638,110 @@ export function dispatchCommand(
     triggerOnSummonTrap(state, opp.id, { zone: 'EMZ', index: emzIndex }, fusion, catalog, events);
     recalculateBoardStats(state, catalog);
     checkHpWinner(state, events);
+    return { state, events };
+  }
+
+  if (command.type === 'XYZ_SUMMON') {
+    const extraIdx = player.extraDeck.findIndex((c) => c.instanceId === command.instanceId);
+    if (extraIdx === -1) throw new Error('Card not in Extra Deck');
+    const xyz = player.extraDeck[extraIdx];
+    const def = catalog[xyz.definitionId];
+    if (!def || def.monsterFrame !== 'XYZ' || def.rank === undefined) {
+      throw new Error('Card is not an Xyz monster');
+    }
+
+    const { materialIds, emzIndex, position } = command;
+    if (materialIds.length !== XYZ_MATERIAL_COUNT) {
+      throw new Error(`Requires exactly ${XYZ_MATERIAL_COUNT} Xyz materials`);
+    }
+    if (new Set(materialIds).size !== materialIds.length) {
+      throw new Error('Duplicate Xyz material');
+    }
+    const materials = materialIds.map((id) => {
+      const ref = findControlledMonsterRef(state, player.id, id);
+      const card = ref ? getCardAtRef(state, ref) : null;
+      if (!ref || !card || card.isFaceDown || catalog[card.definitionId]?.level !== def.rank) {
+        throw new Error('Invalid Xyz material');
+      }
+      return { card, ref };
+    });
+
+    if (emzIndex !== 0 && emzIndex !== 1) throw new Error('Invalid Extra Monster Zone');
+    const freed = (i: number) => materials.some((m) => m.ref.zone === 'EMZ' && m.ref.index === i);
+    if (state.emz[emzIndex] && !freed(emzIndex)) {
+      throw new Error('Extra Monster Zone is occupied');
+    }
+    if (state.emz.some((c, i) => c?.controllerId === player.id && !freed(i))) {
+      throw new Error('You already control a monster in an Extra Monster Zone');
+    }
+
+    for (const { card, ref } of materials) {
+      if (ref.zone === 'EMZ') {
+        state.emz[ref.index] = null;
+      } else {
+        player.board[ref.index] = null;
+      }
+      card.slotIndex = undefined;
+      card.position = undefined;
+      card.atkModifier = 0;
+      card.defModifier = 0;
+      card.currentAttack = catalog[card.definitionId]?.attack ?? 0;
+      card.currentDefense = catalog[card.definitionId]?.defense ?? 0;
+      xyz.overlays.push(card);
+    }
+
+    player.extraDeck.splice(extraIdx, 1);
+    xyz.zone = 'EMZ';
+    xyz.slotIndex = emzIndex;
+    xyz.position = position;
+    xyz.isFaceDown = false;
+    xyz.summonedTurn = state.turnNumber;
+    state.emz[emzIndex] = xyz;
+    events.push({
+      type: 'MONSTER_SUMMONED',
+      playerId: player.id,
+      instanceId: xyz.instanceId,
+      slotIndex: emzIndex,
+      position,
+      faceDown: false,
+      zone: 'EMZ',
+    });
+
+    recalculateBoardStats(state, catalog);
+    triggerOnSummonTrap(state, opp.id, { zone: 'EMZ', index: emzIndex }, xyz, catalog, events);
+    recalculateBoardStats(state, catalog);
+    checkHpWinner(state, events);
+    return { state, events };
+  }
+
+  if (command.type === 'ACTIVATE_EFFECT') {
+    const ref = findControlledMonsterRef(state, player.id, command.instanceId);
+    if (!ref) throw new Error('Monster not on board');
+    const card = getCardAtRef(state, ref)!;
+    const def = catalog[card.definitionId];
+    const eff = def?.xyzEffect;
+    if (!def || !eff || card.isFaceDown) throw new Error('Monster has no effect to activate');
+    if (card.effectUsedTurn === state.turnNumber) throw new Error('Effect already used this turn');
+    if (card.overlays.length === 0) throw new Error('No overlay material left');
+
+    let targetIdx = -1;
+    if (eff.type === 'DESTROY_SET_CARD') {
+      targetIdx = command.targetSlot ?? -1;
+      if (!opp.spellTraps[targetIdx]?.isFaceDown) throw new Error('Face-down spell/trap target required');
+    }
+
+    card.effectUsedTurn = state.turnNumber;
+    sendCardToGraveyard(state, card.overlays.pop()!, catalog, events, false);
+    events.push({ type: 'EFFECT_ACTIVATED', playerId: player.id, instanceId: card.instanceId, definitionId: def.id });
+
+    if (eff.type === 'DESTROY_SET_CARD') {
+      const target = opp.spellTraps[targetIdx]!;
+      opp.spellTraps[targetIdx] = null;
+      sendCardToGraveyard(state, target, catalog, events, true);
+    } else {
+      player.hp += eff.amount;
+      events.push({ type: 'HEALED', targetPlayerId: player.id, amount: eff.amount });
+    }
     return { state, events };
   }
 

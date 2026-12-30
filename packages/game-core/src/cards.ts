@@ -161,6 +161,26 @@ export const STARTER_CARDS: Record<string, CardDefinition> = {
     defense: 2000,
     fusionMaterials: ['celtic_guardian', 'kuriboh_guard'],
   },
+  rune_breaker: {
+    id: 'rune_breaker',
+    name: 'Rune Breaker',
+    kind: 'MONSTER',
+    monsterFrame: 'XYZ',
+    rank: 4,
+    attack: 2300,
+    defense: 1600,
+    xyzEffect: { type: 'DESTROY_SET_CARD' },
+  },
+  spring_sprite: {
+    id: 'spring_sprite',
+    name: 'Spring Sprite',
+    kind: 'MONSTER',
+    monsterFrame: 'XYZ',
+    rank: 1,
+    attack: 800,
+    defense: 2000,
+    xyzEffect: { type: 'HEAL_SELF', amount: 800 },
+  },
   mirror_force: {
     id: 'mirror_force',
     name: 'Mirror Force',
@@ -210,4 +230,6 @@ export const DEFAULT_EXTRA_DECK_IDS: string[] = [
   'twin_magicians',
   'skull_raider',
   'forest_guardian',
+  'rune_breaker',
+  'spring_sprite',
 ];

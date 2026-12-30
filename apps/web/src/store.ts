@@ -121,6 +121,8 @@ function formatEvent(ev: GameEvent, myId: string, opponentName: string): string 
     case 'MONSTER_SUMMONED':
       if (ev.faceDown) return `${actor(ev.playerId)} úp 1 quái ở ô ${ev.slotIndex + 1}`;
       return `${actor(ev.playerId)} triệu hồi ô ${ev.slotIndex + 1} (${ev.position})`;
+    case 'EFFECT_ACTIVATED':
+      return `${actor(ev.playerId)} kích hoạt hiệu ứng ${STARTER_CARDS[ev.definitionId]?.name ?? ev.definitionId}`;
     case 'MONSTER_FLIPPED':
       return `${actor(ev.playerId)} lật ngửa 1 quái`;
     case 'POSITION_CHANGED':
