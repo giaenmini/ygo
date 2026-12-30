@@ -183,6 +183,14 @@ export type GameCommand =
       position: MonsterPosition;
     }
   | {
+      type: 'SYNCHRO_SUMMON';
+      playerId: PlayerId;
+      instanceId: string;
+      materialIds: string[];
+      emzIndex: number;
+      position: MonsterPosition;
+    }
+  | {
       type: 'ACTIVATE_EFFECT';
       playerId: PlayerId;
       instanceId: string;

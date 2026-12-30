@@ -34,6 +34,9 @@ type PendingAction =
   | { kind: 'XYZ_PICK'; card: null }
   | { kind: 'XYZ_MATERIAL'; card: CardInstance; materialIds: string[] }
   | { kind: 'XYZ_SLOT'; card: CardInstance; materialIds: string[] }
+  | { kind: 'SYNCHRO_PICK'; card: null }
+  | { kind: 'SYNCHRO_MATERIAL'; card: CardInstance; materialIds: string[] }
+  | { kind: 'SYNCHRO_SLOT'; card: CardInstance; materialIds: string[] }
   | { kind: 'EFFECT_TARGET'; card: CardInstance };
 
 function getInitials(name: string): string {
@@ -111,6 +114,51 @@ function canXyz(xyz: CardInstance, snapshot: PlayerSnapshot): boolean {
   return count >= 2 && (canUseEmz(snapshot, [], 0) || canUseEmz(snapshot, [], 1));
 }
 
+function getSynchroPool(snapshot: PlayerSnapshot): CardInstance[] {
+  return getControlledMonsters(snapshot, snapshot.self.id).filter((c) => {
+    const def = STARTER_CARDS[c.definitionId];
+    return !c.isFaceDown && def !== undefined && def.rank === undefined;
+  });
+}
+
+// Đúng 1 Tuner, ít nhất 1 non-Tuner, tổng cấp bằng cấp Synchro, còn ô EMZ.
+function isSynchroSet(synchro: CardInstance, ids: string[], snapshot: PlayerSnapshot): boolean {
+  if (ids.length < 2 || ids.length > 5) return false;
+  const cards = getSynchroPool(snapshot).filter((c) => ids.includes(c.instanceId));
+  if (cards.length !== ids.length) return false;
+  if (cards.filter((c) => STARTER_CARDS[c.definitionId]?.isTuner).length !== 1) return false;
+  const total = cards.reduce((sum, c) => sum + (STARTER_CARDS[c.definitionId]?.level ?? 4), 0);
+  if (total !== STARTER_CARDS[synchro.definitionId]?.level) return false;
+  return canUseEmz(snapshot, ids, 0) || canUseEmz(snapshot, ids, 1);
+}
+
+// Có tổ hợp hợp lệ nào chứa toàn bộ các lá đã chọn không.
+function hasSynchroCombo(synchro: CardInstance, chosen: string[], snapshot: PlayerSnapshot): boolean {
+  const rest = getSynchroPool(snapshot)
+    .map((c) => c.instanceId)
+    .filter((id) => !chosen.includes(id));
+  const search = (start: number, ids: string[]): boolean =>
+    isSynchroSet(synchro, ids, snapshot) ||
+    rest.slice(start).some((id, i) => search(start + i + 1, [...ids, id]));
+  return search(0, chosen);
+}
+
+function canSynchro(synchro: CardInstance, snapshot: PlayerSnapshot): boolean {
+  if (STARTER_CARDS[synchro.definitionId]?.monsterFrame !== 'SYNCHRO') return false;
+  return hasSynchroCombo(synchro, [], snapshot);
+}
+
+function isSynchroMaterial(
+  card: CardInstance,
+  synchro: CardInstance,
+  chosen: string[],
+  snapshot: PlayerSnapshot
+): boolean {
+  if (chosen.includes(card.instanceId)) return true;
+  if (!getSynchroPool(snapshot).some((c) => c.instanceId === card.instanceId)) return false;
+  return hasSynchroCombo(synchro, [...chosen, card.instanceId], snapshot);
+}
+
 function canActivateEffect(card: CardInstance, snapshot: PlayerSnapshot): boolean {
   const effect = STARTER_CARDS[card.definitionId]?.xyzEffect;
   if (!effect || card.isFaceDown || card.overlays.length === 0) return false;
@@ -126,6 +174,9 @@ function describeCard(def: (typeof STARTER_CARDS)[string]): string {
         ? `hồi ${def.xyzEffect.amount} LP`
         : 'phá 1 lá úp ở ô Phép/Bẫy của đối thủ';
     return `Xyz: 2 quái ngửa cấp ${def.rank}. Mỗi lượt tháo 1 overlay để ${effect}.`;
+  }
+  if (def.monsterFrame === 'SYNCHRO') {
+    return `Synchro cấp ${def.level}: 1 Tuner + quái không phải Tuner. ${formatCardEffect(def)}`;
   }
   if (def.spellEffect?.type === 'FUSION') {
     return 'Triệu hồi 1 quái Fusion từ Extra Deck, dùng nguyên liệu trên tay hoặc sân.';
@@ -274,6 +325,7 @@ function CardTile({
     kindClass,
     def.monsterFrame === 'FUSION' ? 'card-fusion' : '',
     def.monsterFrame === 'XYZ' ? 'card-xyz' : '',
+    def.monsterFrame === 'SYNCHRO' ? 'card-synchro' : '',
     compact ? 'card-compact' : '',
     card.position === 'DEF' ? 'card-def' : '',
     card.isFaceDown ? 'card-facedown-self' : '',
@@ -717,6 +769,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
 
   const pendingCard = pending.kind === 'NONE' ? null : pending.card;
   const xyzAvailable = snapshot.self.extraDeck.some((x) => canXyz(x, snapshot));
+  const synchroAvailable = snapshot.self.extraDeck.some((x) => canSynchro(x, snapshot));
   const previewCard = findLiveCard(snapshot, inspectedCard ?? pendingCard);
   const previewDef = previewCard ? STARTER_CARDS[previewCard.definitionId] : undefined;
 
@@ -776,6 +829,28 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
     if (pending.kind !== 'XYZ_SLOT' || !canUseEmz(snapshot, pending.materialIds, emzIndex)) return;
     sendCommand({
       type: 'XYZ_SUMMON',
+      instanceId: pending.card.instanceId,
+      materialIds: pending.materialIds,
+      emzIndex,
+      position: summonMode === 'DEF' ? 'DEF' : 'ATK',
+    });
+    setPending({ kind: 'NONE' });
+  };
+
+  const toggleSynchroMaterial = (card: CardInstance) => {
+    if (pending.kind !== 'SYNCHRO_MATERIAL') return;
+    if (!isSynchroMaterial(card, pending.card, pending.materialIds, snapshot)) return;
+    const materialIds = pending.materialIds.includes(card.instanceId)
+      ? pending.materialIds.filter((id) => id !== card.instanceId)
+      : [...pending.materialIds, card.instanceId];
+    const ready = isSynchroSet(pending.card, materialIds, snapshot);
+    setPending({ ...pending, kind: ready ? 'SYNCHRO_SLOT' : 'SYNCHRO_MATERIAL', materialIds });
+  };
+
+  const handleSynchroSlot = (emzIndex: number) => {
+    if (pending.kind !== 'SYNCHRO_SLOT' || !canUseEmz(snapshot, pending.materialIds, emzIndex)) return;
+    sendCommand({
+      type: 'SYNCHRO_SUMMON',
       instanceId: pending.card.instanceId,
       materialIds: pending.materialIds,
       emzIndex,
@@ -870,6 +945,11 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
       return;
     }
     if (pending.kind === 'XYZ_SLOT') return;
+    if (pending.kind === 'SYNCHRO_MATERIAL') {
+      if (monster) toggleSynchroMaterial(monster);
+      return;
+    }
+    if (pending.kind === 'SYNCHRO_SLOT') return;
 
     if (pending.kind === 'SUMMON_TRIBUTE' && monster) {
       const exists = pending.tributeIds.includes(monster.instanceId);
@@ -1044,6 +1124,11 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
       return `Chọn ${2 - pending.materialIds.length} quái cấp ${STARTER_CARDS[pending.card.definitionId]?.rank} trên sân`;
     }
     if (pending.kind === 'XYZ_SLOT') return 'Chọn ô EMZ (nút ATK/DEF để chọn thế)';
+    if (pending.kind === 'SYNCHRO_PICK') return 'Chọn quái Synchro';
+    if (pending.kind === 'SYNCHRO_MATERIAL') {
+      return `Chọn 1 Tuner + quái khác, tổng cấp ${STARTER_CARDS[pending.card.definitionId]?.level}`;
+    }
+    if (pending.kind === 'SYNCHRO_SLOT') return 'Chọn ô EMZ (nút ATK/DEF để chọn thế)';
     if (pending.kind === 'EFFECT_TARGET') return 'Chọn 1 lá úp ở ô Phép/Bẫy địch';
     if (pending.kind === 'MONSTER_ACTION') {
       if (pending.canAttack) {
@@ -1069,6 +1154,12 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
       card !== null &&
       isMine &&
       isFusionMaterial(card, pending.fusion, pending.materialIds, snapshot);
+    const isSynchroCandidate =
+      pending.kind === 'SYNCHRO_MATERIAL' &&
+      card !== null &&
+      isMine &&
+      isSynchroMaterial(card, pending.card, pending.materialIds, snapshot);
+    const isSynchroSlot = pending.kind === 'SYNCHRO_SLOT' && canUseEmz(snapshot, pending.materialIds, emzIdx);
     const isFusionSlot = pending.kind === 'FUSION_SLOT' && canUseEmz(snapshot, pending.materialIds, emzIdx);
     const isTarget =
       isEnemy &&
@@ -1080,13 +1171,17 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
       <div
         key={`emz_${emzIdx}`}
         className={`emz-slot ${isTarget ? 'slot-target' : ''} ${
-          isTribute || isFusionSlot || (pending.kind === 'XYZ_SLOT' && canUseEmz(snapshot, pending.materialIds, emzIdx))
+          isTribute || isFusionSlot || isSynchroSlot || (pending.kind === 'XYZ_SLOT' && canUseEmz(snapshot, pending.materialIds, emzIdx))
             ? 'slot-summon'
             : ''
         }`}
         onClick={() => {
           if (pending.kind === 'XYZ_SLOT') {
             handleXyzSlot(emzIdx);
+            return;
+          }
+          if (isSynchroSlot) {
+            handleSynchroSlot(emzIdx);
             return;
           }
           if (isFusionSlot) {
@@ -1103,9 +1198,11 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             compact
             selected={
               (pending.kind === 'SUMMON_TRIBUTE' && pending.tributeIds.includes(card.instanceId)) ||
-              (pending.kind === 'FUSION_MATERIAL' && pending.materialIds.includes(card.instanceId))
+              (pending.kind === 'FUSION_MATERIAL' && pending.materialIds.includes(card.instanceId)) ||
+              ((pending.kind === 'SYNCHRO_MATERIAL' || pending.kind === 'SYNCHRO_SLOT') &&
+                pending.materialIds.includes(card.instanceId))
             }
-            highlight={isTarget ? 'TARGET' : isTribute || isMaterial ? 'TRIBUTE' : 'NONE'}
+            highlight={isTarget ? 'TARGET' : isTribute || isMaterial || isSynchroCandidate ? 'TRIBUTE' : 'NONE'}
             onInspect={() => setInspectedCard(card)}
             onClick={() => (isMine ? handleSelfMonsterClick(-1, card) : handleOpponentMonsterClick(-1, card))}
           />
@@ -1292,6 +1389,10 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                   isFusionMaterial(card, pending.fusion, pending.materialIds, snapshot);
                 const isXyzCandidate =
                   pending.kind === 'XYZ_MATERIAL' && card !== null && isXyzMaterial(card, pending.card);
+                const isSynchroCandidate =
+                  pending.kind === 'SYNCHRO_MATERIAL' &&
+                  card !== null &&
+                  isSynchroMaterial(card, pending.card, pending.materialIds, snapshot);
                 const isSelectedTribute =
                   card !== null &&
                   ((pending.kind === 'SUMMON_TRIBUTE' && pending.tributeIds.includes(card.instanceId)) ||
@@ -1313,6 +1414,9 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                   !card.hasAttacked;
                 const selected =
                   isSelectedTribute ||
+                  ((pending.kind === 'SYNCHRO_MATERIAL' || pending.kind === 'SYNCHRO_SLOT') &&
+                    card !== null &&
+                    pending.materialIds.includes(card.instanceId)) ||
                   ((pending.kind === 'XYZ_MATERIAL' || pending.kind === 'XYZ_SLOT') &&
                     card !== null &&
                     pending.materialIds.includes(card.instanceId)) ||
@@ -1339,7 +1443,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                         compact
                         selected={selected}
                         highlight={
-                          isTributeCandidate || isMaterial || isXyzCandidate
+                          isTributeCandidate || isMaterial || isXyzCandidate || isSynchroCandidate
                             ? 'TRIBUTE'
                             : isBuffTarget
                               ? 'TARGET'
@@ -1481,6 +1585,15 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                   onClick={() => setPending({ kind: 'XYZ_PICK', card: null })}
                 >
                   Triệu hồi Xyz
+                </button>
+              )}
+              {isMyTurn && pending.kind === 'NONE' && synchroAvailable && (
+                <button
+                  type="button"
+                  className="btn btn-compact btn-primary"
+                  onClick={() => setPending({ kind: 'SYNCHRO_PICK', card: null })}
+                >
+                  Triệu hồi Synchro
                 </button>
               )}
               {pending.kind === 'MONSTER_ACTION' && canActivateEffect(pending.card, snapshot) && (
@@ -1725,6 +1838,45 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                       onInspect={() => setInspectedCard(xyz)}
                       onClick={
                         usable ? () => setPending({ kind: 'XYZ_MATERIAL', card: xyz, materialIds: [] }) : undefined
+                      }
+                    />
+                  );
+                })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {pending.kind === 'SYNCHRO_PICK' && (
+        <div className="modal-backdrop" onClick={() => setPending({ kind: 'NONE' })}>
+          <div className="modal-box" onClick={(ev) => ev.stopPropagation()}>
+            <div className="modal-header">
+              <h3>CHỌN QUÁI SYNCHRO</h3>
+              <button
+                type="button"
+                className="btn btn-compact btn-secondary"
+                onClick={() => setPending({ kind: 'NONE' })}
+              >
+                Hủy
+              </button>
+            </div>
+            <div className="modal-grid">
+              {snapshot.self.extraDeck
+                .filter((c) => STARTER_CARDS[c.definitionId]?.monsterFrame === 'SYNCHRO')
+                .map((synchro) => {
+                  const usable = canSynchro(synchro, snapshot);
+                  return (
+                    <CardTile
+                      key={synchro.instanceId}
+                      card={synchro}
+                      compact
+                      disabled={!usable}
+                      highlight={usable ? 'ACTION' : 'NONE'}
+                      onInspect={() => setInspectedCard(synchro)}
+                      onClick={
+                        usable
+                          ? () => setPending({ kind: 'SYNCHRO_MATERIAL', card: synchro, materialIds: [] })
+                          : undefined
                       }
                     />
                   );

@@ -181,6 +181,26 @@ export const STARTER_CARDS: Record<string, CardDefinition> = {
     defense: 2000,
     xyzEffect: { type: 'HEAL_SELF', amount: 800 },
   },
+  stone_knight: {
+    id: 'stone_knight',
+    name: 'Stone Knight',
+    kind: 'MONSTER',
+    monsterFrame: 'SYNCHRO',
+    level: 5,
+    attack: 2200,
+    defense: 1800,
+    monsterEffect: { type: 'DRAW', amount: 1 },
+  },
+  azure_stone_dragon: {
+    id: 'azure_stone_dragon',
+    name: 'Azure Stone Dragon',
+    kind: 'MONSTER',
+    monsterFrame: 'SYNCHRO',
+    level: 7,
+    attack: 2600,
+    defense: 2100,
+    monsterEffect: { type: 'DAMAGE_OPP', amount: 500 },
+  },
   mirror_force: {
     id: 'mirror_force',
     name: 'Mirror Force',
@@ -232,4 +252,6 @@ export const DEFAULT_EXTRA_DECK_IDS: string[] = [
   'forest_guardian',
   'rune_breaker',
   'spring_sprite',
+  'stone_knight',
+  'azure_stone_dragon',
 ];

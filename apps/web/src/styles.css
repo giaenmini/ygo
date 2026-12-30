@@ -1205,3 +1205,6 @@ input {
 /* Xyz */
 .card-xyz { border-color: #e5e7eb; }
 .st-slot.st-target { outline: 2px solid #f87171; cursor: pointer; }
+
+/* Synchro */
+.card-synchro { border-top: 3px solid #f8fafc; }
