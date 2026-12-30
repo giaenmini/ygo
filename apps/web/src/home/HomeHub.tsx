@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { STARTER_CARDS } from '@card-game/game-core';
 import { useGameStore } from '../store';
 import { AceShowcase } from './AceShowcase';
+import { CUSTOM_DECKS_STORAGE_KEY, createCustomDeck } from './customDecks';
+import { DeckBuilderView } from './DeckBuilderView';
+import type { BuilderSeed } from './DeckBuilderView';
 import { HexHub } from './HexHub';
 import type { HexActionId } from './HexHub';
 import { CollectionView, DecksView, EventsView } from './SubViews';
@@ -17,8 +20,9 @@ import {
 import { getDeckInfo } from './homeData';
 import './home.css';
 import './home-polish.css';
+import './deck-builder.css';
 
-type HubPage = 'HOME' | 'DECKS' | 'COLLECTION' | 'EVENTS';
+type HubPage = 'HOME' | 'DECKS' | 'BUILDER' | 'COLLECTION' | 'EVENTS';
 type HubModal = 'NONE' | 'PRIVATE' | 'BOT' | 'RULES' | 'SETTINGS' | 'HISTORY';
 
 function initialsOf(name: string): string {
@@ -32,10 +36,16 @@ export function HomeHub() {
     phase,
     playerName,
     deckId,
+    customDecks,
+    activeCustomDeckId,
     roomCode,
     errorMessage,
     setPlayerName,
     setDeckId,
+    setActiveCustomDeck,
+    saveCustomDeck,
+    deleteCustomDeck,
+    reloadCustomDecks,
     joinQueue,
     leaveQueue,
     createRoom,
@@ -45,14 +55,33 @@ export function HomeHub() {
 
   const [page, setPage] = useState<HubPage>('HOME');
   const [modal, setModal] = useState<HubModal>('NONE');
+  const [builderSeed, setBuilderSeed] = useState<BuilderSeed | null>(null);
   const connected = connection === 'CONNECTED';
-  const deck = getDeckInfo(deckId);
+  const presetDeck = getDeckInfo(deckId);
+  const activeCustomDeck = activeCustomDeckId
+    ? customDecks.find((d) => d.id === activeCustomDeckId) ?? null
+    : null;
+  const activeDeckName = activeCustomDeck ? activeCustomDeck.name : presetDeck.name;
+  const activeDeckCount = activeCustomDeck
+    ? `${activeCustomDeck.mainIds.length} + ${activeCustomDeck.extraIds.length} Extra`
+    : `${presetDeck.mainIds.length} + ${presetDeck.extraIds.length} Extra`;
   const totalCards = Object.keys(STARTER_CARDS).length;
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === CUSTOM_DECKS_STORAGE_KEY || e.key === null) {
+        reloadCustomDecks();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [reloadCustomDecks]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (modal !== 'NONE') setModal('NONE');
+      else if (page === 'BUILDER') setPage('DECKS');
       else if (page !== 'HOME') setPage('HOME');
     };
     window.addEventListener('keydown', onKey);
@@ -132,7 +161,7 @@ export function HomeHub() {
             onClick={() => setPage('DECKS')}
           >
             <span className="hub-chip-dot" />
-            <span>{deck.name}</span>
+            <span className="db-ellipsis">{activeDeckName}</span>
           </button>
         </div>
 
@@ -157,12 +186,13 @@ export function HomeHub() {
           <div className="hub-home-grid">
             <AceShowcase
               deckId={deckId}
+              activeCustomDeck={activeCustomDeck}
               onSelectDeck={setDeckId}
               onOpenDecks={() => setPage('DECKS')}
             />
             <HexHub
               connected={connected}
-              activeDeckName={deck.name}
+              activeDeckName={activeDeckName}
               totalCards={totalCards}
               onAction={handleHexAction}
             />
@@ -172,8 +202,63 @@ export function HomeHub() {
         {page === 'DECKS' && (
           <DecksView
             deckId={deckId}
-            onSelectDeck={setDeckId}
+            customDecks={customDecks}
+            activeCustomDeckId={activeCustomDeckId}
+            onSelectPreset={setDeckId}
+            onSelectCustom={(id) => setActiveCustomDeck(id)}
+            onCreateNew={() => {
+              setBuilderSeed({
+                name: 'Bộ bài mới',
+                aceId: '',
+                mainIds: [],
+                extraIds: [],
+              });
+              setPage('BUILDER');
+            }}
+            onCloneDeck={(baseName, mainIds, extraIds, aceId) => {
+              setBuilderSeed({
+                name: `${baseName} (Bản sao)`.slice(0, 32),
+                aceId,
+                mainIds: [...mainIds],
+                extraIds: [...extraIds],
+              });
+              setPage('BUILDER');
+            }}
+            onEditCustom={(target) => {
+              setBuilderSeed({
+                existingId: target.id,
+                name: target.name,
+                aceId: target.aceId,
+                mainIds: [...target.mainIds],
+                extraIds: [...target.extraIds],
+              });
+              setPage('BUILDER');
+            }}
+            onDeleteCustom={deleteCustomDeck}
             onBack={() => setPage('HOME')}
+          />
+        )}
+
+        {page === 'BUILDER' && builderSeed && (
+          <DeckBuilderView
+            seed={builderSeed}
+            onSave={(data, equip) => {
+              const saved = createCustomDeck(
+                data.name,
+                data.mainIds,
+                data.extraIds,
+                data.aceId,
+                data.existingId
+              );
+              if (saveCustomDeck(saved, equip)) {
+                setBuilderSeed(null);
+                setPage('DECKS');
+              }
+            }}
+            onCancel={() => {
+              setBuilderSeed(null);
+              setPage('DECKS');
+            }}
           />
         )}
 
@@ -197,7 +282,7 @@ export function HomeHub() {
         <div className="hub-ticker">
           <span className="hub-ticker-dot" />
           <span>
-            BẢN V0.4 · {totalCards} lá bài · 3 bộ khởi đầu · Fusion / Xyz / Synchro · 6000 LP
+            BẢN V0.4 · {totalCards} lá bài · Deck Builder · Fusion / Xyz / Synchro · 6000 LP
           </span>
         </div>
         <div className="hub-footer-actions">
@@ -213,7 +298,8 @@ export function HomeHub() {
       {phase === 'LOBBY' && modal === 'PRIVATE' && (
         <PrivateRoomModal
           connected={connected}
-          deckId={deckId}
+          activeDeckName={activeDeckName}
+          activeDeckCount={activeDeckCount}
           onCreate={createRoom}
           onJoin={joinRoom}
           onClose={() => setModal('NONE')}
@@ -224,6 +310,7 @@ export function HomeHub() {
         <BotModal
           connected={connected}
           deckId={deckId}
+          activeCustomDeckName={activeCustomDeck?.name ?? null}
           onSelectDeck={setDeckId}
           onStartQueue={joinQueue}
           onClose={() => setModal('NONE')}
@@ -244,13 +331,13 @@ export function HomeHub() {
       {modal === 'HISTORY' && <HistoryModal onClose={() => setModal('NONE')} />}
 
       {phase === 'QUEUED' && (
-        <QueuedOverlay deckName={deck.name} onCancel={leaveQueue} />
+        <QueuedOverlay deckName={activeDeckName} onCancel={leaveQueue} />
       )}
 
       {phase === 'WAITING_ROOM' && roomCode && (
         <WaitingRoomOverlay
           roomCode={roomCode}
-          deckName={deck.name}
+          deckName={activeDeckName}
           onLeave={resetToLobby}
         />
       )}

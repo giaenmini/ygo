@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { DeckPreset } from '@card-game/protocol';
-import { HOME_DECKS, getDeckInfo } from './homeData';
+import { HOME_DECKS } from './homeData';
 
 function ModalFrame({
   title,
@@ -28,24 +28,25 @@ function ModalFrame({
 
 export function PrivateRoomModal({
   connected,
-  deckId,
+  activeDeckName,
+  activeDeckCount,
   onCreate,
   onJoin,
   onClose,
 }: {
   connected: boolean;
-  deckId: DeckPreset;
+  activeDeckName: string;
+  activeDeckCount: string;
   onCreate: () => void;
   onJoin: (code: string) => void;
   onClose: () => void;
 }) {
   const [code, setCode] = useState('');
-  const deck = getDeckInfo(deckId);
 
   return (
     <ModalFrame title="Phòng Riêng" onClose={onClose}>
       <p className="hub-muted">
-        Bộ đang trang bị: <strong className="hub-text-brass">{deck.name}</strong> ({deck.mainIds.length} + {deck.extraIds.length} Extra).
+        Bộ đang trang bị: <strong className="hub-text-brass">{activeDeckName}</strong> ({activeDeckCount}).
       </p>
       <button
         type="button"
@@ -84,12 +85,14 @@ export function PrivateRoomModal({
 export function BotModal({
   connected,
   deckId,
+  activeCustomDeckName,
   onSelectDeck,
   onStartQueue,
   onClose,
 }: {
   connected: boolean;
   deckId: DeckPreset;
+  activeCustomDeckName: string | null;
   onSelectDeck: (id: DeckPreset) => void;
   onStartQueue: () => void;
   onClose: () => void;
@@ -99,12 +102,17 @@ export function BotModal({
       <p className="hub-muted">
         Hàng đợi hiện tự động ghép bạn với <strong>Bot (AI)</strong> sau 15 giây nếu chưa có người chơi khác vào cùng.
       </p>
+      {activeCustomDeckName && (
+        <div className="db-custom-note">
+          Đang trang bị bộ tự ghép: <strong>{activeCustomDeckName}</strong>
+        </div>
+      )}
       <div className="hub-mini-deck-pick">
         {HOME_DECKS.map((d) => (
           <button
             key={d.id}
             type="button"
-            className={`hub-deck-tab ${d.id === deckId ? 'is-active' : ''}`}
+            className={`hub-deck-tab ${!activeCustomDeckName && d.id === deckId ? 'is-active' : ''}`}
             onClick={() => onSelectDeck(d.id)}
           >
             {d.name}
@@ -165,6 +173,9 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
           <strong>Thông số trận:</strong> 6000 LP, 5 ô quái, 5 ô Phép/Bẫy, 1 ô Sân và 2 ô EMZ. Giới hạn 45 giây/lượt.
         </div>
         <div>
+          <strong>Bộ bài tự ghép:</strong> Main Deck 20–40 lá, Extra Deck 0–15 lá, tối đa 3 bản cùng tên.
+        </div>
+        <div>
           <strong>Tribute:</strong> Quái cấp 1–4 triệu hồi trực tiếp; cấp 5–6 hiến tế 1 quái; cấp 7+ hiến tế 2 quái.
         </div>
         <div>
@@ -175,9 +186,6 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
         </div>
         <div>
           <strong>Synchro:</strong> Ghép 1 Tuner + quái khác sao cho tổng cấp bằng cấp quái Synchro.
-        </div>
-        <div>
-          <strong>Bảo mật &amp; Reconnect:</strong> Rớt mạng được giữ ghế 60 giây; tải lại tab tự vào lại bàn đấu.
         </div>
       </div>
     </ModalFrame>

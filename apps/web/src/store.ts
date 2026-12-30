@@ -1,7 +1,23 @@
 import { create } from 'zustand';
 import { STARTER_CARDS } from '@card-game/game-core';
 import type { GameEvent, PlayerSnapshot } from '@card-game/game-core';
-import type { ClientCommand, ClientMessage, DeckPreset, ServerMessage } from '@card-game/protocol';
+import type {
+  ClientCommand,
+  ClientMessage,
+  CustomDeckPayload,
+  DeckPreset,
+  ServerMessage,
+} from '@card-game/protocol';
+import {
+  MAX_CUSTOM_DECKS,
+  isPlayableCustomDeck,
+  readActiveCustomDeckId,
+  readCustomDecks,
+  saveActiveCustomDeckId,
+  saveCustomDecks,
+  toCustomDeckPayload,
+} from './home/customDecks';
+import type { CustomDeck } from './home/customDecks';
 
 type ConnectionStatus = 'DISCONNECTED' | 'CONNECTING' | 'CONNECTED';
 type LobbyPhase = 'LOBBY' | 'QUEUED' | 'WAITING_ROOM' | 'IN_MATCH';
@@ -23,6 +39,8 @@ interface GameStore {
   phase: LobbyPhase;
   playerName: string;
   deckId: DeckPreset;
+  customDecks: CustomDeck[];
+  activeCustomDeckId: string | null;
   roomCode: string | null;
   playerId: string | null;
   opponentName: string;
@@ -34,6 +52,10 @@ interface GameStore {
   errorMessage: string | null;
   setPlayerName: (name: string) => void;
   setDeckId: (deckId: DeckPreset) => void;
+  setActiveCustomDeck: (id: string | null) => void;
+  saveCustomDeck: (deck: CustomDeck, equip?: boolean) => boolean;
+  deleteCustomDeck: (id: string) => void;
+  reloadCustomDecks: () => void;
   clearError: () => void;
   connect: () => void;
   joinQueue: () => void;
@@ -319,11 +341,35 @@ export const useGameStore = create<GameStore>((set, get) => {
     };
   };
 
+  const initialCustomDecks = readCustomDecks();
+  const rawActiveCustomId = readActiveCustomDeckId();
+  const initialActiveCustomId =
+    rawActiveCustomId &&
+    initialCustomDecks.some((d) => d.id === rawActiveCustomId && isPlayableCustomDeck(d))
+      ? rawActiveCustomId
+      : null;
+  if (rawActiveCustomId && !initialActiveCustomId) {
+    saveActiveCustomDeckId(null);
+  }
+
+  const buildDeckArgs = (): { deckId: DeckPreset; customDeck?: CustomDeckPayload } => {
+    const state = get();
+    if (state.activeCustomDeckId) {
+      const found = state.customDecks.find((d) => d.id === state.activeCustomDeckId);
+      if (found && isPlayableCustomDeck(found)) {
+        return { deckId: state.deckId, customDeck: toCustomDeckPayload(found) };
+      }
+    }
+    return { deckId: state.deckId };
+  };
+
   return {
     connection: 'DISCONNECTED',
     phase: 'LOBBY',
     playerName: readPlayerName(),
     deckId: readDeckId(),
+    customDecks: initialCustomDecks,
+    activeCustomDeckId: initialActiveCustomId,
     roomCode: null,
     playerId: null,
     opponentName: 'Opponent',
@@ -341,7 +387,72 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     setDeckId: (deckId) => {
       saveDeckId(deckId);
-      set({ deckId });
+      saveActiveCustomDeckId(null);
+      set({ deckId, activeCustomDeckId: null });
+    },
+
+    setActiveCustomDeck: (id) => {
+      if (!id) {
+        saveActiveCustomDeckId(null);
+        set({ activeCustomDeckId: null });
+        return;
+      }
+      const found = get().customDecks.find((d) => d.id === id);
+      if (!found || !isPlayableCustomDeck(found)) {
+        showError('Bộ bài chưa hợp lệ để trang bị');
+        return;
+      }
+      saveActiveCustomDeckId(id);
+      set({ activeCustomDeckId: id });
+    },
+
+    saveCustomDeck: (deck, equip = false) => {
+      if (!isPlayableCustomDeck(deck)) {
+        showError('Bộ bài chưa hợp lệ');
+        return false;
+      }
+      const current = get().customDecks;
+      const idx = current.findIndex((d) => d.id === deck.id);
+      if (idx < 0 && current.length >= MAX_CUSTOM_DECKS) {
+        showError(`Đã đạt giới hạn ${MAX_CUSTOM_DECKS} bộ tự ghép`);
+        return false;
+      }
+      const next =
+        idx >= 0
+          ? current.map((d) => (d.id === deck.id ? deck : d))
+          : [...current, deck];
+      saveCustomDecks(next);
+      if (equip) {
+        saveActiveCustomDeckId(deck.id);
+        set({ customDecks: next, activeCustomDeckId: deck.id });
+      } else {
+        set({ customDecks: next });
+      }
+      return true;
+    },
+
+    deleteCustomDeck: (id) => {
+      const next = get().customDecks.filter((d) => d.id !== id);
+      saveCustomDecks(next);
+      if (get().activeCustomDeckId === id) {
+        saveActiveCustomDeckId(null);
+        set({ customDecks: next, activeCustomDeckId: null });
+      } else {
+        set({ customDecks: next });
+      }
+    },
+
+    reloadCustomDecks: () => {
+      const next = readCustomDecks();
+      const activeId = get().activeCustomDeckId;
+      const stillValid =
+        activeId && next.some((d) => d.id === activeId && isPlayableCustomDeck(d))
+          ? activeId
+          : null;
+      if (activeId && !stillValid) {
+        saveActiveCustomDeckId(null);
+      }
+      set({ customDecks: next, activeCustomDeckId: stillValid });
     },
 
     clearError: () => set({ errorMessage: null }),
@@ -350,7 +461,7 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     joinQueue: () => {
       const name = get().playerName.trim() || 'Duelist';
-      sendRaw({ type: 'JOIN_QUEUE', playerName: name, deckId: get().deckId });
+      sendRaw({ type: 'JOIN_QUEUE', playerName: name, ...buildDeckArgs() });
     },
 
     leaveQueue: () => {
@@ -359,7 +470,7 @@ export const useGameStore = create<GameStore>((set, get) => {
 
     createRoom: () => {
       const name = get().playerName.trim() || 'Duelist';
-      sendRaw({ type: 'CREATE_ROOM', playerName: name, deckId: get().deckId });
+      sendRaw({ type: 'CREATE_ROOM', playerName: name, ...buildDeckArgs() });
     },
 
     joinRoom: (code) => {
@@ -369,7 +480,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         return;
       }
       const name = get().playerName.trim() || 'Duelist';
-      sendRaw({ type: 'JOIN_ROOM', roomCode: trimmed, playerName: name, deckId: get().deckId });
+      sendRaw({ type: 'JOIN_ROOM', roomCode: trimmed, playerName: name, ...buildDeckArgs() });
     },
 
     sendCommand: (command) => {

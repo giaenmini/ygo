@@ -1,6 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { CardDefinition } from '@card-game/game-core';
 import type { DeckPreset } from '@card-game/protocol';
+import { MAX_CUSTOM_DECKS, resolveCustomAceId } from './customDecks';
+import type { CustomDeck } from './customDecks';
 import {
   HOME_DECKS,
   formatHomeCardEffect,
@@ -14,7 +17,13 @@ import {
   groupCardIds,
 } from './homeData';
 
-function CardInspector({ card }: { card: CardDefinition | null }) {
+export function CardInspector({
+  card,
+  footer,
+}: {
+  card: CardDefinition | null;
+  footer?: ReactNode;
+}) {
   if (!card) {
     return (
       <aside className="hub-inspector hub-inspector-empty">
@@ -48,27 +57,79 @@ function CardInspector({ card }: { card: CardDefinition | null }) {
         </div>
       )}
       <p className="hub-inspector-desc">{formatHomeCardEffect(card)}</p>
+      {footer && <div className="db-inspector-footer">{footer}</div>}
       <div className="hub-inspector-id">ID: {card.id}</div>
     </aside>
   );
 }
 
+interface DecksViewProps {
+  deckId: DeckPreset;
+  customDecks: CustomDeck[];
+  activeCustomDeckId: string | null;
+  onSelectPreset: (id: DeckPreset) => void;
+  onSelectCustom: (id: string) => void;
+  onCreateNew: () => void;
+  onCloneDeck: (name: string, mainIds: string[], extraIds: string[], aceId: string) => void;
+  onEditCustom: (deck: CustomDeck) => void;
+  onDeleteCustom: (id: string) => void;
+  onBack: () => void;
+}
+
 export function DecksView({
   deckId,
-  onSelectDeck,
+  customDecks,
+  activeCustomDeckId,
+  onSelectPreset,
+  onSelectCustom,
+  onCreateNew,
+  onCloneDeck,
+  onEditCustom,
+  onDeleteCustom,
   onBack,
-}: {
-  deckId: DeckPreset;
-  onSelectDeck: (id: DeckPreset) => void;
-  onBack: () => void;
-}) {
-  const [previewId, setPreviewId] = useState<DeckPreset>(deckId);
-  const deck = getDeckInfo(previewId);
-  const mainCards = useMemo(() => groupCardIds(deck.mainIds), [deck.mainIds]);
-  const extraCards = useMemo(() => groupCardIds(deck.extraIds), [deck.extraIds]);
+}: DecksViewProps) {
+  const initialKey =
+    activeCustomDeckId && customDecks.some((d) => d.id === activeCustomDeckId)
+      ? `custom:${activeCustomDeckId}`
+      : `preset:${deckId}`;
+
+  const [previewKey, setPreviewKey] = useState<string>(initialKey);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!confirmDeleteId) return;
+    const t = setTimeout(() => setConfirmDeleteId(null), 3500);
+    return () => clearTimeout(t);
+  }, [confirmDeleteId]);
+
+  const viewingCustom = previewKey.startsWith('custom:')
+    ? customDecks.find((d) => d.id === previewKey.slice(7)) ?? null
+    : null;
+
+  const fallbackPresetId: DeckPreset = previewKey.startsWith('preset:')
+    ? (previewKey.slice(7) as DeckPreset)
+    : deckId;
+
+  const viewingPreset = getDeckInfo(fallbackPresetId);
+  const activeMainIds = viewingCustom ? viewingCustom.mainIds : viewingPreset.mainIds;
+  const activeExtraIds = viewingCustom ? viewingCustom.extraIds : viewingPreset.extraIds;
+  const activeTitle = viewingCustom ? viewingCustom.name : viewingPreset.name;
+  const activeSummary = viewingCustom
+    ? `Bộ tự ghép (${viewingCustom.mainIds.length} Main · ${viewingCustom.extraIds.length} Extra).`
+    : viewingPreset.summary;
+  const activeAceId = viewingCustom ? resolveCustomAceId(viewingCustom) : viewingPreset.aceId;
+
+  const isEquipped = viewingCustom
+    ? activeCustomDeckId === viewingCustom.id
+    : !activeCustomDeckId && deckId === viewingPreset.id;
+
+  const mainCards = useMemo(() => groupCardIds(activeMainIds), [activeMainIds]);
+  const extraCards = useMemo(() => groupCardIds(activeExtraIds), [activeExtraIds]);
   const [selected, setSelected] = useState<CardDefinition | null>(
     mainCards[0]?.definition ?? null
   );
+
+  const canCreateMore = customDecks.length < MAX_CUSTOM_DECKS;
 
   return (
     <div className="hub-subview">
@@ -79,25 +140,34 @@ export function DecksView({
         <div>
           <h2 className="hub-subview-title">Quản Lý Bộ Bài</h2>
           <span className="hub-subview-sub">
-            Chọn bộ sử dụng cho Đấu Trường, Phòng Riêng và Bot
+            Chọn bộ có sẵn hoặc tự ghép tối đa {MAX_CUSTOM_DECKS} bộ (lưu trên trình duyệt)
           </span>
         </div>
+        <button
+          type="button"
+          className="hub-btn hub-btn-brass db-bar-cta"
+          disabled={!canCreateMore}
+          onClick={onCreateNew}
+        >
+          + Tạo bộ mới
+        </button>
       </div>
 
       <div className="hub-decks-layout">
         <aside className="hub-deck-rail">
+          <div className="db-rail-label">Bộ mẫu</div>
           {HOME_DECKS.map((d) => {
-            const equipped = d.id === deckId;
-            const viewing = d.id === previewId;
+            const equipped = !activeCustomDeckId && d.id === deckId;
+            const viewing = !viewingCustom && viewingPreset.id === d.id;
             return (
               <button
                 key={d.id}
                 type="button"
                 className={`hub-rail-card ${viewing ? 'is-viewing' : ''}`}
                 onClick={() => {
-                  setPreviewId(d.id);
-                  const first = groupCardIds(d.mainIds)[0]?.definition ?? null;
-                  setSelected(first);
+                  setPreviewKey(`preset:${d.id}`);
+                  setConfirmDeleteId(null);
+                  setSelected(groupCardIds(d.mainIds)[0]?.definition ?? null);
                 }}
               >
                 <div className="hub-rail-thumb">
@@ -117,25 +187,116 @@ export function DecksView({
             );
           })}
 
+          <div className="db-rail-head">
+            <span className="db-rail-label">
+              Bộ tự ghép ({customDecks.length}/{MAX_CUSTOM_DECKS})
+            </span>
+          </div>
+
+          {customDecks.length === 0 && (
+            <div className="db-rail-empty">
+              Chưa có bộ tự ghép nào. Bấm &quot;+ Tạo bộ mới&quot; hoặc &quot;Nhân bản &amp; sửa&quot;.
+            </div>
+          )}
+
+          {customDecks.map((d) => {
+            const equipped = activeCustomDeckId === d.id;
+            const viewing = viewingCustom?.id === d.id;
+            const aceId = resolveCustomAceId(d);
+            return (
+              <button
+                key={d.id}
+                type="button"
+                className={`hub-rail-card ${viewing ? 'is-viewing' : ''}`}
+                onClick={() => {
+                  setPreviewKey(`custom:${d.id}`);
+                  setConfirmDeleteId(null);
+                  setSelected(groupCardIds(d.mainIds)[0]?.definition ?? null);
+                }}
+              >
+                <div className="hub-rail-thumb">
+                  <img src={getCardArtSrc(aceId)} alt={d.name} />
+                </div>
+                <div className="hub-rail-body">
+                  <div className="hub-rail-top">
+                    <span className="hub-rail-name db-ellipsis">{d.name}</span>
+                    {equipped && <span className="hub-pill-brass">Đang dùng</span>}
+                  </div>
+                  <div className="hub-rail-meta">
+                    {d.mainIds.length} Main · {d.extraIds.length} Extra
+                  </div>
+                  <div className="hub-rail-note">CUSTOM</div>
+                </div>
+              </button>
+            );
+          })}
+
           <div className="hub-rail-action">
-            <p className="hub-muted">{deck.summary}</p>
+            <p className="hub-muted">{activeSummary}</p>
             <button
               type="button"
               className="hub-btn hub-btn-brass"
-              disabled={deckId === previewId}
-              onClick={() => onSelectDeck(previewId)}
+              disabled={isEquipped}
+              onClick={() => {
+                if (viewingCustom) onSelectCustom(viewingCustom.id);
+                else onSelectPreset(viewingPreset.id);
+              }}
             >
-              {deckId === previewId
+              {isEquipped
                 ? 'Đang trang bị bộ này'
-                : `Trang bị: ${deck.name}`}
+                : `Trang bị: ${activeTitle}`}
             </button>
+
+            <div className="db-rail-btn-row">
+              {viewingCustom && (
+                <button
+                  type="button"
+                  className="hub-btn"
+                  onClick={() => onEditCustom(viewingCustom)}
+                >
+                  Sửa
+                </button>
+              )}
+              <button
+                type="button"
+                className="hub-btn"
+                disabled={!canCreateMore}
+                onClick={() =>
+                  onCloneDeck(activeTitle, activeMainIds, activeExtraIds, activeAceId)
+                }
+              >
+                Nhân bản &amp; sửa
+              </button>
+            </div>
+
+            {viewingCustom && (
+              <button
+                type="button"
+                className={`hub-btn db-btn-danger ${
+                  confirmDeleteId === viewingCustom.id ? 'is-confirm' : ''
+                }`}
+                onClick={() => {
+                  if (confirmDeleteId === viewingCustom.id) {
+                    onDeleteCustom(viewingCustom.id);
+                    setConfirmDeleteId(null);
+                    setPreviewKey(`preset:${deckId}`);
+                  } else {
+                    setConfirmDeleteId(viewingCustom.id);
+                  }
+                }}
+              >
+                {confirmDeleteId === viewingCustom.id
+                  ? 'Bấm lần nữa để xóa'
+                  : 'Xóa bộ này'}
+              </button>
+            )}
           </div>
         </aside>
 
         <div className="hub-scroll-pane">
           <div className="hub-group-head">
             <span>Main Deck</span>
-            <span>{deck.mainIds.length} lá</span>
+            <span>{activeMainIds.length} lá</span>
           </div>
           <div className="hub-card-grid">
             {mainCards.map(({ definition, count }) => (
@@ -158,9 +319,12 @@ export function DecksView({
 
           <div className="hub-group-head">
             <span>Extra Deck</span>
-            <span>{deck.extraIds.length} lá</span>
+            <span>{activeExtraIds.length} lá</span>
           </div>
           <div className="hub-card-grid">
+            {extraCards.length === 0 && (
+              <div className="db-inline-empty">Chưa có lá Extra.</div>
+            )}
             {extraCards.map(({ definition, count }) => (
               <button
                 key={definition.id}
@@ -326,7 +490,7 @@ export function EventsView({
           </div>
           <div className="hub-event-body">
             <span className="hub-pill-brass">NỔI BẬT · V0.4</span>
-            <h3>Kỷ Nguyên Đồng Bộ &amp; 3 Bộ Bài Khởi Đầu</h3>
+            <h3>Kỷ Nguyên Đồng Bộ &amp; Deck Builder</h3>
             <p className="hub-muted">
               Mở rộng kho bài lên {stats.total} lá đầy đủ ảnh minh họa, cùng 3 cơ chế
               Extra Deck: Fusion ({stats.fusion}), Xyz ({stats.xyz}) và Synchro ({stats.synchro}).
@@ -336,7 +500,7 @@ export function EventsView({
                 Vào đấu trường
               </button>
               <button type="button" className="hub-btn" onClick={onOpenDecks}>
-                Xem 3 bộ bài
+                Mở Bộ Bài
               </button>
             </div>
           </div>
@@ -377,10 +541,10 @@ export function EventsView({
             </p>
           </div>
           <div className="hub-event-card">
-            <span className="hub-event-tag">LỘ TRÌNH</span>
-            <h4>Tính Năng Tiếp Theo</h4>
+            <span className="hub-event-tag">DECK BUILDER</span>
+            <h4>Tự Ghép Bộ Bài 20–40 Lá</h4>
             <p className="hub-muted">
-              Đấu Bot tức thì không cần chờ, Turn Phases (Main/Battle/End) và tự ghép bộ bài.
+              Hỗ trợ lưu đến {MAX_CUSTOM_DECKS} bộ tự ghép và kiểm tra luật trực tiếp trên server.
             </p>
           </div>
         </div>

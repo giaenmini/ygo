@@ -227,3 +227,88 @@ describe('deck selection', () => {
     expect(parseClientMessage({ type: 'CREATE_ROOM', playerName: 'A', deckId: 'CONTROL' })).not.toBeNull();
   });
 });
+describe('custom deck', () => {
+  const customMain = [
+    ...Array<string>(3).fill('celtic_guardian'),
+    ...Array<string>(3).fill('alexandrite_dragon'),
+    ...Array<string>(3).fill('vorse_raider'),
+    ...Array<string>(3).fill('gemini_elf'),
+    ...Array<string>(3).fill('luster_dragon'),
+    ...Array<string>(3).fill('pot_of_greed'),
+    'monster_reborn',
+    'dark_hole',
+  ];
+
+  const extraIds = (s: FakeSocket): string[] =>
+    s.last('MATCH_STARTED').snapshot.self.extraDeck.map((c: { definitionId: string }) => c.definitionId);
+
+  it('matches queued players with custom decks without leaking opponent extra deck', () => {
+    const manager = new RoomManager();
+    const a = new FakeSocket();
+    const b = new FakeSocket();
+    manager.handleMessage(asWs(a), {
+      type: 'JOIN_QUEUE',
+      playerName: 'A',
+      customDeck: { name: 'Rong', mainIds: customMain, extraIds: ['black_skull_dragon'] },
+    });
+    manager.handleMessage(asWs(b), {
+      type: 'JOIN_QUEUE',
+      playerName: 'B',
+      customDeck: { name: 'Thu', mainIds: customMain, extraIds: ['spring_sprite'] },
+    });
+    expect(extraIds(a)).toEqual(['black_skull_dragon']);
+    expect(extraIds(b)).toEqual(['spring_sprite']);
+    expect(JSON.stringify(b.last('MATCH_STARTED'))).not.toContain('black_skull_dragon');
+  });
+
+  it('applies custom deck in private rooms and bot fallback', () => {
+    const manager = new RoomManager();
+    const a = new FakeSocket();
+    const b = new FakeSocket();
+    manager.handleMessage(asWs(a), {
+      type: 'CREATE_ROOM',
+      playerName: 'A',
+      customDeck: { name: 'CustomA', mainIds: customMain, extraIds: ['sword_breaker'] },
+    });
+    const code: string = a.last('ROOM_CREATED').roomCode;
+    manager.handleMessage(asWs(b), {
+      type: 'JOIN_ROOM',
+      roomCode: code,
+      playerName: 'B',
+      customDeck: { name: 'CustomB', mainIds: customMain, extraIds: ['rune_breaker'] },
+    });
+    expect(extraIds(a)).toEqual(['sword_breaker']);
+    expect(extraIds(b)).toEqual(['rune_breaker']);
+
+    const manager2 = new RoomManager();
+    const c = new FakeSocket();
+    manager2.handleMessage(asWs(c), {
+      type: 'JOIN_QUEUE',
+      playerName: 'C',
+      customDeck: { name: 'Solo', mainIds: customMain, extraIds: ['red_dragon_archfiend'] },
+    });
+    vi.advanceTimersByTime(BOT_WAIT_MS);
+    expect(extraIds(c)).toEqual(['red_dragon_archfiend']);
+  });
+
+  it('rejects invalid custom deck without creating a room or entering queue', () => {
+    const manager = new RoomManager();
+    const a = new FakeSocket();
+    manager.handleMessage(asWs(a), {
+      type: 'CREATE_ROOM',
+      playerName: 'A',
+      customDeck: { name: 'Bad', mainIds: ['celtic_guardian'], extraIds: [] },
+    });
+    expect(a.last('ERROR').code).toBe('INVALID_DECK');
+    expect(manager.getStats()).toEqual({ activeRooms: 0, waitingPlayers: 0 });
+
+    const overflow = [...Array<string>(4).fill('celtic_guardian'), ...customMain.slice(0, 16)];
+    manager.handleMessage(asWs(a), {
+      type: 'JOIN_QUEUE',
+      playerName: 'A',
+      customDeck: { name: 'TooMany', mainIds: overflow, extraIds: [] },
+    });
+    expect(a.last('ERROR').code).toBe('INVALID_DECK');
+    expect(manager.getStats()).toEqual({ activeRooms: 0, waitingPlayers: 0 });
+  });
+});

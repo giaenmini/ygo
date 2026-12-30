@@ -8,6 +8,13 @@ export const MonsterPositionSchema = z.enum(['ATK', 'DEF']);
 export const DeckPresetSchema = z.enum(['DEFAULT', 'AGGRO', 'CONTROL']);
 export type DeckPreset = z.infer<typeof DeckPresetSchema>;
 
+export const CustomDeckPayloadSchema = z.object({
+  name: z.string().trim().min(1).max(32),
+  mainIds: z.array(z.string().min(1).max(64)).min(1).max(60),
+  extraIds: z.array(z.string().min(1).max(64)).max(15),
+});
+export type CustomDeckPayload = z.infer<typeof CustomDeckPayloadSchema>;
+
 export const ClientCommandSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('NORMAL_SUMMON'),
@@ -78,6 +85,7 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('JOIN_QUEUE'),
     playerName: z.string().trim().min(1).max(24).optional(),
     deckId: DeckPresetSchema.optional(),
+    customDeck: CustomDeckPayloadSchema.optional(),
   }),
   z.object({
     type: z.literal('LEAVE_QUEUE'),
@@ -86,12 +94,14 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('CREATE_ROOM'),
     playerName: z.string().trim().min(1).max(24).optional(),
     deckId: DeckPresetSchema.optional(),
+    customDeck: CustomDeckPayloadSchema.optional(),
   }),
   z.object({
     type: z.literal('JOIN_ROOM'),
     roomCode: z.string().trim().min(4).max(12),
     playerName: z.string().trim().min(1).max(24).optional(),
     deckId: DeckPresetSchema.optional(),
+    customDeck: CustomDeckPayloadSchema.optional(),
   }),
   z.object({
     type: z.literal('RECONNECT'),

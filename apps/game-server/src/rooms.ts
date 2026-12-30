@@ -12,10 +12,17 @@ import {
   dispatchCommand,
   sanitizeEventForPlayer,
   sanitizeStateForPlayer,
+  validateDeckLists,
 } from '@card-game/game-core';
 import type { GameEvent, GameState } from '@card-game/game-core';
 import { toGameCommand } from '@card-game/protocol';
-import type { ClientCommand, ClientMessage, DeckPreset, ServerMessage } from '@card-game/protocol';
+import type {
+  ClientCommand,
+  ClientMessage,
+  CustomDeckPayload,
+  DeckPreset,
+  ServerMessage,
+} from '@card-game/protocol';
 
 const TURN_MS = 45_000;
 const GRACE_MS = 60_000;
@@ -29,12 +36,20 @@ const DECK_PRESETS: Record<DeckPreset, { deckIds: string[]; extraDeckIds: string
   CONTROL: { deckIds: CONTROL_DECK_IDS, extraDeckIds: CONTROL_EXTRA_DECK_IDS },
 };
 
+interface ResolvedDeck {
+  deckId: DeckPreset;
+  deckIds: string[];
+  extraDeckIds: string[];
+}
+
 type TimerHandle = ReturnType<typeof setTimeout>;
 
 interface Seat {
   playerId: string;
   name: string;
   deckId: DeckPreset;
+  deckIds: string[];
+  extraDeckIds: string[];
   reconnectToken: string;
   ws: WebSocket | null;
   disconnectTimer: TimerHandle | null;
@@ -61,6 +76,8 @@ interface QueueEntry {
   ws: WebSocket;
   playerName: string;
   deckId: DeckPreset;
+  deckIds: string[];
+  extraDeckIds: string[];
 }
 
 function tokensMatch(a: string, b: string): boolean {
@@ -102,17 +119,23 @@ export class RoomManager {
         this.send(ws, { type: 'PONG', serverTime: Date.now() });
         return;
       case 'JOIN_QUEUE':
-        this.handleJoinQueue(ws, msg.playerName ?? 'Duelist', msg.deckId ?? 'DEFAULT');
+        this.handleJoinQueue(ws, msg.playerName ?? 'Duelist', msg.deckId ?? 'DEFAULT', msg.customDeck);
         return;
       case 'LEAVE_QUEUE':
         this.removeFromQueue(ws);
         this.send(ws, { type: 'QUEUE_LEFT' });
         return;
       case 'CREATE_ROOM':
-        this.handleCreateRoom(ws, msg.playerName ?? 'Duelist', msg.deckId ?? 'DEFAULT');
+        this.handleCreateRoom(ws, msg.playerName ?? 'Duelist', msg.deckId ?? 'DEFAULT', msg.customDeck);
         return;
       case 'JOIN_ROOM':
-        this.handleJoinRoom(ws, msg.roomCode.toUpperCase(), msg.playerName ?? 'Duelist', msg.deckId ?? 'DEFAULT');
+        this.handleJoinRoom(
+          ws,
+          msg.roomCode.toUpperCase(),
+          msg.playerName ?? 'Duelist',
+          msg.deckId ?? 'DEFAULT',
+          msg.customDeck
+        );
         return;
       case 'RECONNECT':
         this.handleReconnect(ws, msg.roomCode.toUpperCase(), msg.playerId, msg.reconnectToken);
@@ -185,11 +208,47 @@ export class RoomManager {
     return code;
   }
 
-  private handleJoinQueue(ws: WebSocket, playerName: string, deckId: DeckPreset): void {
+  private resolveDeck(
+    ws: WebSocket,
+    deckId: DeckPreset,
+    customDeck?: CustomDeckPayload
+  ): ResolvedDeck | null {
+    if (!customDeck) {
+      const preset = DECK_PRESETS[deckId];
+      return { deckId, deckIds: preset.deckIds, extraDeckIds: preset.extraDeckIds };
+    }
+    const validation = validateDeckLists({
+      name: customDeck.name,
+      mainIds: customDeck.mainIds,
+      extraIds: customDeck.extraIds,
+    });
+    if (!validation.ok) {
+      this.send(ws, {
+        type: 'ERROR',
+        code: 'INVALID_DECK',
+        message: validation.errors[0] ?? 'Invalid custom deck',
+      });
+      return null;
+    }
+    return {
+      deckId,
+      deckIds: [...customDeck.mainIds],
+      extraDeckIds: [...customDeck.extraIds],
+    };
+  }
+
+  private handleJoinQueue(
+    ws: WebSocket,
+    playerName: string,
+    deckId: DeckPreset,
+    customDeck?: CustomDeckPayload
+  ): void {
     if (this.socketToSession.has(ws)) {
       this.send(ws, { type: 'ERROR', code: 'ALREADY_IN_ROOM', message: 'You are already in a room' });
       return;
     }
+    const resolved = this.resolveDeck(ws, deckId, customDeck);
+    if (!resolved) return;
     this.removeFromQueue(ws);
 
     while (this.waitingQueue.length > 0) {
@@ -203,6 +262,8 @@ export class RoomManager {
         playerId: 'p1',
         name: candidate.playerName,
         deckId: candidate.deckId,
+        deckIds: candidate.deckIds,
+        extraDeckIds: candidate.extraDeckIds,
         reconnectToken: randomBytes(24).toString('hex'),
         ws: candidate.ws,
         disconnectTimer: null,
@@ -210,7 +271,9 @@ export class RoomManager {
       const seat2: Seat = {
         playerId: 'p2',
         name: playerName,
-        deckId,
+        deckId: resolved.deckId,
+        deckIds: resolved.deckIds,
+        extraDeckIds: resolved.extraDeckIds,
         reconnectToken: randomBytes(24).toString('hex'),
         ws,
         disconnectTimer: null,
@@ -230,23 +293,39 @@ export class RoomManager {
       return;
     }
 
-    const botTimer = setTimeout(() => this.startBotMatch(ws, playerName, deckId), BOT_WAIT_MS);
-    this.waitingQueue.push({ ws, playerName, deckId, botTimer });
+    const botTimer = setTimeout(() => this.startBotMatch(ws, playerName, resolved), BOT_WAIT_MS);
+    this.waitingQueue.push({
+      ws,
+      playerName,
+      deckId: resolved.deckId,
+      deckIds: resolved.deckIds,
+      extraDeckIds: resolved.extraDeckIds,
+      botTimer,
+    });
     this.send(ws, { type: 'QUEUED' });
   }
 
-  private handleCreateRoom(ws: WebSocket, playerName: string, deckId: DeckPreset): void {
+  private handleCreateRoom(
+    ws: WebSocket,
+    playerName: string,
+    deckId: DeckPreset,
+    customDeck?: CustomDeckPayload
+  ): void {
     if (this.socketToSession.has(ws)) {
       this.send(ws, { type: 'ERROR', code: 'ALREADY_IN_ROOM', message: 'You are already in a room' });
       return;
     }
+    const resolved = this.resolveDeck(ws, deckId, customDeck);
+    if (!resolved) return;
     this.removeFromQueue(ws);
 
     const roomCode = this.allocateRoomCode();
     const seat: Seat = {
       playerId: 'p1',
       name: playerName,
-      deckId,
+      deckId: resolved.deckId,
+      deckIds: resolved.deckIds,
+      extraDeckIds: resolved.extraDeckIds,
       reconnectToken: randomBytes(24).toString('hex'),
       ws,
       disconnectTimer: null,
@@ -269,7 +348,13 @@ export class RoomManager {
     });
   }
 
-  private handleJoinRoom(ws: WebSocket, roomCode: string, playerName: string, deckId: DeckPreset): void {
+  private handleJoinRoom(
+    ws: WebSocket,
+    roomCode: string,
+    playerName: string,
+    deckId: DeckPreset,
+    customDeck?: CustomDeckPayload
+  ): void {
     if (this.socketToSession.has(ws)) {
       this.send(ws, { type: 'ERROR', code: 'ALREADY_IN_ROOM', message: 'You are already in a room' });
       return;
@@ -283,12 +368,16 @@ export class RoomManager {
       this.send(ws, { type: 'ERROR', code: 'ROOM_FULL', message: 'Room is already full' });
       return;
     }
+    const resolved = this.resolveDeck(ws, deckId, customDeck);
+    if (!resolved) return;
     this.removeFromQueue(ws);
 
     const seat: Seat = {
       playerId: 'p2',
       name: playerName,
-      deckId,
+      deckId: resolved.deckId,
+      deckIds: resolved.deckIds,
+      extraDeckIds: resolved.extraDeckIds,
       reconnectToken: randomBytes(24).toString('hex'),
       ws,
       disconnectTimer: null,
@@ -365,29 +454,36 @@ export class RoomManager {
     }
   }
 
-  private startBotMatch(ws: WebSocket, playerName: string, deckId: DeckPreset): void {
+  private startBotMatch(ws: WebSocket, playerName: string, playerDeck: ResolvedDeck): void {
     this.removeFromQueue(ws);
     if (ws.readyState !== ws.OPEN || this.socketToSession.has(ws)) return;
     const roomCode = this.allocateRoomCode();
     const makeSeat = (
       playerId: string,
       name: string,
-      seatDeckId: DeckPreset,
+      deck: ResolvedDeck,
       sock: WebSocket | null
     ): Seat => ({
       playerId,
       name,
-      deckId: seatDeckId,
+      deckId: deck.deckId,
+      deckIds: deck.deckIds,
+      extraDeckIds: deck.extraDeckIds,
       reconnectToken: randomBytes(24).toString('hex'),
       ws: sock,
       disconnectTimer: null,
     });
-    const botDeckId: DeckPreset = 'DEFAULT';
+    const botPreset = DECK_PRESETS.DEFAULT;
+    const botDeck: ResolvedDeck = {
+      deckId: 'DEFAULT',
+      deckIds: botPreset.deckIds,
+      extraDeckIds: botPreset.extraDeckIds,
+    };
     const room: Room = {
       roomCode,
       seats: [
-        makeSeat('p1', playerName, deckId, ws),
-        { ...makeSeat('p2', 'Bot (AI)', botDeckId, null), isBot: true },
+        makeSeat('p1', playerName, playerDeck, ws),
+        { ...makeSeat('p2', 'Bot (AI)', botDeck, null), isBot: true },
       ],
       state: null,
       turnDeadline: null,
@@ -435,17 +531,17 @@ export class RoomManager {
 
   private startMatch(room: Room): void {
     const seed = randomInt(1, 2_147_483_647);
-    const p1Deck = DECK_PRESETS[room.seats[0].deckId];
-    const p2Deck = DECK_PRESETS[room.seats[1].deckId];
+    const p1 = room.seats[0];
+    const p2 = room.seats[1];
     const { state, events } = createMatchState({
       matchId: `${room.roomCode}_${Date.now()}`,
       seed,
-      p1Id: room.seats[0].playerId,
-      p1DeckIds: p1Deck.deckIds,
-      p1ExtraDeckIds: p1Deck.extraDeckIds,
-      p2Id: room.seats[1].playerId,
-      p2DeckIds: p2Deck.deckIds,
-      p2ExtraDeckIds: p2Deck.extraDeckIds,
+      p1Id: p1.playerId,
+      p1DeckIds: p1.deckIds,
+      p1ExtraDeckIds: p1.extraDeckIds,
+      p2Id: p2.playerId,
+      p2DeckIds: p2.deckIds,
+      p2ExtraDeckIds: p2.extraDeckIds,
     });
     room.state = state;
     this.resetTurnTimer(room);

@@ -109,7 +109,7 @@ export function getAllCardsSorted(): CardDefinition[] {
 }
 
 export function getCardFrameKey(def: CardDefinition): string {
-  if (def.kind === 'MONSTER') return def.monsterFrame.toLowerCase();
+  if (def.kind === 'MONSTER') return (def.monsterFrame ?? 'NORMAL').toLowerCase();
   if (def.kind === 'SPELL') return def.spellKind === 'FIELD' ? 'field' : 'spell';
   return 'trap';
 }
@@ -192,6 +192,7 @@ export function formatHomeCardEffect(def: CardDefinition): string {
 
   if (def.kind === 'SPELL') {
     const eff = def.spellEffect;
+    if (!eff) return 'Lá Phép.';
     switch (eff.type) {
       case 'DRAW': {
         const amt = 'amount' in eff ? eff.amount ?? 1 : 1;
@@ -226,6 +227,7 @@ export function formatHomeCardEffect(def: CardDefinition): string {
   }
 
   const trapEff = def.trapEffect;
+  if (!trapEff) return 'Lá Bẫy.';
   if (trapEff.type === 'DESTROY_ALL_ATTACKERS') {
     return 'Kích hoạt khi đối thủ tấn công: Phá hủy các quái đang công.';
   }

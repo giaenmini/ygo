@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { PointerEvent } from 'react';
 import { STARTER_CARDS } from '@card-game/game-core';
 import type { DeckPreset } from '@card-game/protocol';
+import { resolveCustomAceId } from './customDecks';
+import type { CustomDeck } from './customDecks';
 import {
   HOME_DECKS,
   formatHomeCardEffect,
@@ -13,14 +15,25 @@ import {
 
 interface AceShowcaseProps {
   deckId: DeckPreset;
+  activeCustomDeck: CustomDeck | null;
   onSelectDeck: (id: DeckPreset) => void;
   onOpenDecks: () => void;
 }
 
-export function AceShowcase({ deckId, onSelectDeck, onOpenDecks }: AceShowcaseProps) {
+export function AceShowcase({
+  deckId,
+  activeCustomDeck,
+  onSelectDeck,
+  onOpenDecks,
+}: AceShowcaseProps) {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, mx: 50, my: 32, active: false });
-  const deck = getDeckInfo(deckId);
-  const ace = STARTER_CARDS[deck.aceId];
+  const preset = getDeckInfo(deckId);
+  const aceId = activeCustomDeck ? resolveCustomAceId(activeCustomDeck) : preset.aceId;
+  const ace = STARTER_CARDS[aceId];
+  const slabKey = activeCustomDeck ? `custom-${activeCustomDeck.id}` : preset.id;
+  const title = activeCustomDeck ? activeCustomDeck.name : preset.name;
+  const mainCount = activeCustomDeck ? activeCustomDeck.mainIds.length : preset.mainIds.length;
+  const extraCount = activeCustomDeck ? activeCustomDeck.extraIds.length : preset.extraIds.length;
 
   const handleMove = (e: PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -53,7 +66,7 @@ export function AceShowcase({ deckId, onSelectDeck, onOpenDecks }: AceShowcasePr
       >
         {ace && (
           <div
-            key={deck.id}
+            key={slabKey}
             className={`hub-slab ${tilt.active ? 'is-tilting' : ''}`}
             style={{
               ['--rx' as string]: `${tilt.rx.toFixed(2)}deg`,
@@ -100,26 +113,33 @@ export function AceShowcase({ deckId, onSelectDeck, onOpenDecks }: AceShowcasePr
       </div>
 
       <div className="hub-deck-caption">
-        <div className="hub-deck-eyebrow">BỘ BÀI CHỦ LỰC · {deck.tag}</div>
+        <div className="hub-deck-eyebrow">
+          {activeCustomDeck
+            ? 'BỘ TỰ GHÉP · CUSTOM'
+            : `BỘ BÀI CHỦ LỰC · ${preset.tag}`}
+        </div>
         <div className="hub-deck-title-row">
-          <h2 className="hub-deck-title">{deck.name}</h2>
+          <h2 className="hub-deck-title db-title-clamp">{title}</h2>
           <span className="hub-deck-count">
-            {deck.mainIds.length} Main · {deck.extraIds.length} Extra
+            {mainCount} Main · {extraCount} Extra
           </span>
         </div>
 
         <div className="hub-deck-tabs" role="group" aria-label="Đổi nhanh bộ bài">
-          {HOME_DECKS.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              className={`hub-deck-tab ${opt.id === deckId ? 'is-active' : ''}`}
-              aria-pressed={opt.id === deckId}
-              onClick={() => onSelectDeck(opt.id)}
-            >
-              {opt.name}
-            </button>
-          ))}
+          {HOME_DECKS.map((opt) => {
+            const isActive = !activeCustomDeck && opt.id === deckId;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                className={`hub-deck-tab ${isActive ? 'is-active' : ''}`}
+                aria-pressed={isActive}
+                onClick={() => onSelectDeck(opt.id)}
+              >
+                {opt.name}
+              </button>
+            );
+          })}
           <button type="button" className="hub-deck-tab hub-deck-inspect" onClick={onOpenDecks}>
             Soi bộ →
           </button>
