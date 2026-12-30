@@ -115,6 +115,7 @@ function isXyzMaterial(card: CardInstance, xyz: CardInstance): boolean {
 }
 
 function canXyz(xyz: CardInstance, snapshot: PlayerSnapshot): boolean {
+  if (snapshot.phase === 'BATTLE') return false;
   if (STARTER_CARDS[xyz.definitionId]?.monsterFrame !== 'XYZ') return false;
   const pool = getControlledMonsters(snapshot, snapshot.self.id).filter((m) => isXyzMaterial(m, xyz));
   if (pool.length < 2) return false;
@@ -153,6 +154,7 @@ function hasSynchroCombo(synchro: CardInstance, chosen: string[], snapshot: Play
 }
 
 function canSynchro(synchro: CardInstance, snapshot: PlayerSnapshot): boolean {
+  if (snapshot.phase === 'BATTLE') return false;
   if (STARTER_CARDS[synchro.definitionId]?.monsterFrame !== 'SYNCHRO') return false;
   return hasSynchroCombo(synchro, [], snapshot);
 }
@@ -169,6 +171,7 @@ function isSynchroMaterial(
 }
 
 function canActivateEffect(card: CardInstance, snapshot: PlayerSnapshot): boolean {
+  if (snapshot.phase === 'BATTLE') return false;
   const effect = STARTER_CARDS[card.definitionId]?.xyzEffect;
   if (!effect || card.isFaceDown || card.overlays.length === 0) return false;
   if (card.effectUsedTurn === snapshot.turnNumber) return false;
@@ -231,6 +234,7 @@ function findLiveCard(snapshot: PlayerSnapshot, target: CardInstance | null): Ca
 }
 
 function canPlaySpellNow(card: CardInstance, snapshot: PlayerSnapshot, fromHand: boolean): boolean {
+  if (snapshot.phase === 'BATTLE') return false;
   const def = STARTER_CARDS[card.definitionId];
   if (!def || def.kind !== 'SPELL' || !def.spellEffect) return false;
   if (snapshot.activePlayerId !== snapshot.self.id || snapshot.winnerId) return false;
@@ -254,6 +258,7 @@ function canPlaySpellNow(card: CardInstance, snapshot: PlayerSnapshot, fromHand:
 }
 
 function canSetCardNow(card: CardInstance, snapshot: PlayerSnapshot): boolean {
+  if (snapshot.phase === 'BATTLE') return false;
   const def = STARTER_CARDS[card.definitionId];
   if (!def || def.kind !== 'TRAP') return false;
   if (snapshot.activePlayerId !== snapshot.self.id || snapshot.winnerId) return false;
@@ -261,6 +266,7 @@ function canSetCardNow(card: CardInstance, snapshot: PlayerSnapshot): boolean {
 }
 
 function canSummonCardNow(card: CardInstance, snapshot: PlayerSnapshot): boolean {
+  if (snapshot.phase === 'BATTLE') return false;
   const def = STARTER_CARDS[card.definitionId];
   if (!def || def.kind !== 'MONSTER') return false;
   if (snapshot.activePlayerId !== snapshot.self.id || snapshot.winnerId) return false;
@@ -694,7 +700,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
 
   const isMyTurn = snapshot.activePlayerId === snapshot.self.id && !snapshot.winnerId;
   const enemyHasMonsters = enemyHasAnyMonster(snapshot);
-  const canAttackTurn = snapshot.turnNumber > 1;
+  const canAttackTurn = snapshot.turnNumber > 1 && snapshot.phase !== 'MAIN2';
 
   const pendingCard = pending.kind === 'NONE' ? null : pending.card;
   const xyzAvailable = snapshot.self.extraDeck.some((x) => canXyz(x, snapshot));
@@ -704,7 +710,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
 
   useEffect(() => {
     setPending({ kind: 'NONE' });
-  }, [snapshot.turnNumber, snapshot.activePlayerId, snapshot.winnerId]);
+  }, [snapshot.turnNumber, snapshot.activePlayerId, snapshot.winnerId, snapshot.phase]);
 
   useEffect(() => {
     unlockBgmOnGesture();
@@ -948,6 +954,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
 
     const canAttack = canAttackTurn && !monster.isFaceDown && monster.position === 'ATK' && !monster.hasAttacked;
     const canChangePos =
+      snapshot.phase !== 'BATTLE' &&
       monster.summonedTurn !== snapshot.turnNumber && !monster.hasAttacked && !monster.hasChangedPosition;
 
     if (canAttack || canChangePos || canActivateEffect(monster, snapshot)) {
@@ -1069,6 +1076,8 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
       }
       return 'Chọn hành động cho quái này';
     }
+    if (snapshot.phase === 'BATTLE') return 'Battle Phase: chọn quái để tấn công';
+    if (snapshot.phase === 'MAIN2') return 'Main Phase 2: triệu hồi, dùng Phép hoặc kết thúc lượt';
     return canAttackTurn
       ? snapshot.self.normalSummonUsed
         ? 'Đã dùng lượt gọi — đánh, dùng Phép hoặc úp Bẫy'
@@ -1329,7 +1338,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             <div className="emz-row">
               <div className="emz-info">
                 <span className={`turn-chip ${isMyTurn ? 'turn-mine' : 'turn-opp'}`}>
-                  T{snapshot.turnNumber} · {isMyTurn ? 'BẠN' : 'ĐỊCH'}
+                  T{snapshot.turnNumber} · {isMyTurn ? 'BẠN' : 'ĐỊCH'} · {snapshot.phase}
                 </span>
                 <span className={`timer-chip ${timeLeft <= 10 && isMyTurn ? 'timer-low' : ''}`}>
                   {timeLeft}s
@@ -1345,6 +1354,15 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
               {renderEmzSlot(1)}
 
               <div className="emz-end">
+                {isMyTurn && snapshot.turnNumber > 1 && snapshot.phase !== 'MAIN2' && (
+                  <button
+                    type="button"
+                    className="btn btn-compact btn-secondary"
+                    onClick={() => sendCommand({ type: 'NEXT_PHASE' })}
+                  >
+                    {snapshot.phase === 'MAIN1' ? 'Vào Battle' : 'Sang Main 2'}
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn btn-compact btn-primary"

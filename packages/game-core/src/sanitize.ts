@@ -53,6 +53,7 @@ export function sanitizeStateForPlayer(state: GameState, viewerId: PlayerId): Pl
   return {
     matchId: state.matchId,
     rulesetVersion: state.rulesetVersion,
+    phase: state.phase,
     turnNumber: state.turnNumber,
     activePlayerId: state.activePlayerId,
     winnerId: state.winnerId,

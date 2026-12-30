@@ -412,6 +412,7 @@ export function createMatchState(params: {
     seed: params.seed,
     rngState: sIds.nextState,
     turnNumber: 1,
+    phase: 'MAIN1',
     activePlayerId: params.p1Id,
     winnerId: null,
     winReason: null,
@@ -469,6 +470,17 @@ export function dispatchCommand(
   const player = state.players[command.playerId];
   const oppId = getOpponentId(state, command.playerId);
   const opp = state.players[oppId];
+
+  if (command.type === 'NEXT_PHASE') {
+    if (state.phase === 'MAIN2') throw new Error('No further phase this turn');
+    if (state.turnNumber === 1) throw new Error('No Battle Phase on turn 1');
+    state.phase = state.phase === 'MAIN1' ? 'BATTLE' : 'MAIN2';
+    return { state, events };
+  }
+
+  if (state.phase === 'BATTLE' && command.type !== 'ATTACK' && command.type !== 'END_TURN') {
+    throw new Error('Only attacks are allowed in the Battle Phase');
+  }
 
   if (command.type === 'NORMAL_SUMMON') {
     if (player.normalSummonUsed) {
@@ -1066,6 +1078,8 @@ export function dispatchCommand(
     if (state.turnNumber === 1) {
       throw new Error('First player cannot attack on turn 1');
     }
+    if (state.phase === 'MAIN2') throw new Error('Cannot attack in Main Phase 2');
+    state.phase = 'BATTLE';
     const attackerRef = findControlledMonsterRef(state, player.id, command.attackerId);
     if (!attackerRef) throw new Error('Attacker not on board');
     const attacker = getCardAtRef(state, attackerRef)!;
@@ -1147,6 +1161,7 @@ export function dispatchCommand(
     }
 
     state.turnNumber += 1;
+    state.phase = 'MAIN1';
     state.activePlayerId = opp.id;
     opp.normalSummonUsed = false;
 
