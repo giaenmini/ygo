@@ -19,6 +19,8 @@ import { getCardArtUrl } from './lib/cardArt';
 import { useGameStore } from './store';
 import type { LogEntry } from './store';
 import { BattleFx, LpValue } from './BattleFx';
+import { ArenaStage } from './vfx/ArenaStage';
+import { isSfxEnabled, playSfx, setSfxEnabled, unlockSfx } from './vfx/sfx';
 
 type SummonMode = 'ATK' | 'DEF' | 'SET';
 
@@ -678,6 +680,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
   const [listModal, setListModal] = useState<{ title: string; cards: CardInstance[]; emptyText: string } | null>(null);
   const [inspectedCard, setInspectedCard] = useState<CardInstance | null>(null);
   const [showLogModal, setShowLogModal] = useState(false);
+  const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
 
   const isMyTurn = snapshot.activePlayerId === snapshot.self.id && !snapshot.winnerId;
   const enemyHasMonsters = enemyHasAnyMonster(snapshot);
@@ -1130,6 +1133,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
     <div className="arena-layout">
       <BattleFx snapshot={snapshot} />
       <div className="arena-main">
+        <ArenaStage snapshot={snapshot} />
         <header className="hud-bar hud-top">
           <div className="hud-identity">
             <span className="hud-name">{opponentName}</span>
@@ -1152,6 +1156,19 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
               onClick={() => setShowLogModal(true)}
             >
               Nhật ký
+            </button>
+            <button
+              type="button"
+              className={`mini-btn vfx-sfx-btn ${sfxOn ? 'is-on' : ''}`}
+              onClick={() => {
+                unlockSfx();
+                const next = !sfxOn;
+                setSfxEnabled(next);
+                setSfxOn(next);
+                if (next) playSfx('uiClick');
+              }}
+            >
+              {sfxOn ? 'SFX: BẬT' : 'SFX: TẮT'}
             </button>
             <button type="button" className="mini-btn" onClick={resetToLobby}>
               Thoát

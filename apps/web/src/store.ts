@@ -1,4 +1,5 @@
 import { pushFx } from './fxQueue';
+import { emitArenaVfx } from './vfx/vfxBus';
 import { create } from 'zustand';
 import { STARTER_CARDS } from '@card-game/game-core';
 import type { GameEvent, PlayerSnapshot } from '@card-game/game-core';
@@ -272,6 +273,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           reconnectToken: msg.reconnectToken,
           opponentName: msg.opponentName,
         });
+        emitArenaVfx(msg.events, msg.playerId, msg.snapshot);
         const newLogs = msg.events.map((ev) => {
           logSeq += 1;
           return { id: logSeq, text: formatEvent(ev, msg.playerId, msg.opponentName) };
@@ -310,6 +312,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         const current = get();
         const myId = current.playerId ?? msg.snapshot.self.id;
         pushFx(msg.events, myId);
+        emitArenaVfx(msg.events, myId, msg.snapshot);
         const added = msg.events.map((ev) => {
           logSeq += 1;
           return { id: logSeq, text: formatEvent(ev, myId, current.opponentName) };
