@@ -196,6 +196,8 @@ export class RoomManager {
       room.state.winnerId = winner.playerId;
       room.state.winReason = 'DISCONNECT';
       this.clearTurnTimer(room);
+      this.clearDisconnectTimers(room);
+      this.clearBotTimer(room);
       const events: GameEvent[] = [
         { type: 'MATCH_ENDED', winnerId: winner.playerId, reason: 'DISCONNECT' },
       ];
@@ -563,6 +565,7 @@ export class RoomManager {
     if (result.state.winnerId) {
       this.clearTurnTimer(room);
       this.clearDisconnectTimers(room);
+      this.clearBotTimer(room);
       this.scheduleCleanup(room);
     } else if (command.type === 'END_TURN') {
       this.resetTurnTimer(room);
@@ -617,6 +620,13 @@ export class RoomManager {
     this.scheduleBot(room);
   }
 
+  private clearBotTimer(room: Room): void {
+    if (room.botTimer) {
+      clearTimeout(room.botTimer);
+      room.botTimer = null;
+    }
+  }
+
   private clearTurnTimer(room: Room): void {
     if (room.turnTimer) {
       clearTimeout(room.turnTimer);
@@ -651,6 +661,7 @@ export class RoomManager {
         if (result.state.winnerId) {
           this.clearTurnTimer(room);
           this.clearDisconnectTimers(room);
+          this.clearBotTimer(room);
           this.scheduleCleanup(room);
         } else {
           this.resetTurnTimer(room);
@@ -668,7 +679,7 @@ export class RoomManager {
   }
 
   private destroyRoom(room: Room): void {
-    if (room.botTimer) clearTimeout(room.botTimer);
+    this.clearBotTimer(room);
     this.clearTurnTimer(room);
     this.clearDisconnectTimers(room);
     if (room.cleanupTimer) {

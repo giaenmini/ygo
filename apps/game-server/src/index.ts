@@ -6,9 +6,11 @@ import { RoomManager } from './rooms';
 
 const PORT = Number(process.env.PORT ?? 3001);
 const MAX_MESSAGES_PER_SEC = 15;
+const HEARTBEAT_MS = 30_000;
 
 const rooms = new RoomManager();
 const rateLimits = new Map<WebSocket, { count: number; windowStart: number }>();
+const aliveSockets = new WeakMap<WebSocket, boolean>();
 
 function rawDataToString(data: RawData): string {
   if (Buffer.isBuffer(data)) return data.toString('utf8');
@@ -44,6 +46,11 @@ const wss = new WebSocketServer({
 });
 
 wss.on('connection', (ws) => {
+  aliveSockets.set(ws, true);
+  ws.on('pong', () => {
+    aliveSockets.set(ws, true);
+  });
+
   ws.on('message', (data) => {
     if (isRateLimited(ws)) {
       rooms.send(ws, { type: 'ERROR', code: 'RATE_LIMITED', message: 'Too many messages' });
@@ -64,10 +71,32 @@ wss.on('connection', (ws) => {
     rooms.handleMessage(ws, msg);
   });
 
+  ws.on('error', () => {
+    rateLimits.delete(ws);
+    rooms.handleDisconnect(ws);
+  });
+
   ws.on('close', () => {
     rateLimits.delete(ws);
     rooms.handleDisconnect(ws);
   });
+});
+
+const heartbeat = setInterval(() => {
+  for (const client of wss.clients) {
+    if (aliveSockets.get(client) === false) {
+      client.terminate();
+      continue;
+    }
+    aliveSockets.set(client, false);
+    if (client.readyState === client.OPEN) {
+      client.ping();
+    }
+  }
+}, HEARTBEAT_MS);
+
+wss.on('close', () => {
+  clearInterval(heartbeat);
 });
 
 server.listen(PORT, '0.0.0.0', () => {
