@@ -9,3 +9,4 @@ export * from './deckValidation';
 export * from './sanitize';
 export * from './reducer';
 export * from './bot';
+export * from './formatCard';

@@ -1,8 +1,8 @@
+import { STARTER_CARDS, formatCardEffectText } from '@card-game/game-core';
 import type { CardDefinition } from '@card-game/game-core';
 
 export function formatCardEffect(def: CardDefinition): string {
-  if (def.desc) return def.desc;
-  return def.kind === 'MONSTER' ? 'Quái thường' : def.name;
+  return formatCardEffectText(def, STARTER_CARDS);
 }
 
 export function formatWinReason(reason: string | null): string {
