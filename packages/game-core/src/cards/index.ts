@@ -1,3 +1,4 @@
+import { PACK_04_SPELLCASTER } from './pack04_spellcaster';
 import { PACK_03_DRAGON } from './pack03_dragon';
 import { PACK_02_STAPLES } from './pack02_staples';
 import type { CardDefinition } from '../types';
@@ -7,6 +8,7 @@ export const STARTER_CARDS: Record<string, CardDefinition> = {
   ...CLASSIC_CARDS,
   ...PACK_02_STAPLES,
   ...PACK_03_DRAGON,
+  ...PACK_04_SPELLCASTER,
 };
 
 export const ALL_CARDS = STARTER_CARDS;
