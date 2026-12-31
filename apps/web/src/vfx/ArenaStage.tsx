@@ -4,6 +4,7 @@ import type { CardDefinition, PlayerSnapshot } from '@card-game/game-core';
 import { getCardArtUrl } from '../lib/cardArt';
 import { bindSfxUnlock } from './sfx';
 import { VFXOverlay } from './VFXOverlay';
+import './frame-9slice.css';
 import { findVisibleSummonedDef, subscribeArenaVfx } from './vfxBus';
 
 interface AmbientMote {
@@ -15,43 +16,6 @@ interface AmbientMote {
   alpha: number;
   phase: number;
   gold: boolean;
-}
-
-interface ShockRing {
-  x: number;
-  y: number;
-  r: number;
-  maxR: number;
-  color: string;
-  alpha: number;
-  width: number;
-  life: number;
-  maxLife: number;
-}
-
-interface SparkParticle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  size: number;
-  rot: number;
-  vrot: number;
-  color: string;
-  life: number;
-  maxLife: number;
-  gravity: number;
-  shard: boolean;
-}
-
-interface SlashTrail {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-  color: string;
-  life: number;
-  maxLife: number;
 }
 
 interface HorizonSweep {
@@ -68,33 +32,6 @@ interface BossCutInState {
   artUrl: string;
   frameClass: string;
   stats: string;
-}
-
-function cssEsc(value: string): string {
-  if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
-    return CSS.escape(value);
-  }
-  return value.replace(/[^a-zA-Z0-9_-]/g, '\\$&');
-}
-
-function centerOf(el: Element | null | undefined): { x: number; y: number } | null {
-  if (!el) return null;
-  const r = el.getBoundingClientRect();
-  if (r.width === 0 && r.height === 0) return null;
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-}
-
-function getSlotElement(
-  isSelf: boolean,
-  slotIndex: number,
-  isEmz: boolean
-): Element | null {
-  if (isEmz) {
-    return document.querySelectorAll('.arena-main .emz-slot')[slotIndex] ?? null;
-  }
-  const grids = document.querySelectorAll('.arena-main .wing-center .mmz-grid');
-  const row = grids[isSelf ? 1 : 0];
-  return row?.children[slotIndex] ?? null;
 }
 
 function getBossMeta(def: CardDefinition): Omit<BossCutInState, 'key' | 'artUrl'> | null {
@@ -154,17 +91,11 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
   const cutSeqRef = useRef(0);
 
   const fxStateRef = useRef<{
-    rings: ShockRing[];
-    particles: SparkParticle[];
-    slashes: SlashTrail[];
     sweeps: HorizonSweep[];
     dialFlare: number;
     pointerX: number;
     pointerY: number;
   }>({
-    rings: [],
-    particles: [],
-    slashes: [],
     sweeps: [],
     dialFlare: 0,
     pointerX: 0.5,
@@ -339,144 +270,9 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
         fgCtx.fillRect(0, sw.y - 36, fgW, 72);
       }
 
-      for (let i = fx.rings.length - 1; i >= 0; i -= 1) {
-        const ring = fx.rings[i];
-        ring.life += dt;
-        if (ring.life >= ring.maxLife) {
-          fx.rings.splice(i, 1);
-          continue;
-        }
-        const p = ring.life / ring.maxLife;
-        const ease = 1 - Math.pow(1 - p, 3);
-        const rad = ring.r + (ring.maxR - ring.r) * ease;
-        fgCtx.save();
-        fgCtx.globalAlpha = (1 - p) * ring.alpha;
-        fgCtx.strokeStyle = ring.color;
-        fgCtx.lineWidth = Math.max(1, ring.width * (1 - p * 0.72));
-        fgCtx.beginPath();
-        fgCtx.arc(ring.x, ring.y, rad, 0, Math.PI * 2);
-        fgCtx.stroke();
-        fgCtx.restore();
-      }
-
-      for (let i = fx.slashes.length - 1; i >= 0; i -= 1) {
-        const sl = fx.slashes[i];
-        sl.life += dt;
-        if (sl.life >= sl.maxLife) {
-          fx.slashes.splice(i, 1);
-          continue;
-        }
-        const p = sl.life / sl.maxLife;
-        const head = Math.min(1, p * 2.2);
-        const tail = Math.max(0, (p - 0.3) * 1.45);
-        const sx = sl.x1 + (sl.x2 - sl.x1) * tail;
-        const sy = sl.y1 + (sl.y2 - sl.y1) * tail;
-        const ex = sl.x1 + (sl.x2 - sl.x1) * head;
-        const ey = sl.y1 + (sl.y2 - sl.y1) * head;
-        fgCtx.save();
-        fgCtx.globalAlpha = 1 - p;
-        fgCtx.strokeStyle = sl.color;
-        fgCtx.lineCap = 'round';
-        fgCtx.lineWidth = 7 * (1 - p * 0.65);
-        fgCtx.beginPath();
-        fgCtx.moveTo(sx, sy);
-        fgCtx.lineTo(ex, ey);
-        fgCtx.stroke();
-        fgCtx.strokeStyle = '#fff6dc';
-        fgCtx.lineWidth = 2.4 * (1 - p * 0.7);
-        fgCtx.beginPath();
-        fgCtx.moveTo(sx, sy);
-        fgCtx.lineTo(ex, ey);
-        fgCtx.stroke();
-        fgCtx.restore();
-      }
-
-      for (let i = fx.particles.length - 1; i >= 0; i -= 1) {
-        const pt = fx.particles[i];
-        pt.life += dt;
-        if (pt.life >= pt.maxLife) {
-          fx.particles.splice(i, 1);
-          continue;
-        }
-        pt.vy += pt.gravity * dt;
-        pt.vx *= 0.975;
-        pt.vy *= 0.985;
-        pt.x += pt.vx * dt;
-        pt.y += pt.vy * dt;
-        pt.rot += pt.vrot * dt;
-        const p = pt.life / pt.maxLife;
-        fgCtx.save();
-        fgCtx.globalAlpha = 1 - p;
-        fgCtx.translate(pt.x, pt.y);
-        fgCtx.rotate(pt.rot);
-        fgCtx.fillStyle = pt.color;
-        if (pt.shard) {
-          const s = pt.size;
-          fgCtx.beginPath();
-          fgCtx.moveTo(-s, -s * 0.45);
-          fgCtx.lineTo(s * 0.9, -s * 0.75);
-          fgCtx.lineTo(s * 0.55, s * 0.8);
-          fgCtx.lineTo(-s * 0.75, s * 0.6);
-          fgCtx.closePath();
-          fgCtx.fill();
-        } else {
-          fgCtx.beginPath();
-          fgCtx.arc(0, 0, pt.size * (1 - p * 0.4), 0, Math.PI * 2);
-          fgCtx.fill();
-        }
-        fgCtx.restore();
-      }
     };
 
     rafId = window.requestAnimationFrame(frame);
-
-    const spawnBurst = (
-      x: number,
-      y: number,
-      count: number,
-      color: string,
-      opts: { speed?: number; size?: number; gravity?: number; shard?: boolean } = {}
-    ) => {
-      if (reduced) return;
-      const fx = fxStateRef.current;
-      const speed = opts.speed ?? 260;
-      const size = opts.size ?? 4;
-      const gravity = opts.gravity ?? 360;
-      const shard = opts.shard ?? false;
-      for (let i = 0; i < count; i += 1) {
-        const a = Math.random() * Math.PI * 2;
-        const sp = speed * (0.35 + Math.random() * 0.95);
-        fx.particles.push({
-          x,
-          y,
-          vx: Math.cos(a) * sp,
-          vy: Math.sin(a) * sp - (shard ? 70 : 0),
-          size: size * (0.55 + Math.random() * 0.9),
-          rot: Math.random() * Math.PI * 2,
-          vrot: (Math.random() - 0.5) * 14,
-          color,
-          life: 0,
-          maxLife: 0.36 + Math.random() * 0.42,
-          gravity,
-          shard,
-        });
-      }
-    };
-
-    const spawnRing = (x: number, y: number, maxR: number, color: string, width = 4, maxLife = 0.5) => {
-      if (reduced) return;
-      fxStateRef.current.rings.push({
-        x,
-        y,
-        r: 10,
-        maxR,
-        color,
-        alpha: 0.92,
-        width,
-        life: 0,
-        maxLife,
-      });
-    };
 
     const triggerShake = (heavy: boolean) => {
       if (reduced) return;
@@ -493,47 +289,13 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
 
     const unsubscribe = subscribeArenaVfx(({ events, myId, snapshot: nextSnap }) => {
       const fx = fxStateRef.current;
-      const midX = window.innerWidth * 0.5;
       const midY = window.innerHeight * 0.45;
 
       for (const ev of events) {
         if (ev.type === 'ATTACK_DECLARED') {
-          const from = centerOf(document.querySelector(`[data-iid="${cssEsc(ev.attackerId)}"]`));
-          let to: { x: number; y: number } | null = null;
-          if (ev.targetId) {
-            to = centerOf(document.querySelector(`[data-iid="${cssEsc(ev.targetId)}"]`));
-          } else if (ev.targetSlot !== undefined) {
-            to = centerOf(getSlotElement(ev.playerId !== myId, ev.targetSlot, false));
-          } else {
-            to = centerOf(
-              document.querySelector(
-                ev.playerId === myId ? '.arena-main .hud-top .stat-lp' : '.arena-main .hud-bottom .stat-lp'
-              )
-            );
-          }
-          if (from && to && !reduced) {
-            fx.slashes.push({
-              x1: from.x,
-              y1: from.y,
-              x2: to.x,
-              y2: to.y,
-              color: '#e4c171',
-              life: 0,
-              maxLife: 0.34,
-            });
-            spawnRing(to.x, to.y, 110, '#e8766b', 4, 0.38);
-            spawnBurst(to.x, to.y, 18, '#f3dc9f', { speed: 290, size: 3.4, gravity: 180 });
-          }
           fx.dialFlare = Math.max(fx.dialFlare, 0.8);
           triggerShake(false);
         } else if (ev.type === 'CARD_DESTROYED') {
-          const pt = centerOf(document.querySelector(`[data-iid="${cssEsc(ev.instanceId)}"]`)) ?? {
-            x: midX,
-            y: midY,
-          };
-          spawnRing(pt.x, pt.y, 128, '#e8766b', 4.5, 0.46);
-          spawnBurst(pt.x, pt.y, 20, '#8a8274', { speed: 260, size: 6.2, gravity: 520, shard: true });
-          spawnBurst(pt.x, pt.y, 12, '#e4c171', { speed: 300, size: 3.2, gravity: 240 });
           triggerShake(false);
         } else if (ev.type === 'MONSTER_SUMMONED') {
           const def = ev.faceDown ? null : findVisibleSummonedDef(ev.instanceId, nextSnap);
@@ -552,9 +314,6 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
             }
           }
         } else if (ev.type === 'SPELL_CAST' || ev.type === 'TRAP_TRIGGERED') {
-          const col = ev.type === 'TRAP_TRIGGERED' ? '#d86e9e' : '#45bfa0';
-          spawnRing(midX, midY, 175, col, 3.5, 0.52);
-          spawnBurst(midX, midY, 16, col, { speed: 220, size: 3.2, gravity: 80 });
           fx.dialFlare = Math.max(fx.dialFlare, 0.65);
         } else if (ev.type === 'DAMAGE_DEALT') {
           const lpEl = document.querySelector(
@@ -571,8 +330,6 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
           } else {
             triggerShake(false);
           }
-          const pt = centerOf(lpEl) ?? { x: midX, y: midY };
-          spawnBurst(pt.x, pt.y, heavy ? 26 : 12, '#e8766b', { speed: 260, size: 3.6, gravity: 320 });
         } else if (ev.type === 'HEALED') {
           const lpEl = document.querySelector(
             ev.targetPlayerId === myId
@@ -581,8 +338,6 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
           );
           pulseClass(lpEl, 'vfx-lp-heal', 460);
           flashVignette('HEAL');
-          const pt = centerOf(lpEl) ?? { x: midX, y: midY };
-          spawnBurst(pt.x, pt.y, 14, '#7ee2a0', { speed: 180, size: 3, gravity: -120 });
         } else if (ev.type === 'TURN_CHANGED' && !reduced) {
           fx.sweeps.push({
             y: midY,
@@ -594,15 +349,6 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
             maxLife: 0.6,
           });
           fx.dialFlare = Math.max(fx.dialFlare, 0.75);
-        } else if (ev.type === 'MATCH_ENDED' && !reduced) {
-          const win = ev.winnerId === myId;
-          spawnRing(midX, midY, Math.max(window.innerWidth, window.innerHeight) * 0.55, win ? '#e4c171' : '#b8392f', 5, 0.9);
-          spawnBurst(midX, midY, 56, win ? '#e4c171' : '#8a8274', {
-            speed: 440,
-            size: 5,
-            gravity: 220,
-            shard: true,
-          });
         }
       }
     });

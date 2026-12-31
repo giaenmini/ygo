@@ -154,6 +154,7 @@ function cancelAll() {
     holdActive = false;
     swallowClickUntil = 0;
   }
+  drag?.el.removeAttribute('data-dragging');
   drag?.ghost?.remove();
   drag?.line?.remove();
   drag = null;
@@ -385,6 +386,7 @@ export function installTouchDrag() {
         ghost.style.height = `${drag.el.offsetHeight}px`;
         document.body.appendChild(ghost);
         drag.ghost = ghost;
+        drag.el.setAttribute('data-dragging', '');
       } else {
         drag.line = makeArrow();
       }

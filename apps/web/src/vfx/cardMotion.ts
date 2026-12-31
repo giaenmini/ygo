@@ -1,5 +1,6 @@
 import type { GameEvent, PlayerSnapshot } from '@card-game/game-core';
 import { getCardArtSrc } from '../home/homeData';
+import { emitArenaSprite } from './vfxBus';
 
 export const ATTACK_IMPACT_MS = 190;
 
@@ -77,22 +78,6 @@ function pulseEl(el: HTMLElement | undefined | null): void {
     [{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }],
     { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
   );
-}
-
-function spawnImpactFlash(x: number, y: number): void {
-  const el = trackNode(document.createElement('div'));
-  el.className = 'motion-impact';
-  el.style.left = `${x}px`;
-  el.style.top = `${y}px`;
-  document.body.appendChild(el);
-  el.animate(
-    [
-      { transform: 'translate(-50%, -50%) scale(0.22)', opacity: 0.95 },
-      { transform: 'translate(-50%, -50%) scale(1.7)', opacity: 0 },
-    ],
-    { duration: 290, easing: 'cubic-bezier(0.16, 0.84, 0.32, 1)', fill: 'forwards' }
-  );
-  later(() => removeNode(el), 310);
 }
 
 function makeGhostFromEl(srcEl: HTMLElement, x: number, y: number): HTMLElement {
@@ -299,7 +284,7 @@ export function playCardMotion(events: GameEvent[], myId: string, nextSnapshot: 
           later(() => removeNode(ghost), total + 20);
         }
 
-        later(() => spawnImpactFlash(ax + hitX, ay + hitY), ATTACK_IMPACT_MS - 10);
+        later(() => emitArenaSprite({ kind: 'slash', x: ax + hitX, y: ay + hitY, size: Math.max(tRect.height, 60) }), ATTACK_IMPACT_MS - 10);
       }
     } else if (ev.type === 'CARD_DESTROYED') {
       const ownerIsSelf = ev.ownerId === myId;

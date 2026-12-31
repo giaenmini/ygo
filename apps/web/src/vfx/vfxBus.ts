@@ -112,6 +112,26 @@ function playPacketSfx(events: GameEvent[], myId: string, snapshot: PlayerSnapsh
   else if (maxDmg > 0) playSfx('hit');
 }
 
+export interface ArenaSpritePacket {
+  kind: 'slash' | 'shatter';
+  x: number;
+  y: number;
+  size: number;
+}
+
+const spriteListeners = new Set<(packet: ArenaSpritePacket) => void>();
+
+export function subscribeArenaSprite(listener: (packet: ArenaSpritePacket) => void): () => void {
+  spriteListeners.add(listener);
+  return () => {
+    spriteListeners.delete(listener);
+  };
+}
+
+export function emitArenaSprite(packet: ArenaSpritePacket): void {
+  for (const listener of spriteListeners) listener(packet);
+}
+
 export function emitArenaVfx(
   events: GameEvent[],
   myId: string,

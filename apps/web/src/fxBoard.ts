@@ -1,4 +1,5 @@
 import { clearFx } from './fxQueue';
+import { emitArenaSprite } from './vfx/vfxBus';
 
 const BOARD = '.arena-main .board-slot [data-iid], .arena-main .emz-slot [data-iid]';
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -21,24 +22,6 @@ function piece(cls: string, x: number, y: number, frames: Keyframe[], ms: number
   el.animate(frames, { duration: ms, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
   window.setTimeout(() => el.remove(), ms);
   return el;
-}
-
-function burst(r: DOMRect, color: string, count: number, reach: number) {
-  const { x, y } = mid(r);
-  for (let i = 0; i < count; i += 1) {
-    const a = (Math.PI * 2 * i) / count + Math.random();
-    const d = reach * (0.5 + Math.random());
-    piece(
-      'bx-spark',
-      x,
-      y,
-      [
-        { transform: 'translate(-50%,-50%) scale(1.4)', opacity: 1 },
-        { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(0)`, opacity: 0 },
-      ],
-      500 + Math.random() * 400
-    ).style.background = color;
-  }
 }
 
 function change(r: DOMRect, label: string, delta: number, row: number) {
@@ -133,7 +116,7 @@ function scan() {
 
   if (!isInitial && !calm()) {
     board?.forEach((v, id) => {
-      if (!next.has(id)) burst(v.rect, '#e4572e', 26, 170);
+      if (!next.has(id)) emitArenaSprite({ kind: 'shatter', ...mid(v.rect), size: v.rect.height });
     });
   }
 

@@ -26,8 +26,8 @@ export function LpValue({ value }: { value: number }) {
 function spawn(cls: string, x: number, y: number, text = '') {
   const el = document.createElement('div');
   el.className = `fx ${cls}`;
-  el.style.left = `${x}px`;
-  el.style.top = `${y}px`;
+  el.style.left = `${Math.min(Math.max(x, 140), window.innerWidth - 140)}px`;
+  el.style.top = `${y < window.innerHeight / 2 ? y + 70 : y - 70}px`;
   el.textContent = text;
   document.body.appendChild(el);
   window.setTimeout(() => el.remove(), 1400);

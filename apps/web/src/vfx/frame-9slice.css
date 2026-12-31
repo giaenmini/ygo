@@ -1,0 +1,5 @@
+.arena-main .stat-lp { position: relative; }
+.cd-card { position: relative; }
+.turn-banner::after, .cd-card::after, .arena-main .stat-lp::after { content: ''; position: absolute; inset: 0; box-sizing: border-box; border: 12px solid transparent; border-image-source: url('/assets/ui/panel-border-010.png'); border-image-slice: 16; border-image-width: 12px; border-image-repeat: stretch; filter: sepia(1) saturate(2.4) brightness(0.9); pointer-events: none; z-index: 5; }
+.arena-main .stat-lp::after { border-width: 8px; border-image-width: 8px; }
+.arena-main .hud-top .stat-lp::after { filter: sepia(1) saturate(2.4) hue-rotate(-35deg) brightness(0.8); }
