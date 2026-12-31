@@ -283,21 +283,6 @@ function resolveMonsterEffect(
     }
     return;
   }
-  const eff = def.monsterEffect;
-  if (!eff) return;
-  if (eff.type === 'DRAW') {
-    drawCards(state, player.id, eff.amount, catalog, events, false);
-  } else if (eff.type === 'DAMAGE_OPP') {
-    opp.hp -= eff.amount;
-    events.push({ type: 'DAMAGE_DEALT', targetPlayerId: opp.id, amount: eff.amount, source: 'EFFECT' });
-  } else if (eff.type === 'BUFF_SELF_ATK') {
-    card.atkModifier += eff.amount;
-  } else if (eff.type === 'DESTROY_OPP_MONSTER' && (targetId || targetSlot !== undefined)) {
-    const targetRef = findEnemyMonsterRef(state, opp.id, targetId, targetSlot);
-    if (targetRef) {
-      destroyMonsterAtRef(state, targetRef, catalog, events);
-    }
-  }
 }
 
 function triggerOnSummonTrap(
@@ -332,15 +317,7 @@ function triggerOnSummonTrap(
       sendCardToGraveyard(state, trap, catalog, events, false);
       return true;
     }
-    if (!def || def.kind !== 'TRAP' || def.trapTrigger !== 'ON_SUMMON' || !def.trapEffect) continue;
-    if (def.trapEffect.type === 'DESTROY_SUMMONED' && summonedCard.currentAttack >= def.trapEffect.minAtk) {
-      defender.spellTraps[i] = null;
-      trap.isFaceDown = false;
-      events.push({ type: 'TRAP_TRIGGERED', playerId: defenderId, definitionId: def.id, slotIndex: i });
-      destroyMonsterAtRef(state, summonedRef, catalog, events);
-      sendCardToGraveyard(state, trap, catalog, events, false);
-      return true;
-    }
+
   }
   return false;
 }
@@ -382,21 +359,7 @@ function triggerOnAttackTrap(
       sendCardToGraveyard(state, trap, catalog, events, false);
       return true;
     }
-    if (!def || def.kind !== 'TRAP' || def.trapTrigger !== 'ON_ATTACK' || !def.trapEffect) continue;
-    if (def.trapEffect.type === 'DESTROY_ALL_ATTACKERS') {
-      defender.spellTraps[i] = null;
-      trap.isFaceDown = false;
-      events.push({ type: 'TRAP_TRIGGERED', playerId: defenderId, definitionId: def.id, slotIndex: i });
-      const attackerRefs = listControlledMonsterRefs(state, attackerId);
-      for (const ref of attackerRefs) {
-        const m = getCardAtRef(state, ref);
-        if (m && !m.isFaceDown && m.position === 'ATK') {
-          destroyMonsterAtRef(state, ref, catalog, events);
-        }
-      }
-      sendCardToGraveyard(state, trap, catalog, events, false);
-      return true;
-    }
+
   }
   return false;
 }
@@ -678,11 +641,9 @@ export function dispatchCommand(
     const stIdx = player.spellTraps.findIndex((c) => c?.instanceId === command.instanceId);
     const spell = handIdx !== -1 ? player.hand[handIdx] : stIdx !== -1 ? player.spellTraps[stIdx] : null;
     const fusionSpellDef = spell ? catalog[spell.definitionId] : undefined;
-    const isFusionSpell =
-      fusionSpellDef?.spellEffect?.type === 'FUSION' ||
-      fusionSpellDef?.effects?.some(
-        (e) => e.trigger === 'ON_ACTIVATE' && e.actions.some((a) => a.op === 'FUSION_SUMMON')
-      );
+    const isFusionSpell = fusionSpellDef?.effects?.some(
+      (e) => e.trigger === 'ON_ACTIVATE' && e.actions.some((a) => a.op === 'FUSION_SUMMON')
+    );
     if (!spell || !isFusionSpell) {
       throw new Error('Fusion spell not found');
     }
@@ -954,30 +915,7 @@ export function dispatchCommand(
       });
       return { state, events };
     }
-    const eff = def?.xyzEffect;
-    if (!def || !eff || card.isFaceDown) throw new Error('Monster has no effect to activate');
-    if (card.effectUsedTurn === state.turnNumber) throw new Error('Effect already used this turn');
-    if (card.overlays.length === 0) throw new Error('No overlay material left');
-
-    let targetIdx = -1;
-    if (eff.type === 'DESTROY_SET_CARD') {
-      targetIdx = command.targetSlot ?? -1;
-      if (!opp.spellTraps[targetIdx]?.isFaceDown) throw new Error('Face-down spell/trap target required');
-    }
-
-    card.effectUsedTurn = state.turnNumber;
-    sendCardToGraveyard(state, card.overlays.pop()!, catalog, events, false);
-    events.push({ type: 'EFFECT_ACTIVATED', playerId: player.id, instanceId: card.instanceId, definitionId: def.id });
-
-    if (eff.type === 'DESTROY_SET_CARD') {
-      const target = opp.spellTraps[targetIdx]!;
-      opp.spellTraps[targetIdx] = null;
-      sendCardToGraveyard(state, target, catalog, events, true);
-    } else {
-      player.hp += eff.amount;
-      events.push({ type: 'HEALED', targetPlayerId: player.id, amount: eff.amount });
-    }
-    return { state, events };
+    throw new Error('Monster has no effect to activate');
   }
 
   if (command.type === 'CHANGE_POSITION') {
@@ -1198,145 +1136,7 @@ export function dispatchCommand(
       }
       return { state, events };
     }
-    if (!def || def.kind !== 'SPELL' || !def.spellEffect) {
-      throw new Error('Card is not a valid spell');
-    }
-    if (source === 'FIELD' && !card.isFaceDown) {
-      throw new Error('Field spell is already active');
-    }
-    if (source === 'SPELL_TRAP' && !card.isFaceDown) {
-      throw new Error('Spell is already face-up');
-    }
-
-    if (def.spellEffect.type === 'FUSION') {
-      throw new Error('Use FUSION_SUMMON to activate this card');
-    }
-
-    const spellKind = def.spellKind ?? 'NORMAL';
-    if (spellKind === 'FIELD') {
-      if (source === 'HAND') {
-        if (player.fieldSpell) {
-          sendCardToGraveyard(state, player.fieldSpell, catalog, events, false);
-          player.fieldSpell = null;
-        }
-        player.hand.splice(sourceIdx, 1);
-        card.zone = 'FIELD';
-        card.slotIndex = 0;
-        card.isFaceDown = false;
-        player.fieldSpell = card;
-      } else {
-        card.isFaceDown = false;
-      }
-      events.push({ type: 'SPELL_CAST', playerId: player.id, definitionId: def.id });
-      recalculateBoardStats(state, catalog);
-      return { state, events };
-    }
-
-    let targetSlot = source === 'SPELL_TRAP' ? sourceIdx : -1;
-    if (source === 'HAND') {
-      targetSlot =
-        command.slotIndex !== undefined
-          ? command.slotIndex
-          : player.spellTraps.findIndex((s) => s === null);
-      if (targetSlot < 0 || targetSlot >= SPELL_TRAP_SLOTS) {
-        throw new Error('No open spell/trap slot');
-      }
-      if (player.spellTraps[targetSlot] !== null) {
-        throw new Error('Spell/trap slot is occupied');
-      }
-    }
-
-    const eff = def.spellEffect;
-    if (eff.type === 'DESTROY_MONSTER') {
-      const targetRef = findEnemyMonsterRef(state, opp.id, command.targetId, command.targetSlot);
-      if (!targetRef) throw new Error('Valid enemy monster target required');
-      destroyMonsterAtRef(state, targetRef, catalog, events);
-    } else if (eff.type === 'BUFF_ATK') {
-      if (!command.targetId) throw new Error('Valid friendly monster target required');
-      const targetRef = findControlledMonsterRef(state, player.id, command.targetId);
-      const target = targetRef ? getCardAtRef(state, targetRef) : null;
-      if (!target || target.isFaceDown) throw new Error('Valid face-up friendly monster target required');
-      target.atkModifier += eff.amount;
-    } else if (eff.type === 'DRAW') {
-      drawCards(state, player.id, eff.amount, catalog, events, false);
-    } else if (eff.type === 'DAMAGE_OPP') {
-      opp.hp -= eff.amount;
-      events.push({ type: 'DAMAGE_DEALT', targetPlayerId: opp.id, amount: eff.amount, source: 'EFFECT' });
-    } else if (eff.type === 'HEAL_SELF') {
-      player.hp += eff.amount;
-      events.push({ type: 'HEALED', targetPlayerId: player.id, amount: eff.amount });
-    } else if (eff.type === 'DESTROY_ALL_MONSTERS') {
-      for (let i = 0; i < BOARD_SLOTS; i += 1) {
-        if (player.board[i]) {
-          destroyMonsterAtRef(state, { zone: 'BOARD', ownerId: player.id, index: i }, catalog, events);
-        }
-        if (opp.board[i]) {
-          destroyMonsterAtRef(state, { zone: 'BOARD', ownerId: opp.id, index: i }, catalog, events);
-        }
-      }
-      for (let i = 0; i < EMZ_SLOTS; i += 1) {
-        if (state.emz[i]) destroyMonsterAtRef(state, { zone: 'EMZ', index: i }, catalog, events);
-      }
-    } else if (eff.type === 'REVIVE_STRONGEST') {
-      const openSlot = player.board.findIndex((s) => s === null);
-      if (openSlot === -1) throw new Error('No open board slot');
-      const monstersInGy = player.graveyard.filter((c) => catalog[c.definitionId]?.kind === 'MONSTER');
-      if (monstersInGy.length === 0) throw new Error('No monster in graveyard');
-
-      monstersInGy.sort(
-        (a, b) => (catalog[b.definitionId]?.attack ?? 0) - (catalog[a.definitionId]?.attack ?? 0)
-      );
-      const chosen = monstersInGy[0];
-      const gyIdx = player.graveyard.findIndex((c) => c.instanceId === chosen.instanceId);
-      player.graveyard.splice(gyIdx, 1);
-
-      chosen.zone = 'BOARD';
-      chosen.controllerId = player.id;
-      chosen.slotIndex = openSlot;
-      chosen.position = 'ATK';
-      chosen.isFaceDown = false;
-      chosen.summonedTurn = state.turnNumber;
-      chosen.hasAttacked = false;
-      chosen.hasChangedPosition = false;
-      chosen.atkModifier = 0;
-      chosen.defModifier = 0;
-      player.board[openSlot] = chosen;
-
-      events.push({
-        type: 'MONSTER_SUMMONED',
-        playerId: player.id,
-        instanceId: chosen.instanceId,
-        slotIndex: openSlot,
-        position: 'ATK',
-        faceDown: false,
-      });
-    }
-
-    if (source === 'HAND') {
-      player.hand.splice(sourceIdx, 1);
-    } else if (source === 'SPELL_TRAP') {
-      player.spellTraps[sourceIdx] = null;
-    }
-
-    if (spellKind === 'CONTINUOUS') {
-      card.zone = 'SPELL_TRAP';
-      card.slotIndex = targetSlot;
-      card.isFaceDown = false;
-      player.spellTraps[targetSlot] = card;
-    } else {
-      sendCardToGraveyard(state, card, catalog, events, false);
-    }
-
-    events.push({
-      type: 'SPELL_CAST',
-      playerId: player.id,
-      definitionId: def.id,
-      targetId: command.targetId,
-    });
-
-    recalculateBoardStats(state, catalog);
-    checkHpWinner(state, events);
-    return { state, events };
+    throw new Error('Card is not a valid spell');
   }
 
   if (command.type === 'ATTACK') {

@@ -28,7 +28,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     effects: [
       { id: 'draw_1', trigger: 'ON_NORMAL_SUMMON', actions: [{ op: 'DRAW', player: 'SELF', amount: 1 }] },
     ],
-    monsterEffect: { type: 'DRAW', amount: 1 },
   },
   white_stone: {
     id: 'white_stone',
@@ -46,7 +45,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     effects: [
       { id: 'draw_1', trigger: 'ON_NORMAL_SUMMON', actions: [{ op: 'DRAW', player: 'SELF', amount: 1 }] },
     ],
-    monsterEffect: { type: 'DRAW', amount: 1 },
   },
   vorse_raider: {
     id: 'vorse_raider',
@@ -74,7 +72,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     effects: [
       { id: 'burn_400', trigger: 'ON_NORMAL_SUMMON', actions: [{ op: 'DAMAGE', player: 'OPP', amount: 400 }] },
     ],
-    monsterEffect: { type: 'DAMAGE_OPP', amount: 400 },
   },
   summoned_skull: {
     id: 'summoned_skull',
@@ -100,7 +97,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     attack: 2500,
     defense: 2100,
     desc: 'Khi triệu hồi thường: phá hủy 1 quái của đối thủ.',
-    requiresTarget: true,
     effects: [
       {
         id: 'pop_opp',
@@ -109,7 +105,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         actions: [{ op: 'DESTROY', selector: { ref: 'CHOSEN', targetKey: 't' } }],
       },
     ],
-    monsterEffect: { type: 'DESTROY_OPP_MONSTER' },
   },
   blue_eyes: {
     id: 'blue_eyes',
@@ -130,7 +125,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         actions: [{ op: 'MOD_STATS', selector: { ref: 'SELF' }, atk: 300, def: 0, duration: 'PERMANENT' }],
       },
     ],
-    monsterEffect: { type: 'BUFF_SELF_ATK', amount: 300 },
   },
   alexandrite_dragon: {
     id: 'alexandrite_dragon',
@@ -184,7 +178,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         actions: [{ op: 'MOD_STATS', selector: { ref: 'SELF' }, atk: 400, def: 0, duration: 'PERMANENT' }],
       },
     ],
-    monsterEffect: { type: 'BUFF_SELF_ATK', amount: 400 },
   },
   solar_flare_dragon: {
     id: 'solar_flare_dragon',
@@ -200,7 +193,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     effects: [
       { id: 'burn_500', trigger: 'ON_NORMAL_SUMMON', actions: [{ op: 'DAMAGE', player: 'OPP', amount: 500 }] },
     ],
-    monsterEffect: { type: 'DAMAGE_OPP', amount: 500 },
   },
   tune_warrior: {
     id: 'tune_warrior',
@@ -240,7 +232,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     effects: [
       { id: 'burn_600', trigger: 'ON_NORMAL_SUMMON', actions: [{ op: 'DAMAGE', player: 'OPP', amount: 600 }] },
     ],
-    monsterEffect: { type: 'DAMAGE_OPP', amount: 600 },
   },
   buster_blader: {
     id: 'buster_blader',
@@ -260,7 +251,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         actions: [{ op: 'MOD_STATS', selector: { ref: 'SELF' }, atk: 400, def: 0, duration: 'PERMANENT' }],
       },
     ],
-    monsterEffect: { type: 'BUFF_SELF_ATK', amount: 400 },
   },
   mystical_elf: {
     id: 'mystical_elf',
@@ -301,7 +291,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     effects: [
       { id: 'draw_1', trigger: 'ON_NORMAL_SUMMON', actions: [{ op: 'DRAW', player: 'SELF', amount: 1 }] },
     ],
-    monsterEffect: { type: 'DRAW', amount: 1 },
   },
   skelengel: {
     id: 'skelengel',
@@ -317,7 +306,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     effects: [
       { id: 'draw_1', trigger: 'ON_NORMAL_SUMMON', actions: [{ op: 'DRAW', player: 'SELF', amount: 1 }] },
     ],
-    monsterEffect: { type: 'DRAW', amount: 1 },
   },
   cannon_soldier: {
     id: 'cannon_soldier',
@@ -333,7 +321,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     effects: [
       { id: 'burn_500', trigger: 'ON_NORMAL_SUMMON', actions: [{ op: 'DAMAGE', player: 'OPP', amount: 500 }] },
     ],
-    monsterEffect: { type: 'DAMAGE_OPP', amount: 500 },
   },
   aqua_madoor: {
     id: 'aqua_madoor',
@@ -358,7 +345,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     attack: 2400,
     defense: 1000,
     desc: 'Khi triệu hồi thường: phá hủy 1 quái của đối thủ.',
-    requiresTarget: true,
     effects: [
       {
         id: 'pop_opp',
@@ -367,7 +353,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         actions: [{ op: 'DESTROY', selector: { ref: 'CHOSEN', targetKey: 't' } }],
       },
     ],
-    monsterEffect: { type: 'DESTROY_OPP_MONSTER' },
   },
   kuraz_monarch: {
     id: 'kuraz_monarch',
@@ -384,7 +369,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     effects: [
       { id: 'draw_1', trigger: 'ON_NORMAL_SUMMON', actions: [{ op: 'DRAW', player: 'SELF', amount: 1 }] },
     ],
-    monsterEffect: { type: 'DRAW', amount: 1 },
   },
   magician_of_black_chaos: {
     id: 'magician_of_black_chaos',
@@ -398,7 +382,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     attack: 2800,
     defense: 2600,
     desc: 'Khi triệu hồi thường: phá hủy 1 quái của đối thủ.',
-    requiresTarget: true,
     effects: [
       {
         id: 'pop_opp',
@@ -407,7 +390,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         actions: [{ op: 'DESTROY', selector: { ref: 'CHOSEN', targetKey: 't' } }],
       },
     ],
-    monsterEffect: { type: 'DESTROY_OPP_MONSTER' },
   },
   pot_of_greed: {
     id: 'pot_of_greed',
@@ -418,7 +400,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     effects: [
       { id: 'draw_2', trigger: 'ON_ACTIVATE', actions: [{ op: 'DRAW', player: 'SELF', amount: 2 }] },
     ],
-    spellEffect: { type: 'DRAW', amount: 2 },
   },
   axe_of_despair: {
     id: 'axe_of_despair',
@@ -426,7 +407,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     kind: 'SPELL',
     spellKind: 'NORMAL',
     desc: 'Tăng vĩnh viễn 800 ATK cho 1 quái ngửa của bạn.',
-    requiresTarget: true,
     effects: [
       {
         id: 'buff_800',
@@ -437,7 +417,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         ],
       },
     ],
-    spellEffect: { type: 'BUFF_ATK', amount: 800 },
   },
   fissure: {
     id: 'fissure',
@@ -445,7 +424,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     kind: 'SPELL',
     spellKind: 'NORMAL',
     desc: 'Phá hủy 1 quái của đối thủ.',
-    requiresTarget: true,
     effects: [
       {
         id: 'pop_opp',
@@ -454,7 +432,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         actions: [{ op: 'DESTROY', selector: { ref: 'CHOSEN', targetKey: 't' } }],
       },
     ],
-    spellEffect: { type: 'DESTROY_MONSTER' },
   },
   monster_reborn: {
     id: 'monster_reborn',
@@ -479,7 +456,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         ],
       },
     ],
-    spellEffect: { type: 'REVIVE_STRONGEST' },
   },
   dark_hole: {
     id: 'dark_hole',
@@ -494,7 +470,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         actions: [{ op: 'DESTROY', selector: { ref: 'ALL', side: 'BOTH', zone: 'MONSTERS' } }],
       },
     ],
-    spellEffect: { type: 'DESTROY_ALL_MONSTERS' },
   },
   yami: {
     id: 'yami',
@@ -503,7 +478,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     spellKind: 'FIELD',
     desc: 'Tất cả quái trên sân tăng 200 ATK / 200 DEF.',
     continuousMods: [{ kind: 'STAT_AURA', side: 'BOTH', atk: 200, def: 200 }],
-    spellEffect: { type: 'FIELD_BUFF', atk: 200, def: 200 },
   },
   polymerization: {
     id: 'polymerization',
@@ -512,7 +486,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     spellKind: 'NORMAL',
     desc: 'Triệu hồi 1 quái Fusion từ Extra Deck, dùng nguyên liệu trên tay hoặc sân.',
     effects: [{ id: 'fuse', trigger: 'ON_ACTIVATE', actions: [{ op: 'FUSION_SUMMON' }] }],
-    spellEffect: { type: 'FUSION' },
   },
   ookazi: {
     id: 'ookazi',
@@ -523,7 +496,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     effects: [
       { id: 'burn_800', trigger: 'ON_ACTIVATE', actions: [{ op: 'DAMAGE', player: 'OPP', amount: 800 }] },
     ],
-    spellEffect: { type: 'DAMAGE_OPP', amount: 800 },
   },
   dian_keto: {
     id: 'dian_keto',
@@ -534,7 +506,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     effects: [
       { id: 'heal_1000', trigger: 'ON_ACTIVATE', actions: [{ op: 'HEAL', player: 'SELF', amount: 1000 }] },
     ],
-    spellEffect: { type: 'HEAL_SELF', amount: 1000 },
   },
   upstart_goblin: {
     id: 'upstart_goblin',
@@ -545,7 +516,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     effects: [
       { id: 'draw_1', trigger: 'ON_ACTIVATE', actions: [{ op: 'DRAW', player: 'SELF', amount: 1 }] },
     ],
-    spellEffect: { type: 'DRAW', amount: 1 },
   },
   smashing_ground: {
     id: 'smashing_ground',
@@ -553,7 +523,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     kind: 'SPELL',
     spellKind: 'NORMAL',
     desc: 'Phá hủy 1 quái của đối thủ.',
-    requiresTarget: true,
     effects: [
       {
         id: 'pop_opp',
@@ -562,7 +531,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         actions: [{ op: 'DESTROY', selector: { ref: 'CHOSEN', targetKey: 't' } }],
       },
     ],
-    spellEffect: { type: 'DESTROY_MONSTER' },
   },
   molten_destruction: {
     id: 'molten_destruction',
@@ -571,7 +539,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     spellKind: 'FIELD',
     desc: 'Tất cả quái trên sân tăng 400 ATK.',
     continuousMods: [{ kind: 'STAT_AURA', side: 'BOTH', atk: 400, def: 0 }],
-    spellEffect: { type: 'FIELD_BUFF', atk: 400, def: 0 },
   },
   twin_magicians: {
     id: 'twin_magicians',
@@ -657,7 +624,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         actions: [{ op: 'DESTROY', selector: { ref: 'CHOSEN', targetKey: 't' } }],
       },
     ],
-    xyzEffect: { type: 'DESTROY_SET_CARD' },
   },
   spring_sprite: {
     id: 'spring_sprite',
@@ -679,7 +645,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         actions: [{ op: 'HEAL', player: 'SELF', amount: 800 }],
       },
     ],
-    xyzEffect: { type: 'HEAL_SELF', amount: 800 },
   },
   sword_breaker: {
     id: 'sword_breaker',
@@ -702,7 +667,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         actions: [{ op: 'DESTROY', selector: { ref: 'CHOSEN', targetKey: 't' } }],
       },
     ],
-    xyzEffect: { type: 'DESTROY_SET_CARD' },
   },
   stone_knight: {
     id: 'stone_knight',
@@ -718,7 +682,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     effects: [
       { id: 'draw_1', trigger: 'ON_SPECIAL_SUMMON', actions: [{ op: 'DRAW', player: 'SELF', amount: 1 }] },
     ],
-    monsterEffect: { type: 'DRAW', amount: 1 },
   },
   azure_stone_dragon: {
     id: 'azure_stone_dragon',
@@ -734,7 +697,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     effects: [
       { id: 'burn_500', trigger: 'ON_SPECIAL_SUMMON', actions: [{ op: 'DAMAGE', player: 'OPP', amount: 500 }] },
     ],
-    monsterEffect: { type: 'DAMAGE_OPP', amount: 500 },
   },
   red_dragon_archfiend: {
     id: 'red_dragon_archfiend',
@@ -751,7 +713,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     effects: [
       { id: 'burn_600', trigger: 'ON_SPECIAL_SUMMON', actions: [{ op: 'DAMAGE', player: 'OPP', amount: 600 }] },
     ],
-    monsterEffect: { type: 'DAMAGE_OPP', amount: 600 },
   },
   mirror_force: {
     id: 'mirror_force',
@@ -766,7 +727,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         actions: [{ op: 'DESTROY', selector: { ref: 'ALL_ATTACKERS' } }],
       },
     ],
-    trapEffect: { type: 'DESTROY_ALL_ATTACKERS' },
   },
   trap_hole: {
     id: 'trap_hole',
@@ -782,7 +742,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         actions: [{ op: 'DESTROY', selector: { ref: 'TRIGGER_CARD' } }],
       },
     ],
-    trapEffect: { type: 'DESTROY_SUMMONED', minAtk: 1000 },
   },
   bottomless_trap_hole: {
     id: 'bottomless_trap_hole',
@@ -798,7 +757,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         actions: [{ op: 'DESTROY', selector: { ref: 'TRIGGER_CARD' } }],
       },
     ],
-    trapEffect: { type: 'DESTROY_SUMMONED', minAtk: 1500 },
   },
   acid_trap_hole: {
     id: 'acid_trap_hole',
@@ -814,7 +772,6 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         actions: [{ op: 'DESTROY', selector: { ref: 'TRIGGER_CARD' } }],
       },
     ],
-    trapEffect: { type: 'DESTROY_SUMMONED', minAtk: 500 },
   },
   drowning_mirror_force: {
     id: 'drowning_mirror_force',
@@ -829,6 +786,5 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
         actions: [{ op: 'DESTROY', selector: { ref: 'ALL_ATTACKERS' } }],
       },
     ],
-    trapEffect: { type: 'DESTROY_ALL_ATTACKERS' },
   },
 };

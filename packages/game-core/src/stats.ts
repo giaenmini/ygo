@@ -286,12 +286,6 @@ export function computeBoardStats(state: GameState, catalog: Record<string, Card
       continue;
     }
 
-    if (src.card.zone === 'FIELD' && src.def.spellEffect?.type === 'FIELD_BUFF') {
-      for (const target of monsters) {
-        target.atk += src.def.spellEffect.atk;
-        target.dfn += src.def.spellEffect.def;
-      }
-    }
   }
 
   for (const m of monsters) {

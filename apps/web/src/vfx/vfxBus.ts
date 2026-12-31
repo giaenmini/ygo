@@ -101,7 +101,7 @@ export function isReviveBatch(events: GameEvent[]): boolean {
   return events.some(
     (ev) =>
       ev.type === 'SPELL_CAST' &&
-      STARTER_CARDS[ev.definitionId]?.spellEffect?.type === 'REVIVE_STRONGEST'
+      Boolean(STARTER_CARDS[ev.definitionId]?.effects?.some((e) => e.actions.some((a) => a.op === 'SPECIAL_SUMMON' && a.from === 'GRAVEYARD')))
   );
 }
 

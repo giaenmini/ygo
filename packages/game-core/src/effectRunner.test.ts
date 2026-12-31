@@ -159,7 +159,7 @@ const TEST_CATALOG: Record<string, CardDefinition> = {
     name: 'Legacy Yami',
     kind: 'SPELL',
     spellKind: 'FIELD',
-    spellEffect: { type: 'FIELD_BUFF', atk: 200, def: 200 },
+    continuousMods: [{ kind: 'STAT_AURA', side: 'BOTH', atk: 200, def: 200 }],
   },
   extra_synchro: {
     id: 'extra_synchro',

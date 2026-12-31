@@ -27,28 +27,6 @@ export type CardZone =
   | 'GRAVEYARD'
   | 'BANISHED';
 
-export type MonsterEffect =
-  | { type: 'DRAW'; amount: number }
-  | { type: 'DAMAGE_OPP'; amount: number }
-  | { type: 'BUFF_SELF_ATK'; amount: number }
-  | { type: 'DESTROY_OPP_MONSTER' };
-
-export type XyzEffect = { type: 'DESTROY_SET_CARD' } | { type: 'HEAL_SELF'; amount: number };
-
-export type SpellEffect =
-  | { type: 'DRAW'; amount: number }
-  | { type: 'DAMAGE_OPP'; amount: number }
-  | { type: 'HEAL_SELF'; amount: number }
-  | { type: 'DESTROY_MONSTER' }
-  | { type: 'DESTROY_ALL_MONSTERS' }
-  | { type: 'BUFF_ATK'; amount: number }
-  | { type: 'REVIVE_STRONGEST' }
-  | { type: 'FUSION' }
-  | { type: 'FIELD_BUFF'; atk: number; def: number };
-
-export type TrapEffect =
-  | { type: 'DESTROY_ALL_ATTACKERS' }
-  | { type: 'DESTROY_SUMMONED'; minAtk: number };
 
 export interface CardDefinition {
   id: string;
@@ -61,15 +39,10 @@ export interface CardDefinition {
   linkRating?: number;
   linkArrows?: LinkArrow[];
   fusionMaterials?: string[];
-  xyzEffect?: XyzEffect;
   attack?: number;
   defense?: number;
   spellKind?: SpellKind;
   trapTrigger?: TrapTrigger;
-  requiresTarget?: boolean;
-  monsterEffect?: MonsterEffect;
-  spellEffect?: SpellEffect;
-  trapEffect?: TrapEffect;
   desc?: string;
   attribute?: CardAttribute;
   monsterType?: MonsterType;
