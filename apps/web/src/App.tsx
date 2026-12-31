@@ -23,7 +23,6 @@ import { getDeckInfo } from './home/homeData';
 import type { LogEntry } from './store';
 import { BattleFx, LpValue } from './BattleFx';
 import { ArenaStage } from './vfx/ArenaStage';
-import './vfx/card-design.css';
 import { isSfxEnabled, playSfx, preloadSfx, setSfxEnabled, unlockSfx } from './vfx/sfx';
 import {
   isBgmEnabled,

@@ -7,8 +7,6 @@ import { useGameStore } from '../store';
 import { runOpeningDrawAnimation } from './cardMotion';
 import { bindSfxUnlock } from './sfx';
 import { VFXOverlay } from './VFXOverlay';
-import './frame-9slice.css';
-import './boss-cutin.css';
 import {
   emitArenaBossBurst,
   findVisibleSummonedDef,
