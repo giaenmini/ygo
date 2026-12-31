@@ -299,3 +299,56 @@
     transition: none;
   }
 }
+
+#root .arena-layout .arena-main .turn-dock {
+  position: relative;
+}
+
+#root .arena-layout .arena-main .dock-skills {
+  position: absolute;
+  right: 100%;
+  bottom: 12px;
+  display: flex;
+  gap: 8px;
+  padding-right: 6px;
+}
+
+#root .arena-layout .arena-main .dock-skill {
+  flex: none;
+  width: 62px;
+  height: 62px;
+  padding: 2px;
+  border-radius: 50%;
+  border: 2px solid #c99d44;
+  background: #10121a;
+  color: #f3dc9e;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+#root .arena-layout .arena-main .dock-skill:disabled {
+  border-color: #4a4436;
+  color: #77705f;
+  cursor: default;
+}
+
+#root .tribute-stage .tribute-row .card {
+  flex: none;
+  width: clamp(104px, 15vw, 180px);
+  height: auto;
+  aspect-ratio: 59 / 86;
+}
+
+@media (max-height: 520px), (max-width: 780px) {
+  #root .arena-layout .arena-main .dock-skills {
+    bottom: 6px;
+    gap: 6px;
+  }
+  #root .arena-layout .arena-main .dock-skill {
+    width: 46px;
+    height: 46px;
+    font-size: 9px;
+  }
+}

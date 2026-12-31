@@ -837,8 +837,8 @@ export function dispatchCommand(
     const ref = findControlledMonsterRef(state, player.id, command.instanceId);
     if (!ref) throw new Error('Monster not on board');
     const card = getCardAtRef(state, ref)!;
-    if (card.summonedTurn === state.turnNumber) {
-      throw new Error('Cannot change position on the turn summoned');
+    if (card.summonedTurn === state.turnNumber && card.isFaceDown) {
+      throw new Error('Cannot flip a monster on the turn it was set');
     }
     if (card.hasAttacked) {
       throw new Error('Cannot change position after attacking');

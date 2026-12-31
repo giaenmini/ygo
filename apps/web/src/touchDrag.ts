@@ -222,15 +222,14 @@ function cancelAll() {
 }
 
 function pickTributes(need: number, card: HTMLElement) {
-  const candidateSlots = [
+  const mineCards = [
     ...Array.from(document.querySelectorAll<HTMLElement>('.arena-main .board-slot')).filter(
       (s) => !s.classList.contains('emz-slot') && !isOpponentMainSlot(s)
     ),
     ...Array.from(document.querySelectorAll<HTMLElement>('.arena-main .emz-slot')).filter(
       (s) => s.querySelector('[data-owner="self"]') !== null
     ),
-  ];
-  const mineCards = candidateSlots
+  ]
     .map((slot) => slot.querySelector<HTMLElement>('[data-iid]'))
     .filter((el): el is HTMLElement => Boolean(el));
 
@@ -240,19 +239,24 @@ function pickTributes(need: number, card: HTMLElement) {
   }
 
   const chosen: HTMLElement[] = [];
-  const add = (parent: Element, tag: string, cls: string, text = '') => {
+  const add = <K extends keyof HTMLElementTagNameMap>(parent: Element, tag: K, cls: string, text = '') => {
     const node = parent.appendChild(document.createElement(tag));
     node.className = cls;
     node.textContent = text;
     return node;
   };
-  const back = add(document.body, 'div', 'card-detail');
-  const box = add(back, 'div', 'card-detail-box tribute-box');
-  const title = add(box, 'h3', 'tribute-title');
+  const back = add(document.getElementById('root') ?? document.body, 'div', 'tribute-stage');
+  const title = add(back, 'h3', 'tribute-title');
+  const row = add(back, 'div', 'tribute-row modal-box');
+  const actions = add(back, 'div', 'tribute-actions');
+  const cancel = add(actions, 'button', 'tribute-cancel', 'Hủy');
+  const confirm = add(actions, 'button', 'tribute-confirm', 'Xác nhận');
+  cancel.type = 'button';
+  confirm.type = 'button';
   const label = () => {
-    title.textContent = `Chọn quái hiến tế: ${chosen.length}/${need}`;
+    title.textContent = `Chọn quái hiến tế ${chosen.length}/${need}`;
+    confirm.disabled = chosen.length !== need;
   };
-  const row = add(box, 'div', 'tribute-row');
   const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
 
   const summon = async () => {
@@ -261,30 +265,39 @@ function pickTributes(need: number, card: HTMLElement) {
       el.click();
       await frame();
     }
-    const empty = Array.from(document.querySelectorAll<HTMLElement>('.board-slot.slot-summon')).find(
-      (s) => !s.querySelector('[data-iid]')
-    );
-    (empty ?? chosen[0]).click();
+    await frame();
+    const accept = findButtonByLabel('Xác nhận');
+    if (!accept) {
+      toast('Chưa xác nhận được, hãy chọn quái trên sân');
+      return;
+    }
+    accept.click();
+    await frame();
+    await frame();
+    const home = chosen.find((el) => el.closest('.board-slot:not(.emz-slot)'));
+    if (home) home.click();
+    else document.querySelector<HTMLElement>('.board-slot.slot-summon')?.click();
   };
 
   mineCards.forEach((el) => {
-    const button = add(row, 'button', 'tribute-card') as HTMLButtonElement;
-    button.type = 'button';
-    const img = el.querySelector('img');
-    if (img) (add(button, 'img', '') as HTMLImageElement).src = img.src;
-    add(button, 'span', '', el.querySelector('.card-name')?.textContent ?? '');
-    button.addEventListener('click', () => {
+    const pick = add(row, 'div', 'tribute-pick');
+    const copy = pick.appendChild(el.cloneNode(true) as HTMLElement);
+    copy.removeAttribute('data-iid');
+    copy.classList.remove('card-tribute', 'card-ready-attack', 'card-dim', 'card-selected', 'card-effect-ready', 'card-def');
+    copy.style.width = `${el.offsetWidth}px`;
+    copy.style.height = `${el.offsetHeight}px`;
+    const scale = Math.min((window.innerHeight * 0.56) / el.offsetHeight, (window.innerWidth * 0.8) / (el.offsetWidth * mineCards.length), 2.4);
+    copy.style.setProperty('zoom', String(Math.max(1, scale)));
+    copy.addEventListener('click', () => {
       const at = chosen.indexOf(el);
       if (at >= 0) chosen.splice(at, 1);
-      else chosen.push(el);
-      button.classList.toggle('is-picked', at < 0);
+      else if (chosen.length < need) chosen.push(el);
+      pick.classList.toggle('is-picked', chosen.includes(el));
       label();
-      if (chosen.length >= need) window.setTimeout(summon, 220);
     });
   });
 
-  const cancel = add(box, 'button', 'tribute-cancel', 'Hủy') as HTMLButtonElement;
-  cancel.type = 'button';
+  confirm.addEventListener('click', summon);
   cancel.addEventListener('click', () => {
     back.remove();
     card.click();
