@@ -285,6 +285,22 @@ function canSummonCardNow(card: CardInstance, snapshot: PlayerSnapshot): boolean
   return true;
 }
 
+function canPickEmzTribute(
+  snapshot: PlayerSnapshot,
+  summonCard: CardInstance,
+  emzCard: CardInstance,
+  tributeIds: string[]
+): boolean {
+  if (tributeIds.includes(emzCard.instanceId)) return true;
+  const boardIsFull = snapshot.self.board.every((s) => s !== null);
+  if (!boardIsFull) return true;
+  const required = getRequiredTributes(STARTER_CARDS[summonCard.definitionId]?.level ?? 0);
+  const hasBoardTribute = tributeIds.some((id) =>
+    snapshot.self.board.some((b) => b?.instanceId === id)
+  );
+  return hasBoardTribute || tributeIds.length + 1 < required;
+}
+
 function getFaceDownTrapStatus(
   card: CardInstance,
   snapshot: PlayerSnapshot
@@ -935,11 +951,22 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
   const synchroAvailable = snapshot.self.extraDeck.some((x) => canSynchro(x, snapshot));
   const materialChoices: { card: CardInstance; usable: boolean }[] =
     pending.kind === 'XYZ_MATERIAL'
-      ? snapshot.self.board.flatMap((c) =>
-          c && isXyzMaterial(c, pending.card)
-            ? [{ card: c, usable: pending.materialIds.length < 2 || pending.materialIds.includes(c.instanceId) }]
-            : []
-        )
+      ? getControlledMonsters(snapshot, snapshot.self.id).flatMap((c) => {
+          if (!isXyzMaterial(c, pending.card)) return [];
+          const picked = pending.materialIds.includes(c.instanceId);
+          const myEmz = snapshot.emz.find((m) => m?.controllerId === snapshot.self.id) ?? null;
+          const mustPickEmz =
+            myEmz !== null &&
+            !pending.materialIds.includes(myEmz.instanceId) &&
+            c.instanceId !== myEmz.instanceId &&
+            pending.materialIds.length === 1;
+          return [
+            {
+              card: c,
+              usable: picked || (pending.materialIds.length < 2 && !mustPickEmz),
+            },
+          ];
+        })
       : pending.kind === 'SYNCHRO_MATERIAL'
         ? getSynchroPool(snapshot)
             .filter((c) => isSynchroMaterial(c, pending.card, [], snapshot))
@@ -1392,7 +1419,10 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
     const isMine = card !== null && card.controllerId === snapshot.self.id;
     const isEnemy = card !== null && card.controllerId === snapshot.opponent.id;
     const isTribute =
-      pending.kind === 'SUMMON_TRIBUTE' && isMine;
+      pending.kind === 'SUMMON_TRIBUTE' &&
+      isMine &&
+      card !== null &&
+      canPickEmzTribute(snapshot, pending.card, card, pending.tributeIds);
     const isMaterial =
       pending.kind === 'FUSION_MATERIAL' &&
       card !== null &&
@@ -1686,6 +1716,8 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                         <HiddenMonsterTile
                           label="ÚP · DEF"
                           highlightTarget={isTarget}
+                          ownerSide="opp"
+                          slotIndex={idx}
                           onClick={() => handleOpponentMonsterClick(idx, slot)}
                         />
                       ) : (
@@ -1905,7 +1937,6 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                                   ? 'ATTACK'
                                   : 'NONE'
                           }
-                          disabled={card.hasAttacked}
                           hasEffectReady={pending.kind === 'NONE' && canUseFx}
                           ownerSide="self"
                           slotIndex={idx}
@@ -1990,7 +2021,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                   setListModal({
                     title: 'Extra Deck của bạn',
                     cards: snapshot.self.extraDeck,
-                    emptyText: 'Chưa có quái Fusion / Synchro / Xyz / Link (sẽ nạp ở v0.3+).',
+                    emptyText: 'Extra Deck đang trống.',
                   })
                 }
               >
@@ -2253,7 +2284,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             ))}
           </div>
           <div className="tribute-actions">
-            <button type="button" className="tribute-cancel">
+            <button type="button" className="tribute-cancel" onClick={() => setPending({ kind: 'NONE' })}>
               Hủy
             </button>
           </div>
@@ -2276,7 +2307,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             ))}
           </div>
           <div className="tribute-actions">
-            <button type="button" className="tribute-cancel">
+            <button type="button" className="tribute-cancel" onClick={() => setPending({ kind: 'NONE' })}>
               Hủy
             </button>
           </div>
@@ -2299,7 +2330,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             ))}
           </div>
           <div className="tribute-actions">
-            <button type="button" className="tribute-cancel">
+            <button type="button" className="tribute-cancel" onClick={() => setPending({ kind: 'NONE' })}>
               Hủy
             </button>
           </div>

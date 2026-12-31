@@ -18,8 +18,7 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
   const foes = foeMonsters.flatMap((m): Foe[] => {
     if (!m) return [];
     if (m.isFaceDown) return [{ aim: { targetSlot: m.slotIndex }, power: null }];
-    const power =
-      m.position === 'ATK' ? m.currentAttack : STARTER_CARDS[m.definitionId].defense ?? 0;
+    const power = m.position === 'ATK' ? m.currentAttack : m.currentDefense;
     return [{ aim: { targetId: m.instanceId }, power }];
   });
 

@@ -514,6 +514,14 @@ export function dispatchCommand(
       tributeRefs.push(ref);
     }
 
+    const boardOccupiedCount = player.board.filter((s) => s !== null).length;
+    const freedBoardCount = tributeRefs.filter(
+      (r) => r.zone === 'BOARD' && r.ownerId === player.id
+    ).length;
+    if (boardOccupiedCount - freedBoardCount >= player.board.length) {
+      throw new Error('No open Monster Zone slot after tributes');
+    }
+
     const slotFreedByTribute = tributeRefs.some(
       (r) => r.zone === 'BOARD' && r.ownerId === player.id && r.index === command.slotIndex
     );
