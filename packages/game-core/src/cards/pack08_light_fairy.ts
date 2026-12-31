@@ -1,0 +1,1328 @@
+import type { CardDefinition } from '../types';
+
+export const PACK_08_LIGHT_FAIRY: Record<string, CardDefinition> = {
+  // ===== A. THE AGENT & SANCTUARY FAIRIES (10) =====
+  master_hyperion: {
+    id: 'master_hyperion',
+    name: 'Master Hyperion',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'FAIRY',
+    archetypes: ['The Agent'],
+    level: 8,
+    attack: 2700,
+    defense: 2100,
+    limit: 'SEMI',
+    effects: [
+      {
+        id: 'master_hyperion_pop',
+        trigger: 'IGNITION',
+        oncePerTurn: 'SOFT',
+        cost: {
+          type: 'BANISH_FROM_GY',
+          amount: 1,
+          filter: { kind: 'MONSTER', monsterType: 'FAIRY' },
+        },
+        target: {
+          id: 'tgt',
+          side: 'OPP',
+          zone: 'MONSTERS',
+          min: 1,
+          max: 1,
+          prompt: 'Chọn 1 quái đối thủ để phá hủy',
+        },
+        actions: [{ op: 'DESTROY', selector: { ref: 'CHOSEN', targetKey: 'tgt' } }],
+      },
+    ],
+  },
+  the_agent_of_mystery_earth: {
+    id: 'the_agent_of_mystery_earth',
+    name: 'The Agent of Mystery - Earth',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'FAIRY',
+    archetypes: ['The Agent'],
+    level: 2,
+    isTuner: true,
+    attack: 1000,
+    defense: 800,
+    effects: [
+      {
+        id: 'agent_earth_search',
+        trigger: 'ON_NORMAL_SUMMON',
+        oncePerTurn: 'HARD',
+        actions: [
+          {
+            op: 'SEARCH_TO_HAND',
+            filter: { kind: 'MONSTER', archetypesAny: ['The Agent'] },
+            amount: 1,
+            shuffle: true,
+          },
+        ],
+      },
+    ],
+  },
+  the_agent_of_creation_venus: {
+    id: 'the_agent_of_creation_venus',
+    name: 'The Agent of Creation - Venus',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'FAIRY',
+    archetypes: ['The Agent'],
+    level: 3,
+    attack: 1600,
+    defense: 0,
+    effects: [
+      {
+        id: 'agent_venus_ss',
+        trigger: 'IGNITION',
+        oncePerTurn: 'HARD',
+        cost: { type: 'PAY_LP', amount: 500 },
+        actions: [
+          {
+            op: 'SPECIAL_SUMMON',
+            from: 'DECK',
+            filter: {
+              kind: 'MONSTER',
+              monsterType: 'FAIRY',
+              monsterFrame: 'NORMAL',
+              levelMax: 2,
+            },
+            pick: 'CHOSEN',
+            position: 'ATK',
+          },
+        ],
+      },
+    ],
+  },
+  mystical_shine_ball: {
+    id: 'mystical_shine_ball',
+    name: 'Mystical Shine Ball',
+    kind: 'MONSTER',
+    monsterFrame: 'NORMAL',
+    attribute: 'LIGHT',
+    monsterType: 'FAIRY',
+    archetypes: ['The Agent'],
+    level: 2,
+    attack: 500,
+    defense: 500,
+    desc: 'Quả cầu ánh sáng thần bí lơ lửng trên bầu trời, tỏa ra nguồn năng lượng thiên giới thuần khiết.',
+  },
+  the_agent_of_miracles_jupiter: {
+    id: 'the_agent_of_miracles_jupiter',
+    name: 'The Agent of Miracles - Jupiter',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'FAIRY',
+    archetypes: ['The Agent'],
+    level: 4,
+    attack: 1800,
+    defense: 1000,
+    effects: [
+      {
+        id: 'agent_jupiter_boost',
+        trigger: 'IGNITION',
+        oncePerTurn: 'SOFT',
+        cost: {
+          type: 'BANISH_FROM_GY',
+          amount: 1,
+          filter: { kind: 'MONSTER', monsterType: 'FAIRY' },
+        },
+        actions: [
+          { op: 'MOD_STATS', selector: { ref: 'SELF' }, atk: 800, def: 0, duration: 'END_OF_TURN' },
+        ],
+      },
+    ],
+  },
+  the_agent_of_entropy_uranus: {
+    id: 'the_agent_of_entropy_uranus',
+    name: 'The Agent of Entropy - Uranus',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'DARK',
+    monsterType: 'FAIRY',
+    archetypes: ['The Agent'],
+    level: 5,
+    isTuner: true,
+    attack: 2200,
+    defense: 1200,
+    effects: [
+      {
+        id: 'agent_uranus_mill',
+        trigger: 'ON_ANY_SUMMON',
+        oncePerTurn: 'HARD',
+        actions: [
+          { op: 'MILL', player: 'SELF', amount: 1 },
+          { op: 'MOD_STATS', selector: { ref: 'SELF' }, atk: 300, def: 300, duration: 'PERMANENT' },
+        ],
+      },
+    ],
+  },
+  archlord_kristya: {
+    id: 'archlord_kristya',
+    name: 'Archlord Kristya',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'FAIRY',
+    level: 8,
+    attack: 2800,
+    defense: 2300,
+    limit: 'LIMITED',
+    continuousMods: [
+      {
+        kind: 'KEYWORD',
+        side: 'SELF',
+        filter: { definitionIds: ['archlord_kristya'] },
+        keyword: 'CANNOT_BE_DESTROYED_EFFECT',
+      },
+    ],
+    effects: [
+      {
+        id: 'archlord_kristya_revive',
+        trigger: 'ON_ANY_SUMMON',
+        oncePerTurn: 'HARD',
+        conditions: [
+          {
+            type: 'GY_COUNT_GTE',
+            side: 'SELF',
+            count: 4,
+            filter: { kind: 'MONSTER', monsterType: 'FAIRY' },
+          },
+        ],
+        actions: [
+          {
+            op: 'SPECIAL_SUMMON',
+            from: 'GRAVEYARD',
+            filter: { kind: 'MONSTER', monsterType: 'FAIRY' },
+            pick: 'CHOSEN',
+            position: 'ATK',
+          },
+        ],
+      },
+    ],
+  },
+  the_splendid_venus: {
+    id: 'the_splendid_venus',
+    name: 'The Splendid Venus',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'FAIRY',
+    level: 8,
+    attack: 2800,
+    defense: 2400,
+    continuousMods: [
+      {
+        kind: 'STAT_AURA',
+        side: 'SELF',
+        filter: { kind: 'MONSTER', monsterType: 'FAIRY' },
+        atk: 300,
+        def: 300,
+      },
+      {
+        kind: 'STAT_AURA',
+        side: 'OPP',
+        filter: { kind: 'MONSTER' },
+        atk: -300,
+        def: -300,
+      },
+    ],
+  },
+  tethys_goddess_of_light: {
+    id: 'tethys_goddess_of_light',
+    name: 'Tethys, Goddess of Light',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'FAIRY',
+    level: 5,
+    attack: 2400,
+    defense: 1800,
+    effects: [
+      {
+        id: 'tethys_draw',
+        trigger: 'IGNITION',
+        oncePerTurn: 'HARD',
+        cost: {
+          type: 'DISCARD',
+          amount: 1,
+          filter: { kind: 'MONSTER', monsterType: 'FAIRY' },
+        },
+        actions: [{ op: 'DRAW', player: 'SELF', amount: 2 }],
+      },
+    ],
+  },
+  athena: {
+    id: 'athena',
+    name: 'Athena',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'FAIRY',
+    level: 7,
+    attack: 2600,
+    defense: 800,
+    effects: [
+      {
+        id: 'athena_revive_burn',
+        trigger: 'IGNITION',
+        oncePerTurn: 'SOFT',
+        cost: {
+          type: 'TRIBUTE',
+          amount: 1,
+          filter: { kind: 'MONSTER', monsterType: 'FAIRY' },
+        },
+        actions: [
+          {
+            op: 'SPECIAL_SUMMON',
+            from: 'GRAVEYARD',
+            filter: { kind: 'MONSTER', monsterType: 'FAIRY' },
+            pick: 'STRONGEST',
+            position: 'ATK',
+          },
+          { op: 'DAMAGE', player: 'OPP', amount: 600 },
+        ],
+      },
+    ],
+  },
+
+  // ===== B. LIGHTSWORN ENGINE (10) =====
+  judgment_dragon: {
+    id: 'judgment_dragon',
+    name: 'Judgment Dragon',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'DRAGON',
+    archetypes: ['Lightsworn'],
+    level: 8,
+    attack: 3000,
+    defense: 2600,
+    limit: 'LIMITED',
+    effects: [
+      {
+        id: 'judgment_dragon_nuke',
+        trigger: 'IGNITION',
+        oncePerTurn: 'SOFT',
+        conditions: [
+          {
+            type: 'GY_COUNT_GTE',
+            side: 'SELF',
+            count: 4,
+            filter: { kind: 'MONSTER', archetypesAny: ['Lightsworn'] },
+          },
+        ],
+        cost: { type: 'PAY_LP', amount: 1000 },
+        actions: [
+          { op: 'DESTROY', selector: { ref: 'ALL', side: 'OPP', zone: 'MONSTERS' } },
+          { op: 'DESTROY', selector: { ref: 'ALL', side: 'OPP', zone: 'SPELL_TRAP' } },
+        ],
+      },
+    ],
+  },
+  raiden_hand_of_the_lightsworn: {
+    id: 'raiden_hand_of_the_lightsworn',
+    name: 'Raiden, Hand of the Lightsworn',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'WARRIOR',
+    archetypes: ['Lightsworn'],
+    level: 4,
+    isTuner: true,
+    attack: 1700,
+    defense: 1000,
+    effects: [
+      {
+        id: 'raiden_mill_boost',
+        trigger: 'IGNITION',
+        oncePerTurn: 'SOFT',
+        actions: [
+          { op: 'MILL', player: 'SELF', amount: 2 },
+          { op: 'MOD_STATS', selector: { ref: 'SELF' }, atk: 200, def: 0, duration: 'END_OF_TURN' },
+        ],
+      },
+    ],
+  },
+  lumina_lightsworn_summoner: {
+    id: 'lumina_lightsworn_summoner',
+    name: 'Lumina, Lightsworn Summoner',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'SPELLCASTER',
+    archetypes: ['Lightsworn'],
+    level: 3,
+    attack: 1000,
+    defense: 1000,
+    effects: [
+      {
+        id: 'lumina_revive',
+        trigger: 'IGNITION',
+        oncePerTurn: 'SOFT',
+        cost: { type: 'DISCARD', amount: 1 },
+        actions: [
+          {
+            op: 'SPECIAL_SUMMON',
+            from: 'GRAVEYARD',
+            filter: { kind: 'MONSTER', archetypesAny: ['Lightsworn'], levelMax: 4 },
+            pick: 'CHOSEN',
+            position: 'ATK',
+          },
+        ],
+      },
+    ],
+  },
+  lyla_lightsworn_sorceress: {
+    id: 'lyla_lightsworn_sorceress',
+    name: 'Lyla, Lightsworn Sorceress',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'SPELLCASTER',
+    archetypes: ['Lightsworn'],
+    level: 4,
+    attack: 1700,
+    defense: 200,
+    effects: [
+      {
+        id: 'lyla_pop_st',
+        trigger: 'IGNITION',
+        oncePerTurn: 'SOFT',
+        actions: [
+          { op: 'CHANGE_POS', selector: { ref: 'SELF' }, position: 'DEF' },
+          {
+            op: 'DESTROY',
+            selector: { ref: 'AUTO', side: 'OPP', zone: 'SPELL_TRAP', pick: 'RANDOM', count: 1 },
+          },
+        ],
+      },
+    ],
+  },
+  wulf_lightsworn_beast: {
+    id: 'wulf_lightsworn_beast',
+    name: 'Wulf, Lightsworn Beast',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'BEAST_WARRIOR',
+    archetypes: ['Lightsworn'],
+    level: 4,
+    attack: 2100,
+    defense: 300,
+    effects: [
+      {
+        id: 'wulf_revive',
+        trigger: 'ON_TO_GRAVEYARD',
+        oncePerTurn: 'HARD',
+        conditions: [
+          {
+            type: 'GY_COUNT_GTE',
+            side: 'SELF',
+            count: 2,
+            filter: { kind: 'MONSTER' },
+          },
+        ],
+        actions: [
+          {
+            op: 'SPECIAL_SUMMON',
+            from: 'GRAVEYARD',
+            filter: { kind: 'MONSTER', archetypesAny: ['Lightsworn'], levelMax: 4 },
+            pick: 'STRONGEST',
+            position: 'ATK',
+          },
+        ],
+      },
+    ],
+  },
+  minerva_lightsworn_maiden: {
+    id: 'minerva_lightsworn_maiden',
+    name: 'Minerva, Lightsworn Maiden',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'SPELLCASTER',
+    archetypes: ['Lightsworn'],
+    level: 3,
+    isTuner: true,
+    attack: 800,
+    defense: 200,
+    effects: [
+      {
+        id: 'minerva_maiden_search',
+        trigger: 'ON_TO_GRAVEYARD',
+        oncePerTurn: 'HARD',
+        actions: [
+          { op: 'MILL', player: 'SELF', amount: 1 },
+          {
+            op: 'SEARCH_TO_HAND',
+            filter: {
+              kind: 'MONSTER',
+              archetypesAny: ['Lightsworn'],
+              attribute: 'LIGHT',
+              levelMin: 7,
+            },
+            amount: 1,
+            shuffle: true,
+          },
+        ],
+      },
+    ],
+  },
+  celestia_lightsworn_angel: {
+    id: 'celestia_lightsworn_angel',
+    name: 'Celestia, Lightsworn Angel',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'FAIRY',
+    archetypes: ['Lightsworn'],
+    level: 5,
+    attack: 2300,
+    defense: 200,
+    effects: [
+      {
+        id: 'celestia_mill_pop',
+        trigger: 'ON_NORMAL_SUMMON',
+        actions: [
+          { op: 'MILL', player: 'SELF', amount: 4 },
+          {
+            op: 'DESTROY',
+            selector: {
+              ref: 'AUTO',
+              side: 'OPP',
+              zone: 'MONSTERS',
+              pick: 'HIGHEST_ATK',
+              count: 1,
+            },
+          },
+        ],
+      },
+    ],
+  },
+  felis_lightsworn_archer: {
+    id: 'felis_lightsworn_archer',
+    name: 'Felis, Lightsworn Archer',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'BEAST_WARRIOR',
+    archetypes: ['Lightsworn'],
+    level: 4,
+    isTuner: true,
+    attack: 1100,
+    defense: 2000,
+    effects: [
+      {
+        id: 'felis_pop_mill',
+        trigger: 'IGNITION',
+        oncePerTurn: 'SOFT',
+        cost: { type: 'TRIBUTE_SELF' },
+        actions: [
+          {
+            op: 'DESTROY',
+            selector: {
+              ref: 'AUTO',
+              side: 'OPP',
+              zone: 'MONSTERS',
+              pick: 'HIGHEST_ATK',
+              count: 1,
+            },
+          },
+          { op: 'MILL', player: 'SELF', amount: 3 },
+        ],
+      },
+    ],
+  },
+  garoth_lightsworn_warrior: {
+    id: 'garoth_lightsworn_warrior',
+    name: 'Garoth, Lightsworn Warrior',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'WARRIOR',
+    archetypes: ['Lightsworn'],
+    level: 4,
+    attack: 1850,
+    defense: 1300,
+    effects: [
+      {
+        id: 'garoth_mill_draw',
+        trigger: 'ON_BATTLE_DESTROY',
+        actions: [
+          { op: 'MILL', player: 'SELF', amount: 2 },
+          { op: 'DRAW', player: 'SELF', amount: 1 },
+        ],
+      },
+    ],
+  },
+  ehren_lightsworn_monk: {
+    id: 'ehren_lightsworn_monk',
+    name: 'Ehren, Lightsworn Monk',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'WARRIOR',
+    archetypes: ['Lightsworn'],
+    level: 4,
+    attack: 1600,
+    defense: 1000,
+    effects: [
+      {
+        id: 'ehren_spin_mill',
+        trigger: 'ON_NORMAL_SUMMON',
+        actions: [
+          {
+            op: 'SHUFFLE_TO_DECK',
+            selector: {
+              ref: 'AUTO',
+              side: 'OPP',
+              zone: 'MONSTERS',
+              filter: { face: 'FACE_DOWN' },
+              pick: 'RANDOM',
+              count: 1,
+            },
+          },
+          { op: 'MILL', player: 'SELF', amount: 1 },
+        ],
+      },
+    ],
+  },
+
+  // ===== C. COUNTER FAIRIES, THUNDER & LIGHT UTILITY (12) =====
+  bountiful_artemis: {
+    id: 'bountiful_artemis',
+    name: 'Bountiful Artemis',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'FAIRY',
+    archetypes: ['Counter Fairy'],
+    level: 4,
+    attack: 1600,
+    defense: 1700,
+    effects: [
+      {
+        id: 'bountiful_artemis_draw',
+        trigger: 'IGNITION',
+        oncePerTurn: 'HARD',
+        conditions: [
+          {
+            type: 'GY_COUNT_GTE',
+            side: 'SELF',
+            count: 2,
+            filter: { kind: 'TRAP' },
+          },
+        ],
+        actions: [{ op: 'DRAW', player: 'SELF', amount: 1 }],
+      },
+    ],
+  },
+  meltiel_sage_of_the_sky: {
+    id: 'meltiel_sage_of_the_sky',
+    name: 'Meltiel, Sage of the Sky',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'FAIRY',
+    archetypes: ['Counter Fairy'],
+    level: 4,
+    attack: 1600,
+    defense: 1200,
+    effects: [
+      {
+        id: 'meltiel_heal',
+        trigger: 'IGNITION',
+        oncePerTurn: 'HARD',
+        conditions: [
+          {
+            type: 'GY_COUNT_GTE',
+            side: 'SELF',
+            count: 2,
+            filter: { kind: 'TRAP' },
+          },
+        ],
+        actions: [{ op: 'HEAL', player: 'SELF', amount: 1000 }],
+      },
+    ],
+  },
+  harvest_angel_of_wisdom: {
+    id: 'harvest_angel_of_wisdom',
+    name: 'Harvest Angel of Wisdom',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'FAIRY',
+    archetypes: ['Counter Fairy'],
+    level: 4,
+    attack: 1800,
+    defense: 1000,
+    effects: [
+      {
+        id: 'harvest_angel_search_trap',
+        trigger: 'ON_DESTROYED',
+        actions: [
+          {
+            op: 'SEARCH_TO_HAND',
+            filter: { kind: 'TRAP' },
+            amount: 1,
+            shuffle: true,
+          },
+        ],
+      },
+    ],
+  },
+  shining_angel: {
+    id: 'shining_angel',
+    name: 'Shining Angel',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'FAIRY',
+    level: 4,
+    attack: 1400,
+    defense: 800,
+    effects: [
+      {
+        id: 'shining_angel_ss',
+        trigger: 'ON_DESTROYED',
+        actions: [
+          {
+            op: 'SPECIAL_SUMMON',
+            from: 'DECK',
+            filter: { kind: 'MONSTER', attribute: 'LIGHT', atkMax: 1500 },
+            pick: 'CHOSEN',
+            position: 'ATK',
+          },
+        ],
+      },
+    ],
+  },
+  nova_summoner: {
+    id: 'nova_summoner',
+    name: 'Nova Summoner',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'FAIRY',
+    level: 4,
+    attack: 1400,
+    defense: 800,
+    effects: [
+      {
+        id: 'nova_summoner_ss',
+        trigger: 'ON_DESTROYED',
+        actions: [
+          {
+            op: 'SPECIAL_SUMMON',
+            from: 'DECK',
+            filter: { kind: 'MONSTER', monsterType: 'FAIRY', attribute: 'LIGHT', atkMax: 1500 },
+            pick: 'CHOSEN',
+            position: 'ATK',
+          },
+        ],
+      },
+    ],
+  },
+  airknight_parshath: {
+    id: 'airknight_parshath',
+    name: 'Airknight Parshath',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'FAIRY',
+    level: 5,
+    attack: 1900,
+    defense: 1400,
+    continuousMods: [
+      {
+        kind: 'KEYWORD',
+        side: 'SELF',
+        filter: { definitionIds: ['airknight_parshath'] },
+        keyword: 'PIERCING',
+      },
+    ],
+    effects: [
+      {
+        id: 'airknight_parshath_draw',
+        trigger: 'ON_BATTLE_DESTROY',
+        actions: [{ op: 'DRAW', player: 'SELF', amount: 1 }],
+      },
+    ],
+  },
+  herald_of_orange_light: {
+    id: 'herald_of_orange_light',
+    name: 'Herald of Orange Light',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'FAIRY',
+    level: 2,
+    isTuner: true,
+    attack: 300,
+    defense: 500,
+    effects: [
+      {
+        id: 'herald_orange_pop',
+        trigger: 'IGNITION',
+        oncePerTurn: 'HARD',
+        cost: {
+          type: 'DISCARD',
+          amount: 1,
+          filter: { kind: 'MONSTER', monsterType: 'FAIRY' },
+        },
+        actions: [
+          {
+            op: 'DESTROY',
+            selector: {
+              ref: 'AUTO',
+              side: 'OPP',
+              zone: 'MONSTERS',
+              pick: 'HIGHEST_ATK',
+              count: 1,
+            },
+          },
+        ],
+      },
+    ],
+  },
+  thunder_king_rai_oh: {
+    id: 'thunder_king_rai_oh',
+    name: 'Thunder King Rai-Oh',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'THUNDER',
+    level: 4,
+    attack: 1900,
+    defense: 800,
+    limit: 'SEMI',
+    effects: [
+      {
+        id: 'thunder_king_pop',
+        trigger: 'IGNITION',
+        oncePerTurn: 'HARD',
+        cost: { type: 'TRIBUTE_SELF' },
+        actions: [
+          {
+            op: 'DESTROY',
+            selector: {
+              ref: 'AUTO',
+              side: 'OPP',
+              zone: 'MONSTERS',
+              filter: { face: 'FACE_UP' },
+              pick: 'HIGHEST_ATK',
+              count: 1,
+            },
+          },
+        ],
+      },
+    ],
+  },
+  mahunder: {
+    id: 'mahunder',
+    name: 'Mahunder',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'THUNDER',
+    archetypes: ['Hunder'],
+    level: 4,
+    attack: 1400,
+    defense: 700,
+    effects: [
+      {
+        id: 'mahunder_ss',
+        trigger: 'ON_NORMAL_SUMMON',
+        oncePerTurn: 'HARD',
+        actions: [
+          {
+            op: 'SPECIAL_SUMMON',
+            from: 'HAND',
+            filter: { kind: 'MONSTER', monsterType: 'THUNDER', attribute: 'LIGHT', levelMax: 4 },
+            pick: 'CHOSEN',
+            position: 'ATK',
+          },
+        ],
+      },
+    ],
+  },
+  pahunder: {
+    id: 'pahunder',
+    name: 'Pahunder',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'THUNDER',
+    archetypes: ['Hunder'],
+    level: 4,
+    attack: 1300,
+    defense: 600,
+    effects: [
+      {
+        id: 'pahunder_search',
+        trigger: 'ON_NORMAL_SUMMON',
+        oncePerTurn: 'HARD',
+        actions: [
+          {
+            op: 'SEARCH_TO_HAND',
+            filter: { kind: 'MONSTER', monsterType: 'THUNDER', attribute: 'LIGHT', levelMax: 4 },
+            amount: 1,
+            shuffle: true,
+          },
+        ],
+      },
+    ],
+  },
+  batteryman_aa: {
+    id: 'batteryman_aa',
+    name: 'Batteryman AA',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'THUNDER',
+    archetypes: ['Batteryman'],
+    level: 3,
+    attack: 0,
+    defense: 0,
+    continuousMods: [
+      {
+        kind: 'STAT_PER_CARD',
+        side: 'SELF',
+        targetFilter: { definitionIds: ['batteryman_aa'] },
+        count: {
+          side: 'SELF',
+          zone: 'MONSTERS',
+          filter: { kind: 'MONSTER', archetypesAny: ['Batteryman'] },
+          cap: 3,
+        },
+        atkPer: 1000,
+        defPer: 1000,
+      },
+    ],
+  },
+  watthopper: {
+    id: 'watthopper',
+    name: 'Watthopper',
+    kind: 'MONSTER',
+    monsterFrame: 'EFFECT',
+    attribute: 'LIGHT',
+    monsterType: 'THUNDER',
+    level: 1,
+    attack: 0,
+    defense: 0,
+    continuousMods: [
+      {
+        kind: 'KEYWORD',
+        side: 'SELF',
+        filter: { kind: 'MONSTER', monsterType: 'THUNDER' },
+        keyword: 'CANNOT_BE_TARGETED',
+      },
+      {
+        kind: 'KEYWORD',
+        side: 'SELF',
+        filter: { definitionIds: ['watthopper'] },
+        keyword: 'CANNOT_BE_DESTROYED_BATTLE',
+      },
+    ],
+  },
+
+  // ===== D. LIGHT, FAIRY, LIGHTSWORN & THUNDER SPELLS (10) =====
+  the_sanctuary_in_the_sky: {
+    id: 'the_sanctuary_in_the_sky',
+    name: 'The Sanctuary in the Sky',
+    kind: 'SPELL',
+    spellKind: 'FIELD',
+    archetypes: ['The Agent'],
+    continuousMods: [
+      {
+        kind: 'STAT_AURA',
+        side: 'SELF',
+        filter: { kind: 'MONSTER', monsterType: 'FAIRY' },
+        atk: 300,
+        def: 300,
+      },
+      {
+        kind: 'KEYWORD',
+        side: 'SELF',
+        filter: { kind: 'MONSTER', monsterType: 'FAIRY' },
+        keyword: 'CANNOT_BE_DESTROYED_BATTLE',
+      },
+    ],
+  },
+  valhalla_hall_of_the_fallen: {
+    id: 'valhalla_hall_of_the_fallen',
+    name: 'Valhalla, Hall of the Fallen',
+    kind: 'SPELL',
+    spellKind: 'CONTINUOUS',
+    effects: [
+      {
+        id: 'valhalla_ss',
+        trigger: 'IGNITION',
+        oncePerTurn: 'SOFT',
+        actions: [
+          {
+            op: 'SPECIAL_SUMMON',
+            from: 'HAND',
+            filter: { kind: 'MONSTER', monsterType: 'FAIRY' },
+            pick: 'STRONGEST',
+            position: 'ATK',
+          },
+        ],
+      },
+    ],
+  },
+  celestial_transformation: {
+    id: 'celestial_transformation',
+    name: 'Celestial Transformation',
+    kind: 'SPELL',
+    spellKind: 'NORMAL',
+    effects: [
+      {
+        id: 'celestial_transform_ss',
+        trigger: 'ON_ACTIVATE',
+        actions: [
+          {
+            op: 'SPECIAL_SUMMON',
+            from: 'HAND',
+            filter: { kind: 'MONSTER', monsterType: 'FAIRY' },
+            pick: 'CHOSEN',
+            position: 'ATK',
+          },
+        ],
+      },
+    ],
+  },
+  cards_from_the_sky: {
+    id: 'cards_from_the_sky',
+    name: 'Cards from the Sky',
+    kind: 'SPELL',
+    spellKind: 'NORMAL',
+    effects: [
+      {
+        id: 'cards_from_sky_draw',
+        trigger: 'ON_ACTIVATE',
+        oncePerTurn: 'HARD',
+        cost: {
+          type: 'DISCARD',
+          amount: 1,
+          filter: { kind: 'MONSTER', monsterType: 'FAIRY', attribute: 'LIGHT' },
+        },
+        actions: [{ op: 'DRAW', player: 'SELF', amount: 2 }],
+      },
+    ],
+  },
+  the_fountain_in_the_sky: {
+    id: 'the_fountain_in_the_sky',
+    name: 'The Fountain in the Sky',
+    kind: 'SPELL',
+    spellKind: 'CONTINUOUS',
+    effects: [
+      {
+        id: 'fountain_in_the_sky_heal',
+        trigger: 'ON_ACTIVATE',
+        oncePerTurn: 'HARD',
+        actions: [{ op: 'HEAL', player: 'SELF', amount: 1000 }],
+      },
+      {
+        id: 'fountain_in_the_sky_ign',
+        trigger: 'IGNITION',
+        oncePerTurn: 'SOFT',
+        cost: {
+          type: 'BANISH_FROM_GY',
+          amount: 1,
+          filter: { kind: 'MONSTER', attribute: 'LIGHT' },
+        },
+        actions: [{ op: 'HEAL', player: 'SELF', amount: 500 }],
+      },
+    ],
+  },
+  light_of_intervention: {
+    id: 'light_of_intervention',
+    name: 'Light of Intervention',
+    kind: 'SPELL',
+    spellKind: 'CONTINUOUS',
+    continuousMods: [
+      {
+        kind: 'STAT_AURA',
+        side: 'SELF',
+        filter: { kind: 'MONSTER', attribute: 'LIGHT' },
+        atk: 0,
+        def: 300,
+      },
+      {
+        kind: 'KEYWORD',
+        side: 'SELF',
+        filter: { kind: 'MONSTER', monsterType: 'FAIRY' },
+        keyword: 'CANNOT_BE_DESTROYED_BATTLE',
+      },
+    ],
+  },
+  realm_of_light: {
+    id: 'realm_of_light',
+    name: 'Realm of Light',
+    kind: 'SPELL',
+    spellKind: 'FIELD',
+    archetypes: ['Lightsworn'],
+    continuousMods: [
+      {
+        kind: 'STAT_PER_CARD',
+        side: 'SELF',
+        targetFilter: { kind: 'MONSTER', archetypesAny: ['Lightsworn'] },
+        count: {
+          side: 'SELF',
+          zone: 'GRAVEYARD',
+          filter: { kind: 'MONSTER', archetypesAny: ['Lightsworn'] },
+          cap: 6,
+        },
+        atkPer: 100,
+        defPer: 100,
+      },
+    ],
+  },
+  luminous_spark: {
+    id: 'luminous_spark',
+    name: 'Luminous Spark',
+    kind: 'SPELL',
+    spellKind: 'FIELD',
+    continuousMods: [
+      {
+        kind: 'STAT_AURA',
+        side: 'BOTH',
+        filter: { kind: 'MONSTER', attribute: 'LIGHT' },
+        atk: 500,
+        def: -400,
+      },
+    ],
+  },
+  recycling_batteries: {
+    id: 'recycling_batteries',
+    name: 'Recycling Batteries',
+    kind: 'SPELL',
+    spellKind: 'NORMAL',
+    archetypes: ['Batteryman'],
+    effects: [
+      {
+        id: 'recycling_batteries_revive',
+        trigger: 'ON_ACTIVATE',
+        actions: [
+          {
+            op: 'SPECIAL_SUMMON',
+            from: 'GRAVEYARD',
+            filter: { kind: 'MONSTER', monsterType: 'THUNDER', atkMax: 1500 },
+            pick: 'CHOSEN',
+            position: 'ATK',
+          },
+        ],
+      },
+    ],
+  },
+  court_of_justice: {
+    id: 'court_of_justice',
+    name: 'Court of Justice',
+    kind: 'SPELL',
+    spellKind: 'CONTINUOUS',
+    effects: [
+      {
+        id: 'court_of_justice_ss',
+        trigger: 'IGNITION',
+        oncePerTurn: 'HARD',
+        conditions: [
+          {
+            type: 'MIN_SELF_MONSTERS',
+            count: 1,
+            filter: { kind: 'MONSTER', monsterType: 'FAIRY', levelMax: 1 },
+          },
+        ],
+        actions: [
+          {
+            op: 'SPECIAL_SUMMON',
+            from: 'HAND',
+            filter: { kind: 'MONSTER', monsterType: 'FAIRY' },
+            pick: 'STRONGEST',
+            position: 'ATK',
+          },
+        ],
+      },
+    ],
+  },
+
+  // ===== E. FAIRY, LIGHT & COUNTER TRAPS (8) =====
+  divine_punishment: {
+    id: 'divine_punishment',
+    name: 'Divine Punishment',
+    kind: 'TRAP',
+    trapTrigger: 'ON_SUMMON',
+    archetypes: ['Counter Fairy'],
+    effects: [
+      {
+        id: 'divine_punishment_pop',
+        trigger: 'ON_OPP_SUMMON',
+        conditions: [
+          {
+            type: 'MIN_SELF_MONSTERS',
+            count: 1,
+            filter: { kind: 'MONSTER', monsterType: 'FAIRY' },
+          },
+        ],
+        actions: [{ op: 'DESTROY', selector: { ref: 'TRIGGER_CARD' } }],
+      },
+    ],
+  },
+  rebirth_of_parshath: {
+    id: 'rebirth_of_parshath',
+    name: 'Rebirth of Parshath',
+    kind: 'TRAP',
+    trapTrigger: 'ON_SUMMON',
+    archetypes: ['Counter Fairy'],
+    effects: [
+      {
+        id: 'rebirth_parshath_eff',
+        trigger: 'ON_OPP_SUMMON',
+        cost: { type: 'DISCARD', amount: 1 },
+        actions: [
+          { op: 'SHUFFLE_TO_DECK', selector: { ref: 'TRIGGER_CARD' } },
+          {
+            op: 'SPECIAL_SUMMON',
+            from: 'DECK',
+            filter: { kind: 'MONSTER', monsterType: 'FAIRY', levelMin: 5 },
+            pick: 'STRONGEST',
+            position: 'ATK',
+          },
+        ],
+      },
+    ],
+  },
+  miraculous_descent: {
+    id: 'miraculous_descent',
+    name: 'Miraculous Descent',
+    kind: 'TRAP',
+    trapTrigger: 'ON_ATTACK',
+    effects: [
+      {
+        id: 'miraculous_descent_ss',
+        trigger: 'ON_ATTACK_DECLARED',
+        actions: [
+          {
+            op: 'SPECIAL_SUMMON',
+            from: 'BANISHED',
+            filter: { kind: 'MONSTER', monsterType: 'FAIRY' },
+            pick: 'STRONGEST',
+            position: 'ATK',
+          },
+        ],
+      },
+    ],
+  },
+  beckoning_light: {
+    id: 'beckoning_light',
+    name: 'Beckoning Light',
+    kind: 'TRAP',
+    trapTrigger: 'ON_ATTACK',
+    effects: [
+      {
+        id: 'beckoning_light_search',
+        trigger: 'ON_ATTACK_DECLARED',
+        cost: { type: 'DISCARD', amount: 1 },
+        actions: [
+          {
+            op: 'SEARCH_TO_HAND',
+            filter: { kind: 'MONSTER', attribute: 'LIGHT' },
+            amount: 1,
+            shuffle: true,
+          },
+          { op: 'HEAL', player: 'SELF', amount: 500 },
+        ],
+      },
+    ],
+  },
+  lightsworn_barrier: {
+    id: 'lightsworn_barrier',
+    name: 'Lightsworn Barrier',
+    kind: 'TRAP',
+    trapTrigger: 'ON_ATTACK',
+    archetypes: ['Lightsworn'],
+    effects: [
+      {
+        id: 'lightsworn_barrier_eff',
+        trigger: 'ON_ATTACK_DECLARED',
+        conditions: [
+          {
+            type: 'MIN_SELF_MONSTERS',
+            count: 1,
+            filter: { kind: 'MONSTER', archetypesAny: ['Lightsworn'] },
+          },
+        ],
+        actions: [
+          { op: 'MILL', player: 'SELF', amount: 2 },
+          { op: 'NEGATE_ATTACK' },
+        ],
+      },
+    ],
+  },
+  glorious_illusion: {
+    id: 'glorious_illusion',
+    name: 'Glorious Illusion',
+    kind: 'TRAP',
+    trapTrigger: 'ON_ATTACK',
+    archetypes: ['Lightsworn'],
+    effects: [
+      {
+        id: 'glorious_illusion_revive',
+        trigger: 'ON_ATTACK_DECLARED',
+        actions: [
+          {
+            op: 'SPECIAL_SUMMON',
+            from: 'GRAVEYARD',
+            filter: { kind: 'MONSTER', archetypesAny: ['Lightsworn'] },
+            pick: 'CHOSEN',
+            position: 'ATK',
+          },
+        ],
+      },
+    ],
+  },
+  light_of_redemption: {
+    id: 'light_of_redemption',
+    name: 'Light of Redemption',
+    kind: 'TRAP',
+    trapTrigger: 'ON_ATTACK',
+    effects: [
+      {
+        id: 'light_of_redemption_ss',
+        trigger: 'ON_ATTACK_DECLARED',
+        cost: { type: 'PAY_LP', amount: 800 },
+        actions: [
+          {
+            op: 'SPECIAL_SUMMON',
+            from: 'BANISHED',
+            filter: { kind: 'MONSTER', attribute: 'LIGHT' },
+            pick: 'CHOSEN',
+            position: 'ATK',
+          },
+        ],
+      },
+    ],
+  },
+  drastic_drop_off: {
+    id: 'drastic_drop_off',
+    name: 'Drastic Drop Off',
+    kind: 'TRAP',
+    trapTrigger: 'ON_SUMMON',
+    effects: [
+      {
+        id: 'drastic_drop_off_eff',
+        trigger: 'ON_OPP_SUMMON',
+        actions: [
+          { op: 'DISCARD', player: 'OPP', amount: 1, random: true },
+          { op: 'HEAL', player: 'SELF', amount: 400 },
+        ],
+      },
+    ],
+  },
+};
