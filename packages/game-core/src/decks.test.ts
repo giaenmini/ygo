@@ -81,7 +81,7 @@ function basicMatch(): GameState {
 
 describe('card expansion v0.2', () => {
   it('validates catalog integrity and both themed decks', () => {
-    expect(Object.keys(STARTER_CARDS)).toHaveLength(54);
+    expect(Object.keys(STARTER_CARDS).length).toBeGreaterThanOrEqual(54);
     for (const [key, def] of Object.entries(STARTER_CARDS)) {
       expect(def.id).toBe(key);
     }

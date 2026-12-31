@@ -74,6 +74,7 @@ export function sanitizeStateForPlayer(state: GameState, viewerId: PlayerId): Pl
       spellTraps: self.spellTraps.map((c) => (c ? cloneCard(c) : null)),
       fieldSpell: self.fieldSpell ? cloneCard(self.fieldSpell) : null,
       graveyard: self.graveyard.map(cloneCard),
+      banished: (self.banished ?? []).map(cloneCard),
     },
     opponent: {
       id: opp.id,
@@ -86,6 +87,8 @@ export function sanitizeStateForPlayer(state: GameState, viewerId: PlayerId): Pl
       spellTraps: opp.spellTraps.map((c, idx) => maskSlot(c, 'SPELL_TRAP', idx)),
       fieldSpell: maskSlot(opp.fieldSpell, 'FIELD', 0),
       graveyard: opp.graveyard.map(cloneCard),
+      banishedCount: (opp.banished ?? []).length,
+      banished: (opp.banished ?? []).filter((c) => !c.isFaceDown).map(cloneCard),
     },
   };
 

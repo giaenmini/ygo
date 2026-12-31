@@ -1,14 +1,241 @@
 import { STARTER_CARDS, getRequiredTributes } from './index';
-import type { GameState } from './index';
+import type { CardDefinition, CardInstance, GameState } from './types';
+import type { CardFilter, EffectAction, EffectCondition, EffectCost } from './effectTypes';
 import type { dispatchCommand } from './reducer';
 
 type Command = Parameters<typeof dispatchCommand>[1];
+type Foe = { aim: { targetId?: string; targetSlot?: number }; power: number | null; card: CardInstance };
 
-type Foe = { aim: { targetId?: string; targetSlot?: number }; power: number | null };
+function matchArray<T>(val: T | undefined, want: T | T[] | undefined): boolean {
+  if (want === undefined) return true;
+  if (val === undefined) return false;
+  return Array.isArray(want) ? want.includes(val) : val === want;
+}
+
+function matchesDefFilter(def: CardDefinition | undefined, filter?: CardFilter): boolean {
+  if (!def) return false;
+  if (!filter) return true;
+  if (filter.kind && def.kind !== filter.kind) return false;
+  if (!matchArray(def.monsterFrame, filter.monsterFrame)) return false;
+  if (!matchArray(def.attribute, filter.attribute)) return false;
+  if (!matchArray(def.monsterType, filter.monsterType)) return false;
+  if (filter.archetypesAny && !filter.archetypesAny.some((a) => def.archetypes?.includes(a))) return false;
+  if (filter.nameIncludes && !def.name.toLowerCase().includes(filter.nameIncludes.toLowerCase())) return false;
+  if (filter.isTuner !== undefined && Boolean(def.isTuner) !== filter.isTuner) return false;
+  if (filter.levelMin !== undefined && (def.level ?? -1) < filter.levelMin) return false;
+  if (filter.levelMax !== undefined && (def.level ?? 99) > filter.levelMax) return false;
+  if (filter.rankMin !== undefined && (def.rank ?? -1) < filter.rankMin) return false;
+  if (filter.rankMax !== undefined && (def.rank ?? 99) > filter.rankMax) return false;
+  if (filter.atkMin !== undefined && (def.attack ?? -1) < filter.atkMin) return false;
+  if (filter.atkMax !== undefined && (def.attack ?? 999999) > filter.atkMax) return false;
+  if (filter.defMin !== undefined && (def.defense ?? -1) < filter.defMin) return false;
+  if (filter.defMax !== undefined && (def.defense ?? 999999) > filter.defMax) return false;
+  if (filter.definitionIds && !filter.definitionIds.includes(def.id)) return false;
+  return true;
+}
+
+function hasDefOnlyFilter(filter?: CardFilter): boolean {
+  if (!filter) return false;
+  return Boolean(
+    filter.kind ||
+      filter.monsterFrame ||
+      filter.attribute ||
+      filter.monsterType ||
+      filter.archetypesAny ||
+      filter.nameIncludes ||
+      filter.isTuner !== undefined ||
+      filter.levelMin !== undefined ||
+      filter.levelMax !== undefined ||
+      filter.rankMin !== undefined ||
+      filter.rankMax !== undefined ||
+      filter.atkMin !== undefined ||
+      filter.atkMax !== undefined ||
+      filter.defMin !== undefined ||
+      filter.defMax !== undefined ||
+      filter.definitionIds
+  );
+}
+
+function matchesPublicCard(card: CardInstance, filter: CardFilter | undefined, isOpponent: boolean): boolean {
+  if (!filter) return true;
+  if (filter.face === 'FACE_UP' && card.isFaceDown) return false;
+  if (filter.face === 'FACE_DOWN' && !card.isFaceDown) return false;
+  if (filter.position && card.position !== filter.position) return false;
+  if (isOpponent && card.isFaceDown) {
+    return !hasDefOnlyFilter(filter);
+  }
+  return matchesDefFilter(STARTER_CARDS[card.definitionId], filter);
+}
+
+function canAffordCost(
+  state: GameState,
+  playerId: string,
+  cost: EffectCost | undefined,
+  source: CardInstance
+): boolean {
+  if (!cost) return true;
+  const me = state.players[playerId];
+  const myMonsters = [...me.board, ...state.emz.filter((m) => m?.controllerId === playerId)].filter(
+    (m): m is CardInstance => m !== null
+  );
+  switch (cost.type) {
+    case 'DETACH_XYZ':
+      return source.overlays.length >= cost.amount;
+    case 'PAY_LP':
+      return me.hp > cost.amount;
+    case 'DISCARD': {
+      const pool = me.hand.filter(
+        (c) => c.instanceId !== source.instanceId && matchesDefFilter(STARTER_CARDS[c.definitionId], cost.filter)
+      );
+      return pool.length >= cost.amount;
+    }
+    case 'TRIBUTE_SELF':
+      return myMonsters.some((m) => m.instanceId === source.instanceId);
+    case 'TRIBUTE': {
+      const pool = myMonsters.filter((m) => !m.isFaceDown && matchesDefFilter(STARTER_CARDS[m.definitionId], cost.filter));
+      return pool.length >= cost.amount;
+    }
+    case 'BANISH_FROM_GY': {
+      const pool = me.graveyard.filter((g) => matchesDefFilter(STARTER_CARDS[g.definitionId], cost.filter));
+      return pool.length >= cost.amount;
+    }
+    case 'DESTROY_SELF':
+      return myMonsters.some((m) => m.instanceId === source.instanceId);
+  }
+}
+
+function checkConditions(
+  state: GameState,
+  playerId: string,
+  oppId: string,
+  conditions: EffectCondition[] | undefined,
+  source: CardInstance
+): boolean {
+  if (!conditions || conditions.length === 0) return true;
+  const me = state.players[playerId];
+  const opp = state.players[oppId];
+  const myMonsters = [...me.board, ...state.emz.filter((m) => m?.controllerId === playerId)].filter(
+    (m): m is CardInstance => m !== null
+  );
+  const oppMonsters = [...opp.board, ...state.emz.filter((m) => m?.controllerId === oppId)].filter(
+    (m): m is CardInstance => m !== null
+  );
+
+  for (const cond of conditions) {
+    switch (cond.type) {
+      case 'MIN_OPP_MONSTERS':
+        if (oppMonsters.filter((m) => matchesPublicCard(m, cond.filter, true)).length < cond.count) return false;
+        break;
+      case 'MIN_SELF_MONSTERS':
+        if (myMonsters.filter((m) => matchesPublicCard(m, cond.filter, false)).length < cond.count) return false;
+        break;
+      case 'SELF_HAS_OVERLAY':
+        if (source.overlays.length < cond.min) return false;
+        break;
+      case 'SELF_LP_LTE':
+        if (me.hp > cond.value) return false;
+        break;
+      case 'SELF_LP_GTE':
+        if (me.hp < cond.value) return false;
+        break;
+      case 'GY_COUNT_GTE': {
+        const gy = cond.side === 'SELF' ? me.graveyard : opp.graveyard;
+        if (gy.filter((g) => matchesDefFilter(STARTER_CARDS[g.definitionId], cond.filter)).length < cond.count) {
+          return false;
+        }
+        break;
+      }
+      case 'HAND_COUNT_LTE': {
+        const handLen = cond.side === 'SELF' ? me.hand.length : opp.hand.length;
+        if (handLen > cond.count) return false;
+        break;
+      }
+      default:
+        return false;
+    }
+  }
+  return true;
+}
+
+function hasActionTargets(
+  state: GameState,
+  playerId: string,
+  oppId: string,
+  actions: EffectAction[]
+): boolean {
+  const me = state.players[playerId];
+  const opp = state.players[oppId];
+  const myMonsters = [...me.board, ...state.emz.filter((m) => m?.controllerId === playerId)].filter(
+    (m): m is CardInstance => m !== null
+  );
+  const oppMonsters = [...opp.board, ...state.emz.filter((m) => m?.controllerId === oppId)].filter(
+    (m): m is CardInstance => m !== null
+  );
+  const oppST = opp.spellTraps.filter((s): s is CardInstance => s !== null);
+  const myST = me.spellTraps.filter((s): s is CardInstance => s !== null);
+
+  for (const act of actions) {
+    if (act.op === 'SEARCH_TO_HAND') {
+      if (!me.deck.some((c) => matchesDefFilter(STARTER_CARDS[c.definitionId], act.filter))) return false;
+    }
+    if (act.op === 'SPECIAL_SUMMON') {
+      if (!me.board.some((s) => s === null)) return false;
+      const pool =
+        act.from === 'DECK'
+          ? me.deck
+          : act.from === 'HAND'
+            ? me.hand
+            : act.from === 'GRAVEYARD'
+              ? me.graveyard
+              : act.from === 'BANISHED'
+                ? me.banished ?? []
+                : [];
+      if (!pool.some((c) => matchesDefFilter(STARTER_CARDS[c.definitionId], act.filter))) return false;
+    }
+    if (
+      (act.op === 'DESTROY' ||
+        act.op === 'BANISH' ||
+        act.op === 'BOUNCE_TO_HAND' ||
+        act.op === 'SHUFFLE_TO_DECK' ||
+        act.op === 'CHANGE_POS') &&
+      act.selector.ref === 'AUTO'
+    ) {
+      const sel = act.selector;
+      if (sel.zone === 'MONSTERS') {
+        const list =
+          sel.side === 'OPP'
+            ? oppMonsters.filter((m) => matchesPublicCard(m, sel.filter, true))
+            : sel.side === 'SELF'
+              ? myMonsters.filter((m) => matchesPublicCard(m, sel.filter, false))
+              : [
+                  ...oppMonsters.filter((m) => matchesPublicCard(m, sel.filter, true)),
+                  ...myMonsters.filter((m) => matchesPublicCard(m, sel.filter, false)),
+                ];
+        if (list.length === 0) return false;
+      } else if (sel.zone === 'SPELL_TRAP') {
+        const list =
+          sel.side === 'OPP'
+            ? oppST.filter((s) => matchesPublicCard(s, sel.filter, true))
+            : myST.filter((s) => matchesPublicCard(s, sel.filter, false));
+        if (list.length === 0) return false;
+      } else if (sel.zone === 'GRAVEYARD') {
+        const gy = sel.side === 'OPP' ? opp.graveyard : sel.side === 'SELF' ? me.graveyard : [...opp.graveyard, ...me.graveyard];
+        if (!gy.some((g) => matchesDefFilter(STARTER_CARDS[g.definitionId], sel.filter))) return false;
+      }
+    }
+    if (act.op === 'BOUNCE_TO_HAND' && act.selector.ref === 'ALL' && act.selector.side === 'OPP' && act.selector.zone === 'SPELL_TRAP') {
+      if (!oppST.some((s) => matchesPublicCard(s, act.selector.ref === 'ALL' ? act.selector.filter : undefined, true))) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
 
 export function chooseBotCommand(state: GameState, playerId: string): Command {
   const me = state.players[playerId];
   const oppId = Object.keys(state.players).find((id) => id !== playerId)!;
+  const opp = state.players[oppId];
 
   if (state.pendingPrompt && state.pendingPrompt.chooserId === playerId) {
     return {
@@ -21,21 +248,20 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
 
   // Chỉ giữ thông tin công khai: bài úp chỉ còn vị trí ô
   const foeMonsters = [
-    ...state.players[oppId].board,
+    ...opp.board,
     ...state.emz.filter((m) => m?.controllerId === oppId),
   ];
   const foes = foeMonsters.flatMap((m): Foe[] => {
     if (!m) return [];
-    if (m.isFaceDown) return [{ aim: { targetSlot: m.slotIndex }, power: null }];
+    if (m.isFaceDown) return [{ aim: { targetSlot: m.slotIndex }, power: null, card: m }];
     const power = m.position === 'ATK' ? m.currentAttack : m.currentDefense;
-    return [{ aim: { targetId: m.instanceId }, power }];
+    return [{ aim: { targetId: m.instanceId }, power, card: m }];
   });
 
   const findAttack = (): Command | null => {
     if (state.turnNumber === 1 || state.phase === 'MAIN2') return null;
     for (const m of [...me.board, ...state.emz.filter((c) => c?.controllerId === playerId)]) {
       if (!m || m.isFaceDown || m.position !== 'ATK' || m.hasAttacked) continue;
-      // Không lao vào quái ngửa mạnh hơn
       const target = foes.find((f) => f.power === null || m.currentAttack >= f.power);
       if (foes.length > 0 && !target) continue;
       return { type: 'ATTACK', playerId, attackerId: m.instanceId, ...target?.aim };
@@ -44,40 +270,38 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
   };
   if (state.phase === 'BATTLE') return findAttack() ?? { type: 'NEXT_PHASE', playerId };
 
-
   const myEmz = state.emz.filter((m) => m?.controllerId === playerId);
   const myMonsters = [...me.board, ...myEmz];
 
-  // Dùng hiệu ứng Xyz / Ignition; chỉ nhìn vị trí ô úp của đối thủ
-  for (const m of myEmz) {
+  // Quét IGNITION trên cả board lẫn EMZ; chỉ nhìn thông tin công khai đối thủ
+  for (const m of myMonsters) {
     if (!m || m.isFaceDown || m.effectUsedTurn === state.turnNumber) continue;
     const def = STARTER_CARDS[m.definitionId];
     const dslIgn = def?.effects?.find((e) => e.trigger === 'IGNITION');
-    if (dslIgn) {
-      if (dslIgn.cost?.type === 'DETACH_XYZ' && m.overlays.length < dslIgn.cost.amount) continue;
-      if (!dslIgn.target) {
-        return { type: 'ACTIVATE_EFFECT', playerId, instanceId: m.instanceId, effectId: dslIgn.id };
-      }
-      if (
-        dslIgn.target.side === 'OPP' &&
-        dslIgn.target.zone === 'SPELL_TRAP' &&
-        dslIgn.target.filter?.face === 'FACE_DOWN'
-      ) {
-        const targetSlot = state.players[oppId].spellTraps.findIndex((s) => s?.isFaceDown);
-        if (targetSlot !== -1) {
-          return {
-            type: 'ACTIVATE_EFFECT',
-            playerId,
-            instanceId: m.instanceId,
-            effectId: dslIgn.id,
-            targetZone: 'SPELL_TRAP',
-            targetSlot,
-          };
-        }
-      }
-      continue;
+    if (!dslIgn) continue;
+    if (!canAffordCost(state, playerId, dslIgn.cost, m)) continue;
+    if (!checkConditions(state, playerId, oppId, dslIgn.conditions, m)) continue;
+    if (!hasActionTargets(state, playerId, oppId, dslIgn.actions)) continue;
+    if (!dslIgn.target) {
+      return { type: 'ACTIVATE_EFFECT', playerId, instanceId: m.instanceId, effectId: dslIgn.id };
     }
-
+    if (
+      dslIgn.target.side === 'OPP' &&
+      dslIgn.target.zone === 'SPELL_TRAP' &&
+      dslIgn.target.filter?.face === 'FACE_DOWN'
+    ) {
+      const targetSlot = opp.spellTraps.findIndex((s) => s?.isFaceDown);
+      if (targetSlot !== -1) {
+        return {
+          type: 'ACTIVATE_EFFECT',
+          playerId,
+          instanceId: m.instanceId,
+          effectId: dslIgn.id,
+          targetZone: 'SPELL_TRAP',
+          targetSlot,
+        };
+      }
+    }
   }
 
   // Fusion trước Normal Summon để không dùng mất nguyên liệu
@@ -118,7 +342,7 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
     }
   }
 
-  // Synchro: 1 Tuner + 1 non-Tuner on own side, never for a weaker monster
+  // Synchro: 1 Tuner + 1 non-Tuner trên sân mình, chỉ gọi quái mạnh hơn nguyên liệu
   const field = myMonsters.flatMap((c) => (c && !c.isFaceDown ? [c] : []));
   const synchros = me.extraDeck
     .filter((c) => STARTER_CARDS[c.definitionId]?.monsterFrame === 'SYNCHRO')
@@ -204,26 +428,38 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
     if (!def || def.kind !== 'SPELL') continue;
     const dslEff = def.effects?.find((e) => e.trigger === 'ON_ACTIVATE');
     if (dslEff?.actions.some((a) => a.op === 'FUSION_SUMMON')) continue;
+    if (dslEff && !canAffordCost(state, playerId, dslEff.cost, card)) continue;
+    if (dslEff && !checkConditions(state, playerId, oppId, dslEff.conditions, card)) continue;
+    if (dslEff && !hasActionTargets(state, playerId, oppId, dslEff.actions)) continue;
+
     const isField = def.spellKind === 'FIELD';
-    const ally = myMonsters.find((m) => m && !m.isFaceDown);
-    const targetSide = dslEff?.target?.side;
-    const isRevive = dslEff?.actions.some(
-      (a) => a.op === 'SPECIAL_SUMMON' && a.from === 'GRAVEYARD'
-    );
+    let targetAim: { targetId?: string; targetSlot?: number } = {};
+
     if (isField) {
       if (me.fieldSpell && !me.fieldSpell.isFaceDown) continue;
     } else {
       if (stSlot === -1) continue;
-      if (targetSide === 'OPP' && foes.length === 0) continue;
-      if (targetSide === 'SELF' && !ally) continue;
-      if (
-        isRevive &&
-        !(
-          me.board.some((s) => s === null) &&
-          me.graveyard.some((g) => STARTER_CARDS[g.definitionId]?.kind === 'MONSTER')
-        )
-      ) {
-        continue;
+      const tgt = dslEff?.target;
+      if (tgt) {
+        if (tgt.side === 'OPP' && (tgt.zone === 'MONSTERS' || tgt.zone === 'BOARD')) {
+          const foe = foes.find((f) => matchesPublicCard(f.card, tgt.filter, true));
+          if (!foe) continue;
+          targetAim = foe.aim;
+        } else if (tgt.side === 'SELF' && (tgt.zone === 'MONSTERS' || tgt.zone === 'BOARD')) {
+          const ally = myMonsters.find((m) => m && matchesPublicCard(m, tgt.filter, false));
+          if (!ally) continue;
+          targetAim = { targetId: ally.instanceId };
+        } else if (tgt.side === 'OPP' && (tgt.zone === 'SPELL_TRAP' || tgt.zone === 'BACKROW')) {
+          const idx = opp.spellTraps.findIndex((s) => s && matchesPublicCard(s, tgt.filter, true));
+          if (idx === -1) continue;
+          const stCard = opp.spellTraps[idx]!;
+          targetAim = stCard.isFaceDown ? { targetSlot: idx } : { targetId: stCard.instanceId };
+        } else if (tgt.zone === 'GRAVEYARD') {
+          const gy = tgt.side === 'OPP' ? opp.graveyard : me.graveyard;
+          const hit = gy.find((g) => matchesDefFilter(STARTER_CARDS[g.definitionId], tgt.filter));
+          if (!hit) continue;
+          targetAim = { targetId: hit.instanceId };
+        }
       }
     }
     return {
@@ -231,8 +467,7 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
       playerId,
       instanceId: card.instanceId,
       slotIndex: isField ? undefined : stSlot,
-      ...(targetSide === 'OPP' ? foes[0]?.aim : {}),
-      ...(targetSide === 'SELF' && ally ? { targetId: ally.instanceId } : {}),
+      ...targetAim,
     };
   }
 

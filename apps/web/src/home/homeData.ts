@@ -1,3 +1,4 @@
+import { getCardArtUrl } from '../lib/cardArt';
 import {
   AGGRO_DECK_IDS,
   AGGRO_EXTRA_DECK_IDS,
@@ -64,7 +65,7 @@ export function getDeckInfo(deckId: DeckPreset): HomeDeckInfo {
 }
 
 export function getCardArtSrc(cardId: string): string {
-  return `/cards/${cardId}.webp`;
+  return getCardArtUrl(cardId);
 }
 
 export function groupCardIds(ids: string[]): GroupedCard[] {

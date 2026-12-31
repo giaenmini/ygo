@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340" width="240" height="340">
+  <rect width="240" height="340" fill="#121316"/>
+  <rect x="10" y="10" width="220" height="320" fill="none" stroke="#2e3138" stroke-width="2"/>
+  <rect x="20" y="20" width="200" height="300" fill="#181a1f" stroke="#262930" stroke-width="1"/>
+  <polygon points="120,104 176,170 120,236 64,170" fill="none" stroke="#3d424c" stroke-width="2"/>
+  <polygon points="120,126 156,170 120,214 84,170" fill="#20232a" stroke="#4d5360" stroke-width="1.5"/>
+  <circle cx="120" cy="170" r="8" fill="#8b919d"/>
+  <text x="120" y="278" text-anchor="middle" fill="#6b7280" font-family="system-ui, sans-serif" font-size="11" letter-spacing="3">NO ART</text>
+</svg>
