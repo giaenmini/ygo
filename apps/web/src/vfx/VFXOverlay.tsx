@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
+import { punch } from './punch';
 import { Application, Assets, Sprite, Texture } from 'pixi.js';
 import {
   findVisibleSummonedDef,
@@ -208,16 +209,20 @@ function mount(host: HTMLDivElement) {
                     playSummonSfx(def, revive);
                     return;
                   }
-                  gsap
-                    .timeline()
-                    .fromTo(el, { y: -150, scale: 2, opacity: 0 }, { y: -30, scale: 1.45, opacity: 1, duration: 0.26, ease: 'power2.out' })
-                    .to(el, { y: 0, scale: 1, duration: 0.13, ease: 'power4.in' })
-                    .add(() => {
-                      if (disposed) return;
-                      playSummonSfx(def, revive);
-                      summon(tex, el, color, big);
-                    })
-                    .set(el, { clearProps: 'transform,opacity' });
+                  const slam = el.animate(
+                    [
+                      { translate: '0 -150px', scale: '2', opacity: 0, easing: 'cubic-bezier(.22,.6,.36,1)' },
+                      { translate: '0 -30px', scale: '1.45', opacity: 1, offset: 0.67, easing: 'cubic-bezier(.64,0,.78,0)' },
+                      { translate: '0 0', scale: '1', opacity: 1 },
+                    ],
+                    { duration: 390 }
+                  );
+                  slam.onfinish = () => {
+                    if (disposed) return;
+                    playSummonSfx(def, revive);
+                    summon(tex, el, color, big);
+                    punch(el, big);
+                  };
                 })
               );
             }

@@ -332,3 +332,34 @@
   .fxq-name, .fxq-note { font-size: 11px; }
   .fxq:has(~ .fxq) { display: none; }
 }
+
+@media (pointer: coarse), (max-height: 520px) {
+  #root .arena-layout .arena-main .board-slot .card {
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  #root .arena-layout .arena-main .board-slot .card .card-stats {
+    padding: 12px 4px 2px;
+  }
+
+  #root .arena-layout .arena-main .board-slot .card .stat-atk small,
+  #root .arena-layout .arena-main .board-slot .card .stat-def small {
+    display: none;
+  }
+
+  #root .arena-layout .arena-main .board-slot .card .stat-atk strong,
+  #root .arena-layout .arena-main .board-slot .card .stat-def strong {
+    font-size: clamp(12px, 16cqh, 19px);
+    line-height: 1;
+  }
+
+  #root .arena-layout .arena-main .board-slot .card .stat-def strong,
+  #root .arena-layout .arena-main .board-slot .card.card-def .stat-atk strong {
+    font-size: clamp(10px, 12.5cqh, 14px);
+  }
+
+  #root .arena-layout .arena-main .board-slot .card.card-def .stat-def strong {
+    font-size: clamp(12px, 16cqh, 19px);
+  }
+}

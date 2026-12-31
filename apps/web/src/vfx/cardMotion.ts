@@ -1,6 +1,7 @@
 import { gsap } from 'gsap';
 import type { GameEvent, PlayerSnapshot } from '@card-game/game-core';
 import { getCardArtSrc } from '../home/homeData';
+import { punch } from './punch';
 import { playSfx } from './sfx';
 import { emitArenaSprite } from './vfxBus';
 
@@ -480,7 +481,10 @@ export function playCardMotion(events: GameEvent[], myId: string, nextSnapshot: 
           later(() => removeNode(ghost), total + 20);
         }
 
-        later(() => emitArenaSprite({ kind: 'slash', x: ax + hitX, y: ay + hitY, size: Math.max(tRect.height, 60) }), ATTACK_IMPACT_MS - 10);
+        later(() => {
+          emitArenaSprite({ kind: 'slash', x: ax + hitX, y: ay + hitY, size: Math.max(tRect.height, 60) });
+          punch(targetEl, false);
+        }, ATTACK_IMPACT_MS - 10);
       }
     } else if (ev.type === 'CARD_DESTROYED') {
       const ownerIsSelf = ev.ownerId === myId;

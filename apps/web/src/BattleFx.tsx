@@ -1,5 +1,6 @@
 // Hiệu ứng trận đấu: chỉ đọc dữ liệu người chơi vốn đã thấy trên màn hình.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { kick } from './vfx/punch';
 import type { PlayerSnapshot } from '@card-game/game-core';
 import { useGameStore } from './store';
 
@@ -63,6 +64,7 @@ export function BattleFx({ snapshot }: { snapshot: PlayerSnapshot }) {
       const r = bar.getBoundingClientRect();
       spawn(d > 0 ? 'fx-num' : 'fx-num fx-heal', r.x + r.width / 2, r.y + r.height / 2, d > 0 ? `-${d}` : `+${-d}`);
       if (d > 0) {
+        kick(bar);
         (window.matchMedia('(pointer: coarse), (max-height: 520px)').matches ? null : document.querySelector('.arena-main'))?.animate(
           [0, -10, 9, -6, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })),
           { duration: 380 }
