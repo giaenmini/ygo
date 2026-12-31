@@ -41,60 +41,6 @@ function burst(r: DOMRect, color: string, count: number, reach: number) {
   }
 }
 
-function summon(el: HTMLElement, r: DOMRect, atk: number) {
-  const color = el.className.includes('fusion')
-    ? '#b98cf0'
-    : el.className.includes('synchro')
-      ? '#f4f7ff'
-      : el.className.includes('xyz')
-        ? '#ffd45c'
-        : '#e4a23c';
-  const big = atk >= 2400;
-  const from = r.y > window.innerHeight / 2 ? 120 : -120;
-  el.animate(
-    [
-      { transform: `translateY(${from}px) scale(2.1) rotate(-7deg)`, opacity: 0 },
-      { transform: 'translateY(-14px) scale(1.3)', opacity: 1, offset: 0.6 },
-      { transform: 'none' },
-    ],
-    { duration: 460, easing: 'cubic-bezier(.3,.7,.2,1)' }
-  );
-  window.setTimeout(() => {
-    if (!document.querySelector('.arena-main')) return;
-    const { x, y } = mid(r);
-    piece(
-      'bx-pillar',
-      x,
-      r.bottom,
-      [
-        { transform: 'translate(-50%,-100%) scaleX(.2)', opacity: 0.95 },
-        { transform: 'translate(-50%,-100%) scaleX(1.3)', opacity: 0 },
-      ],
-      700
-    ).style.setProperty('--c', color);
-    for (let i = 0; i < (big ? 3 : 1); i += 1) {
-      piece(
-        'bx-wave',
-        x,
-        y,
-        [
-          { transform: 'translate(-50%,-50%) scale(.2)', opacity: 1 },
-          { transform: `translate(-50%,-50%) scale(${2 + i})`, opacity: 0 },
-        ],
-        600 + i * 180
-      ).style.borderColor = color;
-    }
-    burst(r, color, big ? 34 : 16, big ? 220 : 120);
-    if (big) {
-      document
-        .querySelector('.arena-main')
-        ?.animate([0, -12, 10, -7, 4, 0].map((v) => ({ transform: `translateY(${v}px)` })), {
-          duration: 420,
-        });
-    }
-  }, 300);
-}
-
 function change(r: DOMRect, label: string, delta: number, row: number) {
   const { x, y } = mid(r);
   piece(
@@ -179,9 +125,7 @@ function scan() {
     next.set(id, now);
     if (isInitial || calm()) return;
     const old = board?.get(id);
-    if (!old) {
-      summon(el, now.rect, now.atk);
-    } else {
+    if (old) {
       if (old.atk && now.atk && old.atk !== now.atk) change(now.rect, 'ATK', now.atk - old.atk, 0);
       if (old.def && now.def && old.def !== now.def) change(now.rect, 'DEF', now.def - old.def, 1);
     }

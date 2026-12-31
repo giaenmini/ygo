@@ -54,14 +54,6 @@ export function BattleFx({ snapshot }: { snapshot: PlayerSnapshot }) {
     hp.current = { self: snapshot.self.hp, opponent: snapshot.opponent.hp };
     if (!prev || reduced()) return;
 
-    // Triệu hồi: vòng sáng theo loại quái
-    next.forEach((r, id) => {
-      if (prev.has(id)) return;
-      const c = els.get(id)?.className ?? '';
-      const kind = c.includes('card-fusion') ? 'fusion' : c.includes('card-synchro') ? 'synchro' : c.includes('card-xyz') ? 'xyz' : 'normal';
-      spawn(`fx-ring fx-${kind}`, r.x + r.width / 2, r.y + r.height / 2);
-      if (kind !== 'normal') spawn(`fx-flash fx-${kind}`, 0, 0);
-    });
     // Mất hoặc hồi LP
     const bars = document.querySelectorAll<HTMLElement>('.stat-lp');
     ([['opponent', bars[0]], ['self', bars[1]]] as const).forEach(([side, bar]) => {

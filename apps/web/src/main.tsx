@@ -5,6 +5,8 @@ import './styles.css';
 import './battle-polish.css';
 import './vfx/arena-vfx.css';
 import './mobile.css';
+import './vfx/battle-25d.css';
+import { installHandFan } from './vfx/handFan';
 import { installBoardFx } from './fxBoard';
 import { installTouchDrag } from './touchDrag';
 import { installRotateGate } from './rotateGate';
@@ -12,6 +14,7 @@ import { installRotateGate } from './rotateGate';
 installBoardFx();
 installTouchDrag();
 installRotateGate();
+installHandFan();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

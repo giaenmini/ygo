@@ -322,6 +322,8 @@ export function playCardMotion(events: GameEvent[], myId: string, nextSnapshot: 
         startY = rect.top + rect.height / 2;
       }
 
+      if (srcEl.closest('.mmz-grid, .emz-slot')) continue;
+
       launchGyFlight(
         srcEl,
         startX,

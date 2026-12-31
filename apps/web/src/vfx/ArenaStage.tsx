@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import type { CardDefinition, PlayerSnapshot } from '@card-game/game-core';
 import { getCardArtUrl } from '../lib/cardArt';
 import { bindSfxUnlock } from './sfx';
+import { VFXOverlay } from './VFXOverlay';
 import { findVisibleSummonedDef, subscribeArenaVfx } from './vfxBus';
 
 interface AmbientMote {
@@ -130,16 +131,6 @@ function getBossMeta(def: CardDefinition): Omit<BossCutInState, 'key' | 'artUrl'
     };
   }
   return null;
-}
-
-function getFrameColor(def: CardDefinition | null): string {
-  if (!def) return '#e4c171';
-  if (def.monsterFrame === 'FUSION') return '#b086e6';
-  if (def.monsterFrame === 'XYZ') return '#d4d9e3';
-  if (def.monsterFrame === 'SYNCHRO') return '#f0f3fa';
-  if (def.kind === 'SPELL') return '#45bfa0';
-  if (def.kind === 'TRAP') return '#d86e9e';
-  return '#e4c171';
 }
 
 function pulseClass(el: Element | null, cls: string, ms: number): void {
@@ -546,27 +537,10 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
           triggerShake(false);
         } else if (ev.type === 'MONSTER_SUMMONED') {
           const def = ev.faceDown ? null : findVisibleSummonedDef(ev.instanceId, nextSnap);
-          const color = getFrameColor(def);
-          const pt = centerOf(getSlotElement(ev.playerId === myId, ev.slotIndex, ev.zone === 'EMZ')) ?? {
-            x: midX,
-            y: midY,
-          };
-          if (!ev.faceDown) {
-            spawnRing(pt.x, pt.y, def && (def.monsterFrame || (def.level ?? 0) >= 7) ? 185 : 92, color, 4, 0.56);
-            spawnBurst(pt.x, pt.y, def?.monsterFrame ? 32 : 12, color, {
-              speed: def?.monsterFrame ? 340 : 170,
-              size: def?.monsterFrame ? 4.4 : 2.8,
-              gravity: 160,
-            });
-            if (def?.monsterFrame === 'FUSION' || def?.monsterFrame === 'XYZ' || def?.monsterFrame === 'SYNCHRO') {
-              spawnRing(pt.x, pt.y, 240, '#f3dc9f', 2.5, 0.72);
-            }
-          }
           if (def) {
             const meta = getBossMeta(def);
             if (meta && !reduced) {
               fx.dialFlare = 1;
-              triggerShake(true);
               cutSeqRef.current += 1;
               if (cutTimerRef.current !== null) window.clearTimeout(cutTimerRef.current);
               setCutIn({
@@ -647,6 +621,7 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
   return (
     <>
       <canvas ref={bgCanvasRef} className="arena-ambient-canvas" aria-hidden="true" />
+      <VFXOverlay />
       {createPortal(
         <>
           <canvas ref={fgCanvasRef} className="arena-fg-canvas" aria-hidden="true" />
