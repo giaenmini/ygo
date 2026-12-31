@@ -12,7 +12,7 @@ import {
 } from './customDecks';
 import { DeckBuilderView } from './DeckBuilderView';
 import type { BuilderSeed } from './DeckBuilderView';
-import { HexHub } from './HexHub';
+import { HexHub, LobbyActions } from './HexHub';
 import type { HexActionId } from './HexHub';
 import { HOME_DECKS, getCardArtSrc, getDeckInfo } from './homeData';
 import {
@@ -367,23 +367,37 @@ export function HomeHub() {
 
         <header className="gh-topbar">
           <div className="gh-hud-left">
-            <button
-              type="button"
-              className="gh-profile-plate"
-              onClick={() => setModal('SETTINGS')}
-              title="Đổi tên hiển thị & cài đặt"
-            >
-              <span className="gh-avatar-box">
-                <img src={getCardArtSrc(activeAceId)} alt="" draggable={false} />
-                <span className="gh-ver-badge">V0.4</span>
-              </span>
-              <span className="gh-profile-text">
-                <span className="gh-profile-name">{playerName || 'Duelist'}</span>
-                <span className="gh-profile-sub">
-                  <span className={`gh-dot ${connected ? 'is-on' : ''}`} />
-                  {activeDeckName}
+            <button type="button" className="gh-seal" onClick={() => setModal('SETTINGS')} title="Đổi tên hiển thị & cài đặt">
+              <svg className="gh-seal-crest" viewBox="0 0 100 114" aria-hidden="true">
+                <defs>
+                  <clipPath id="gh-seal-clip">
+                    <polygon points="50,12 88,34 88,80 50,102 12,80 12,34" />
+                  </clipPath>
+                  <linearGradient id="gh-seal-gold" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#fbe7ae" />
+                    <stop offset="0.5" stopColor="#b98f3c" />
+                    <stop offset="1" stopColor="#f2d388" />
+                  </linearGradient>
+                </defs>
+                <polygon points="50,3 96,30 96,84 50,111 4,84 4,30" fill="#0e1628" stroke="url(#gh-seal-gold)" strokeWidth="4" />
+                <image href={getCardArtSrc(activeAceId)} x="10" y="10" width="80" height="94" preserveAspectRatio="xMidYMid slice" clipPath="url(#gh-seal-clip)" />
+                <polygon points="50,12 88,34 88,80 50,102 12,80 12,34" fill="none" stroke="url(#gh-seal-gold)" strokeWidth="2" />
+                <path d="M4 30l8 4M96 30l-8 4M4 84l8-4M96 84l-8-4M50 3v9" stroke="url(#gh-seal-gold)" strokeWidth="2" />
+                <polygon className={connected ? 'gh-seal-gem is-on' : 'gh-seal-gem'} points="50,95 59,104 50,113 41,104" />
+              </svg>
+              <span className="gh-seal-plate">
+                <span className="gh-seal-body">
+                  <span className="gh-seal-name">{playerName || 'Duelist'}</span>
+                  <span className="gh-seal-deck">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M7.5 6.5L3 8l4 12 3-1" />
+                      <rect x="9" y="3" width="11" height="16" rx="1.5" />
+                      <path d="M14.5 8l2.2 3-2.2 3-2.2-3z" fill="currentColor" />
+                    </svg>
+                    <span>{activeDeckName}</span>
+                  </span>
+                  <span className="gh-seal-meta">Main {activeMainCount} · Extra {activeExtraCount}</span>
                 </span>
-                <span className="gh-profile-bar" aria-hidden="true"><i /></span>
               </span>
             </button>
           </div>
@@ -470,6 +484,8 @@ export function HomeHub() {
           onAction={handleHexAction}
         />
 
+        <LobbyActions connected={connected} totalCards={totalCards} onAction={handleHexAction} />
+
         <div className="gh-deck-dock" aria-label="Đổi nhanh bộ bài">
           <HeroNameplate deckId={deckId} activeCustomDeck={activeCustomDeck} />
 
@@ -522,10 +538,6 @@ export function HomeHub() {
               <span className="gh-medallion-label">Tự ghép</span>
             </button>
           </div>
-        </div>
-
-        <div className="gh-corner-stamp">
-          8000 LP · Main 40–60 · Fusion / Xyz / Synchro
         </div>
 
         {modals}

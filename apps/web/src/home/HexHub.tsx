@@ -107,7 +107,7 @@ export function HexHub({
           <span className="gh-crest-shield">YUGI H5</span>
         </div>
 
-        <div className="gh-hex-slot gh-slot-ul">
+        <div className="gh-hex-slot gh-slot-l">
           <button
             type="button"
             className="gh-hex-btn gh-hex-decks"
@@ -120,21 +120,6 @@ export function HexHub({
             </span>
           </button>
           <span className="gh-hex-badge is-gold is-left">{activeDeckCount}</span>
-        </div>
-
-        <div className="gh-hex-slot gh-slot-ur">
-          <button
-            type="button"
-            className="gh-hex-btn gh-hex-bot"
-            disabled={!connected}
-            onClick={() => onAction('BOT')}
-          >
-            <HexFrame idPrefix="bot" />
-            <span className="gh-hex-content">
-              <span className="gh-hex-icon"><BotIcon /></span>
-              <span className="gh-hex-label">Đấu Bot</span>
-            </span>
-          </button>
         </div>
 
         <div className="gh-hex-slot is-center">
@@ -155,7 +140,7 @@ export function HexHub({
           </button>
         </div>
 
-        <div className="gh-hex-slot gh-slot-ll">
+        <div className="gh-hex-slot gh-slot-r">
           <button
             type="button"
             className="gh-hex-btn gh-hex-private"
@@ -170,35 +155,25 @@ export function HexHub({
           </button>
         </div>
 
-        <div className="gh-hex-slot gh-slot-lr">
-          <button
-            type="button"
-            className="gh-hex-btn gh-hex-collection"
-            onClick={() => onAction('COLLECTION')}
-          >
-            <HexFrame idPrefix="collection" />
-            <span className="gh-hex-content">
-              <span className="gh-hex-icon"><LibraryIcon /></span>
-              <span className="gh-hex-label">Thư Viện</span>
-            </span>
-          </button>
-          <span className="gh-hex-badge">{totalCards}</span>
-        </div>
-
-        <div className="gh-hex-slot gh-slot-b">
-          <button
-            type="button"
-            className="gh-hex-btn gh-hex-events"
-            onClick={() => onAction('EVENTS')}
-          >
-            <HexFrame idPrefix="events" />
-            <span className="gh-hex-content">
-              <span className="gh-hex-icon"><EventIcon /></span>
-              <span className="gh-hex-label">Sự Kiện</span>
-            </span>
-          </button>
-        </div>
       </div>
     </section>
+  );
+}
+export function LobbyActions({ connected, totalCards, onAction }: Omit<HexHubProps, 'activeDeckCount'>) {
+  const items = [
+    { id: 'BOT', label: 'Đấu Bot', icon: <BotIcon />, off: !connected },
+    { id: 'COLLECTION', label: 'Thư Viện', icon: <LibraryIcon />, off: false },
+    { id: 'EVENTS', label: 'Sự Kiện', icon: <EventIcon />, off: false },
+  ] as const;
+  return (
+    <nav className="gh-dock-actions" aria-label="Chế độ khác">
+      {items.map((item) => (
+        <button key={item.id} type="button" className="gh-orb" disabled={item.off} onClick={() => onAction(item.id)}>
+          <span className="gh-orb-disc">{item.icon}</span>
+          <span className="gh-orb-label">{item.label}</span>
+          {item.id === 'COLLECTION' && <span className="gh-orb-badge">{totalCards}</span>}
+        </button>
+      ))}
+    </nav>
   );
 }

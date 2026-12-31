@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { STARTER_CARDS } from '@card-game/game-core';
 import type { CardDefinition } from '@card-game/game-core';
 import type { DeckPreset } from '@card-game/protocol';
@@ -6,7 +6,7 @@ import { resolveCustomAceId } from './customDecks';
 import type { CustomDeck } from './customDecks';
 import { getCardArtSrc, getCardLevelLabel, getDeckInfo } from './homeData';
 
-const HERO_SPRITE_SRC: string | null = null;
+const HERO_SPRITE_SRC: string | null = '/images/hero-duelist.png';
 
 interface AceShowcaseProps {
   deckId: DeckPreset;
@@ -36,6 +36,23 @@ function pickFlankingCards(
   };
 }
 
+const HERO_LINES = [
+  'Sẵn sàng chưa? Bộ bài đang đợi bạn.',
+  'Một lá rút đúng lúc có thể lật cả trận.',
+  'Thử bộ bài mới với Bot trước nhé.',
+  'Chào mừng trở lại đấu trường.',
+];
+
+function HeroSprite({ src }: { src: string }) {
+  const [line, setLine] = useState(3);
+  return (
+    <button type="button" className="gh-hero-talk" onClick={() => setLine((n) => (n + 1) % HERO_LINES.length)}>
+      <img src={src} alt="Nhân vật dẫn đường" className="gh-hero-sprite" draggable={false} />
+      <span key={line} className="gh-hero-bubble">{HERO_LINES[line]}</span>
+    </button>
+  );
+}
+
 export function AceHeroBackdrop({ deckId, activeCustomDeck }: AceShowcaseProps) {
   const preset = getDeckInfo(deckId);
   const aceId = activeCustomDeck ? resolveCustomAceId(activeCustomDeck) : preset.aceId;
@@ -49,7 +66,7 @@ export function AceHeroBackdrop({ deckId, activeCustomDeck }: AceShowcaseProps) 
   );
 
   return (
-    <div className="gh-stage-zone" aria-hidden="true">
+    <div className="gh-stage-zone">
       <div className="gh-pedestal-stage">
         <div className="gh-summon-beam" />
         <svg className="gh-summon-ring" viewBox="0 0 360 360">
@@ -61,12 +78,7 @@ export function AceHeroBackdrop({ deckId, activeCustomDeck }: AceShowcaseProps) 
         </svg>
 
         {HERO_SPRITE_SRC ? (
-          <img
-            src={HERO_SPRITE_SRC}
-            alt=""
-            className="gh-hero-sprite"
-            draggable={false}
-          />
+          <HeroSprite src={HERO_SPRITE_SRC} />
         ) : (
           ace && (
             <div key={ace.id} className="gh-summon-group">
