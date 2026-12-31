@@ -62,6 +62,8 @@ function cloneState(state: GameState): GameState {
     spellTraps: p.spellTraps.map((c) => (c ? cloneCard(c) : null)),
     fieldSpell: p.fieldSpell ? cloneCard(p.fieldSpell) : null,
     graveyard: p.graveyard.map(cloneCard),
+    ...(p.banished ? { banished: p.banished.map(cloneCard) } : {}),
+    ...(p.optUsed ? { optUsed: { ...p.optUsed } } : {}),
   });
 
   return {
