@@ -1,3 +1,4 @@
+import { PACK_06_FIEND_DARK } from './pack06_fiend_dark';
 import { PACK_05_WARRIOR } from './pack05_warrior';
 import { PACK_04_SPELLCASTER } from './pack04_spellcaster';
 import { PACK_03_DRAGON } from './pack03_dragon';
@@ -11,6 +12,7 @@ export const STARTER_CARDS: Record<string, CardDefinition> = {
   ...PACK_03_DRAGON,
   ...PACK_04_SPELLCASTER,
   ...PACK_05_WARRIOR,
+  ...PACK_06_FIEND_DARK,
 };
 
 export const ALL_CARDS = STARTER_CARDS;
