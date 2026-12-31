@@ -525,8 +525,11 @@ export function dispatchCommand(
       destroyMonsterAtRef(state, ref, catalog, events, true);
     }
 
-    const faceDown = Boolean(command.faceDown);
-    const position = faceDown ? 'DEF' : command.position;
+    if (command.faceDown) {
+      throw new Error('Monsters cannot be set face-down');
+    }
+    const faceDown = false;
+    const position = command.position;
 
     player.hand.splice(handIdx, 1);
     player.normalSummonUsed = true;

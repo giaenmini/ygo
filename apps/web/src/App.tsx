@@ -1,5 +1,6 @@
 import { HomeHub } from './home/HomeHub';
-import { useEffect, useState } from 'react';
+import {useEffect, useState, useRef} from 'react';
+import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BOARD_SLOTS,
@@ -17,19 +18,28 @@ import type {
 import { formatCardEffect, formatWinReason } from './cardText';
 import { getCardArtUrl } from './lib/cardArt';
 import { useGameStore } from './store';
+import { resolveCustomAceId } from './home/customDecks';
+import { getDeckInfo } from './home/homeData';
 import type { LogEntry } from './store';
 import { BattleFx, LpValue } from './BattleFx';
 import { ArenaStage } from './vfx/ArenaStage';
-import { isSfxEnabled, playSfx, setSfxEnabled, unlockSfx } from './vfx/sfx';
-import { isBgmEnabled, setBgmEnabled, syncBgmPlayback, unlockBgmOnGesture } from './vfx/bgm';
-
-type SummonMode = 'ATK' | 'DEF' | 'SET';
+import './vfx/card-design.css';
+import { isSfxEnabled, playSfx, preloadSfx, setSfxEnabled, unlockSfx } from './vfx/sfx';
+import {
+  isBgmEnabled,
+  playResultMusic,
+  preloadResultMusic,
+  setBgmEnabled,
+  stopResultMusic,
+  syncBgmPlayback,
+  unlockBgmOnGesture,
+} from './vfx/bgm';
 
 type PendingAction =
   | { kind: 'NONE' }
-  | { kind: 'SUMMON_TRIBUTE'; card: CardInstance; mode: SummonMode; required: number; tributeIds: string[] }
-  | { kind: 'SUMMON'; card: CardInstance; mode: SummonMode; tributeIds: string[] }
-  | { kind: 'SUMMON_TARGET'; card: CardInstance; slotIndex: number; mode: SummonMode; tributeIds: string[] }
+  | { kind: 'SUMMON_TRIBUTE'; card: CardInstance; required: number; tributeIds: string[] }
+  | { kind: 'SUMMON'; card: CardInstance; tributeIds: string[] }
+  | { kind: 'SUMMON_TARGET'; card: CardInstance; slotIndex: number; tributeIds: string[] }
   | { kind: 'ST_READY'; card: CardInstance; canPlay: boolean; canSet: boolean }
   | { kind: 'ST_ACTIVATE'; card: CardInstance }
   | { kind: 'SPELL_TARGET'; card: CardInstance; side: 'ENEMY' | 'SELF' }
@@ -115,7 +125,7 @@ function isXyzMaterial(card: CardInstance, xyz: CardInstance): boolean {
 }
 
 function canXyz(xyz: CardInstance, snapshot: PlayerSnapshot): boolean {
-  if (snapshot.phase === 'BATTLE') return false;
+
   if (STARTER_CARDS[xyz.definitionId]?.monsterFrame !== 'XYZ') return false;
   const pool = getControlledMonsters(snapshot, snapshot.self.id).filter((m) => isXyzMaterial(m, xyz));
   if (pool.length < 2) return false;
@@ -154,7 +164,7 @@ function hasSynchroCombo(synchro: CardInstance, chosen: string[], snapshot: Play
 }
 
 function canSynchro(synchro: CardInstance, snapshot: PlayerSnapshot): boolean {
-  if (snapshot.phase === 'BATTLE') return false;
+
   if (STARTER_CARDS[synchro.definitionId]?.monsterFrame !== 'SYNCHRO') return false;
   return hasSynchroCombo(synchro, [], snapshot);
 }
@@ -171,7 +181,7 @@ function isSynchroMaterial(
 }
 
 function canActivateEffect(card: CardInstance, snapshot: PlayerSnapshot): boolean {
-  if (snapshot.phase === 'BATTLE') return false;
+
   const effect = STARTER_CARDS[card.definitionId]?.xyzEffect;
   if (!effect || card.isFaceDown || card.overlays.length === 0) return false;
   if (card.effectUsedTurn === snapshot.turnNumber) return false;
@@ -234,7 +244,7 @@ function findLiveCard(snapshot: PlayerSnapshot, target: CardInstance | null): Ca
 }
 
 function canPlaySpellNow(card: CardInstance, snapshot: PlayerSnapshot, fromHand: boolean): boolean {
-  if (snapshot.phase === 'BATTLE') return false;
+
   const def = STARTER_CARDS[card.definitionId];
   if (!def || def.kind !== 'SPELL' || !def.spellEffect) return false;
   if (snapshot.activePlayerId !== snapshot.self.id || snapshot.winnerId) return false;
@@ -258,7 +268,7 @@ function canPlaySpellNow(card: CardInstance, snapshot: PlayerSnapshot, fromHand:
 }
 
 function canSetCardNow(card: CardInstance, snapshot: PlayerSnapshot): boolean {
-  if (snapshot.phase === 'BATTLE') return false;
+
   const def = STARTER_CARDS[card.definitionId];
   if (!def || def.kind !== 'TRAP') return false;
   if (snapshot.activePlayerId !== snapshot.self.id || snapshot.winnerId) return false;
@@ -266,7 +276,7 @@ function canSetCardNow(card: CardInstance, snapshot: PlayerSnapshot): boolean {
 }
 
 function canSummonCardNow(card: CardInstance, snapshot: PlayerSnapshot): boolean {
-  if (snapshot.phase === 'BATTLE') return false;
+
   const def = STARTER_CARDS[card.definitionId];
   if (!def || def.kind !== 'MONSTER') return false;
   if (snapshot.activePlayerId !== snapshot.self.id || snapshot.winnerId) return false;
@@ -278,9 +288,118 @@ function canSummonCardNow(card: CardInstance, snapshot: PlayerSnapshot): boolean
   return true;
 }
 
-function modeToPos(mode: SummonMode): { position: MonsterPosition; faceDown: boolean } {
-  if (mode === 'SET') return { position: 'DEF', faceDown: true };
-  return { position: mode, faceDown: false };
+function getFaceDownTrapStatus(
+  card: CardInstance,
+  snapshot: PlayerSnapshot
+): 'NONE' | 'TRAP_ARMED' | 'TRAP_ALERT' {
+  if (!card.isFaceDown || snapshot.winnerId) return 'NONE';
+  const def = STARTER_CARDS[card.definitionId];
+  if (!def || def.kind !== 'TRAP' || !def.trapEffect) return 'NONE';
+  if (card.setTurn !== undefined && card.setTurn >= snapshot.turnNumber) return 'NONE';
+  if (snapshot.activePlayerId === snapshot.self.id) return 'NONE';
+
+  if (def.trapTrigger === 'ON_ATTACK') {
+    if (snapshot.turnNumber <= 1) return 'NONE';
+    const oppHasAttacker =
+      snapshot.opponent.board.some(
+        (s) => s !== null && !isHiddenCard(s) && s.position === 'ATK'
+      ) ||
+      snapshot.emz.some(
+        (m) =>
+          m !== null &&
+          m.controllerId === snapshot.opponent.id &&
+          !m.isFaceDown &&
+          m.position === 'ATK'
+      );
+    if (!oppHasAttacker) return 'NONE';
+    return snapshot.phase === 'BATTLE' ? 'TRAP_ALERT' : 'TRAP_ARMED';
+  }
+
+  if (def.trapTrigger === 'ON_SUMMON') {
+    return snapshot.phase !== 'BATTLE' ? 'TRAP_ARMED' : 'NONE';
+  }
+
+  return 'NONE';
+}
+
+function showActionToast(text: string) {
+  document.querySelectorAll('.drag-toast').forEach((n) => n.remove());
+  const el = document.createElement('div');
+  el.className = 'drag-toast';
+  el.textContent = text;
+  document.body.appendChild(el);
+  window.setTimeout(() => el.remove(), 1700);
+}
+
+function OpponentBossAvatar() {
+  return (
+    <svg className="opp-boss-svg" viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <radialGradient id="oppBgGlow" cx="50%" cy="46%" r="54%">
+          <stop offset="0%" stopColor="#6b1a24" />
+          <stop offset="58%" stopColor="#210912" />
+          <stop offset="100%" stopColor="#07050a" />
+        </radialGradient>
+        <linearGradient id="oppHelmMetal" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#677087" />
+          <stop offset="48%" stopColor="#252936" />
+          <stop offset="100%" stopColor="#101219" />
+        </linearGradient>
+        <linearGradient id="oppHornGold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#f5d98a" />
+          <stop offset="52%" stopColor="#a87630" />
+          <stop offset="100%" stopColor="#4f3311" />
+        </linearGradient>
+        <radialGradient id="oppEyeCore" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#fff0b5" />
+          <stop offset="35%" stopColor="#ff4747" />
+          <stop offset="100%" stopColor="#850c1a" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="64" height="64" fill="url(#oppBgGlow)" />
+      <path d="M18 26 L9 10 L21 19 Z" fill="url(#oppHornGold)" stroke="#1b1109" strokeWidth="1" />
+      <path d="M46 26 L55 10 L43 19 Z" fill="url(#oppHornGold)" stroke="#1b1109" strokeWidth="1" />
+      <path d="M32 7 L36 16 L32 19 L28 16 Z" fill="url(#oppHornGold)" stroke="#1b1109" strokeWidth="0.9" />
+      <path d="M16 25 L23 17 L32 14 L41 17 L48 25 L49 38 L42 50 L32 56 L22 50 L15 38 Z" fill="url(#oppHelmMetal)" stroke="#090a0f" strokeWidth="1.6" />
+      <path d="M19 27 L25 20 L32 18 L39 20 L45 27 L44 33 L32 29 L20 33 Z" fill="#131620" stroke="#7c879f" strokeWidth="0.6" strokeOpacity="0.45" />
+      <path d="M18 33 L32 30 L46 33 L43 44 L32 51 L21 44 Z" fill="#07050a" stroke="#a87630" strokeWidth="0.9" strokeOpacity="0.65" />
+      <path d="M32 30 L32 51" stroke="#3c4457" strokeWidth="1.2" />
+      <path d="M23 39 L28 43 L24 46 Z" fill="#2c3242" />
+      <path d="M41 39 L36 43 L40 46 Z" fill="#2c3242" />
+      <ellipse cx="32" cy="36" rx="11" ry="6" fill="url(#oppEyeCore)" />
+      <path d="M22.5 36 Q32 29.5 41.5 36 Q32 42.5 22.5 36 Z" fill="#2d070e" stroke="#f0a25d" strokeWidth="1.1" />
+      <circle cx="32" cy="36" r="3.4" fill="#ff3c42" />
+      <ellipse cx="32" cy="36" rx="1.2" ry="3.1" fill="#fff2c2" />
+      <path d="M32 14 L32 28" stroke="#f2d488" strokeWidth="1.2" strokeOpacity="0.7" />
+      <circle cx="32" cy="24" r="1.8" fill="#d93844" stroke="#f5d98a" strokeWidth="0.7" />
+    </svg>
+  );
+}
+
+function HandCardsIcon() {
+  return (
+    <svg className="opp-hand-icon" viewBox="0 0 24 20" aria-hidden="true">
+      <rect x="2" y="3.5" width="9" height="13" rx="1.4" transform="rotate(-14 6.5 10)" fill="#2a1d32" stroke="#c9a24b" strokeWidth="1.2" />
+      <rect x="7.5" y="2.2" width="9" height="13.5" rx="1.4" fill="#3a212e" stroke="#e4c171" strokeWidth="1.25" />
+      <rect x="13" y="3.5" width="9" height="13" rx="1.4" transform="rotate(14 17.5 10)" fill="#2a1d32" stroke="#c9a24b" strokeWidth="1.2" />
+      <path d="M12 6.2 L13.8 9 L12 11.8 L10.2 9 Z" fill="#f2d388" />
+    </svg>
+  );
+}
+
+function GyTopArt({ card }: { card: CardInstance | undefined }) {
+  const [failedId, setFailedId] = useState<string | null>(null);
+  if (!card || failedId === card.definitionId) return null;
+  return (
+    <img
+      key={card.definitionId}
+      src={getCardArtUrl(card.definitionId)}
+      alt=""
+      className="pile-gy-art"
+      draggable={false}
+      onError={() => setFailedId(card.definitionId)}
+    />
+  );
 }
 
 function CardArtwork({ cardId, name }: { cardId: string; name: string }) {
@@ -306,8 +425,15 @@ interface CardTileProps {
   card: CardInstance;
   selected?: boolean;
   highlight?: 'NONE' | 'ACTION' | 'TARGET' | 'ATTACK' | 'TRIBUTE';
+  glow?: 'NONE' | 'SUMMON' | 'SPELL' | 'TRAP' | 'MATERIAL';
   disabled?: boolean;
   compact?: boolean;
+  ownerSide?: 'self' | 'opp';
+  slotIndex?: number;
+  canAttackNow?: boolean;
+  canChangePos?: boolean;
+  attackLock?: string;
+  onDoubleClick?: () => void;
   hasEffectReady?: boolean;
   onClick?: () => void;
   onInspect?: () => void;
@@ -361,13 +487,49 @@ function CardPreview({ card, left, top }: { card: CardInstance; left: number; to
   );
 }
 
+function CardEmblem({ kind, isField }: { kind: 'SPELL' | 'TRAP'; isField: boolean }) {
+  if (kind === 'TRAP') {
+    return (
+      <span className="card-emblem card-emblem-trap" title="Bài Bẫy" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 3c4.6 0 8.2 3.3 8.2 7.5 0 4.8-3.8 8.3-8.6 8.3-3.1 0-5.4-2.1-5.4-4.8 0-2.5 1.9-4.3 4.3-4.3 1.9 0 3.2 1.3 3.2 2.9 0 1.4-1 2.4-2.3 2.4" />
+        </svg>
+      </span>
+    );
+  }
+  if (isField) {
+    return (
+      <span className="card-emblem card-emblem-field" title="Phép Sân" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="8" />
+          <polygon points="12,5 15.6,12 12,19 8.4,12" fill="currentColor" fillOpacity="0.32" />
+        </svg>
+      </span>
+    );
+  }
+  return (
+    <span className="card-emblem card-emblem-spell" title="Bài Phép" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2l2.1 6.2L20 10.3l-5.9 2.1L12 18.6l-2.1-6.2L4 10.3l5.9-2.1L12 2zm5.6 12.2l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1 1-2.8z" />
+      </svg>
+    </span>
+  );
+}
+
 function CardTile({
   card,
   selected = false,
   highlight = 'NONE',
+  glow = 'NONE',
   disabled = false,
   compact = false,
   hasEffectReady = false,
+  ownerSide,
+  slotIndex,
+  canAttackNow = false,
+  canChangePos = false,
+  attackLock,
+  onDoubleClick,
   onClick,
   onInspect,
 }: CardTileProps) {
@@ -375,7 +537,16 @@ function CardTile({
   const [preview, setPreview] = useState<{ left: number; top: number } | null>(null);
   if (!def) return null;
 
+  const isMonster = def.kind === 'MONSTER';
   const isField = def.kind === 'SPELL' && def.spellKind === 'FIELD';
+  const isExtra =
+    def.monsterFrame === 'FUSION' ||
+    def.monsterFrame === 'XYZ' ||
+    def.monsterFrame === 'SYNCHRO';
+  const isEffectMonster =
+    isMonster &&
+    !isExtra &&
+    (def.monsterFrame === 'EFFECT' || (!def.monsterFrame && Boolean(def.monsterEffect)));
   const kindClass =
     def.kind === 'TRAP'
       ? 'card-trap'
@@ -388,10 +559,13 @@ function CardTile({
   const classes = [
     'card',
     kindClass,
+    isMonster ? 'card-is-monster' : 'card-is-st',
+    isMonster && !isExtra ? (isEffectMonster ? 'card-effect' : 'card-normal') : '',
     def.monsterFrame === 'FUSION' ? 'card-fusion' : '',
     def.monsterFrame === 'XYZ' ? 'card-xyz' : '',
     def.monsterFrame === 'SYNCHRO' ? 'card-synchro' : '',
     compact ? 'card-compact' : '',
+    isMonster && (def.level ?? 0) >= 7 ? 'card-boss' : '',
     card.position === 'DEF' ? 'card-def' : '',
     card.isFaceDown ? 'card-facedown-self' : '',
     selected ? 'card-selected' : '',
@@ -399,6 +573,9 @@ function CardTile({
     highlight === 'TARGET' ? 'card-target' : '',
     highlight === 'ATTACK' ? 'card-ready-attack' : '',
     highlight === 'TRIBUTE' ? 'card-tribute' : '',
+    glow === 'SUMMON' || glow === 'MATERIAL' ? 'card-glow-summon' : '',
+    glow === 'SPELL' ? 'card-glow-spell' : '',
+    glow === 'TRAP' ? 'card-glow-trap' : '',
     disabled ? 'card-dim' : '',
     hasEffectReady ? 'card-effect-ready' : '',
     !onClick ? 'card-inert' : '',
@@ -406,27 +583,11 @@ function CardTile({
     .filter(Boolean)
     .join(' ');
 
-  const topLeft =
-    def.kind === 'MONSTER'
-      ? def.rank !== undefined
-        ? `R${def.rank}${card.overlays.length > 0 ? ` ◆${card.overlays.length}` : ''}`
-        : `★${def.level ?? 4}${def.isTuner ? 'T' : ''}`
-      : def.kind === 'TRAP'
-        ? 'TRAP'
-        : isField
-          ? 'FLD'
-          : 'SPL';
-
-  const topRight =
-    def.kind === 'MONSTER'
-      ? card.isFaceDown
-        ? 'ÚP'
-        : (card.position ?? 'ATK')
-      : def.kind === 'TRAP'
-        ? 'SET'
-        : isField
-          ? 'SÂN'
-          : 'ACT';
+  const starCount = Math.max(1, Math.min(12, def.rank ?? def.level ?? 4));
+  const compactBadge =
+    def.rank !== undefined
+      ? `R${def.rank}${card.overlays.length > 0 ? ` \u25c6${card.overlays.length}` : ''}`
+      : `\u2605${def.level ?? 4}`;
 
   return (
     <button
@@ -450,40 +611,84 @@ function CardTile({
       onPointerLeave={() => setPreview(null)}
       onMouseEnter={onInspect}
       onFocus={onInspect}
+      onDoubleClick={onDoubleClick}
       data-iid={card.instanceId}
+      data-owner={ownerSide}
+      data-slot-index={slotIndex !== undefined ? String(slotIndex) : undefined}
+      data-pos={isMonster ? (card.position ?? 'ATK') : undefined}
+      data-can-attack={canAttackNow ? 'true' : undefined}
+      data-can-rotate={canChangePos ? 'true' : undefined}
+      data-attack-lock={attackLock}
     >
-      <div className="card-top">
-        <span
-          className={`card-badge ${
-            def.kind === 'MONSTER' ? 'badge-lv' : def.kind === 'TRAP' ? 'badge-trap' : isField ? 'badge-field' : 'badge-spell'
-          }`}
-        >
-          {topLeft}
+      <div className="card-name-row">
+        <span className="card-name" title={def.name}>
+          {def.name}
         </span>
-        <span className={`card-kind ${card.position === 'DEF' ? 'card-kind-def' : ''}`}>
-          {hasEffectReady && <span className="card-fx-pip">FX</span>}
-          {topRight}
-        </span>
+        {def.kind !== 'MONSTER' && <CardEmblem kind={def.kind} isField={isField} />}
       </div>
+
+      {isMonster && (
+        <div
+          className={`card-stars-row${def.rank !== undefined ? ' is-rank' : ''}${def.isTuner ? ' is-tuner' : ''}${starCount >= 9 ? ' is-dense' : ''}`}
+          aria-label={def.rank !== undefined ? `Rank ${starCount}` : `Cấp ${starCount}`}
+        >
+          <div className="card-stars-list">
+            {Array.from({ length: starCount }).map((_, idx) => (
+              <span key={idx} className="card-star">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 2.2l2.9 6.26 6.84.74-5.12 4.62 1.4 6.72L12 17.15l-6.02 3.39 1.4-6.72L2.26 9.2l6.84-.74L12 2.2z" />
+                </svg>
+              </span>
+            ))}
+          </div>
+          {def.rank !== undefined && card.overlays.length > 0 && (
+            <span className="card-overlay-pip">&#9670;{card.overlays.length}</span>
+          )}
+        </div>
+      )}
+
+      {isMonster && (
+        <div className="card-compact-top">
+          <span className="card-badge badge-lv">{compactBadge}</span>
+          <span className="card-compact-right">
+            {hasEffectReady && (
+              <span className="card-compact-icon card-compact-fx" title="Có thể kích hoạt hiệu ứng">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7z" />
+                </svg>
+              </span>
+            )}
+            {card.isFaceDown ? (
+              <span className="card-compact-down">ÚP</span>
+            ) : card.position === 'DEF' ? (
+              <span className="card-compact-icon card-compact-def" title="Thế Phòng thủ">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 3l8 3.2v5.4c0 4.6-3.2 8.7-8 9.9-4.8-1.2-8-5.3-8-9.9V6.2L12 3z" />
+                </svg>
+              </span>
+            ) : null}
+          </span>
+        </div>
+      )}
 
       <div className="card-art">
         <CardArtwork key={def.id} cardId={def.id} name={def.name} />
       </div>
 
-      <div className="card-name" title={def.name}>
-        {def.name}
-      </div>
-
-      {def.kind === 'MONSTER' ? (
+      {isMonster && (
         <div className="card-stats">
-          <span className="stat-atk">A {card.currentAttack}</span>
-          <span className="stat-def">D {card.currentDefense}</span>
-        </div>
-      ) : (
-        <div className={`card-stats ${def.kind === 'TRAP' ? 'card-stats-trap' : 'card-stats-spell'}`}>
-          <span>{def.kind === 'TRAP' ? 'BẪY' : isField ? 'SÂN' : 'PHÉP'}</span>
+          <span className="stat-atk">
+            <small>ATK</small>
+            <strong>{card.currentAttack}</strong>
+          </span>
+          <span className="stat-sep" aria-hidden="true" />
+          <span className="stat-def">
+            <small>DEF</small>
+            <strong>{card.currentDefense}</strong>
+          </span>
         </div>
       )}
+
       {preview && <CardPreview card={card} left={preview.left} top={preview.top} />}
     </button>
   );
@@ -492,16 +697,22 @@ function CardTile({
 function HiddenMonsterTile({
   label,
   highlightTarget,
+  ownerSide,
+  slotIndex,
   onClick,
 }: {
   label: string;
   highlightTarget: boolean;
+  ownerSide?: 'self' | 'opp';
+  slotIndex?: number;
   onClick?: () => void;
 }) {
   return (
     <button
       type="button"
       className={`hidden-card-tile ${highlightTarget ? 'card-target' : ''}`}
+      data-owner={ownerSide}
+      data-slot-index={slotIndex !== undefined ? String(slotIndex) : undefined}
       onClick={onClick}
     >
       <div className="hidden-card-inner">
@@ -525,7 +736,7 @@ function SpellTrapSquare({
   emptyLabel: string;
   isField?: boolean;
   isSelf: boolean;
-  highlight?: 'NONE' | 'SET' | 'PLAY' | 'TARGET';
+  highlight?: 'NONE' | 'SET' | 'PLAY' | 'TARGET' | 'TRAP_ARMED' | 'TRAP_ALERT';
   selected?: boolean;
   onClick?: () => void;
   onInspect?: (card: CardInstance) => void;
@@ -536,6 +747,8 @@ function SpellTrapSquare({
     highlight === 'SET' ? 'slot-summon' : '',
     highlight === 'PLAY' ? 'st-ready' : '',
     highlight === 'TARGET' ? 'st-target' : '',
+    highlight === 'TRAP_ARMED' ? 'st-trap-armed' : '',
+    highlight === 'TRAP_ALERT' ? 'st-trap-alert' : '',
     selected ? 'card-selected' : '',
   ]
     .filter(Boolean)
@@ -682,14 +895,16 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
     opponentName,
     opponentConnected,
     roomCode,
+    deckId,
+    customDecks,
+    activeCustomDeckId,
     turnDeadline,
     logs,
     errorMessage,
-    sendCommand,
+    sendCommand: sendRawCommand,
     resetToLobby,
   } = useGameStore();
 
-  const [summonMode, setSummonMode] = useState<SummonMode>('ATK');
   const [pending, setPending] = useState<PendingAction>({ kind: 'NONE' });
   const [timeLeft, setTimeLeft] = useState(0);
   const [listModal, setListModal] = useState<{ title: string; cards: CardInstance[]; emptyText: string } | null>(null);
@@ -697,10 +912,26 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
   const [showLogModal, setShowLogModal] = useState(false);
   const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
   const [bgmOn, setBgmOn] = useState(() => isBgmEnabled());
+  const openingDrawDone = useGameStore((s) => s.openingDrawDone);
+
+  const myDeck = customDecks.find((d) => d.id === activeCustomDeckId);
+  const myAceId = myDeck ? resolveCustomAceId(myDeck) : getDeckInfo(deckId).aceId;
 
   const isMyTurn = snapshot.activePlayerId === snapshot.self.id && !snapshot.winnerId;
   const enemyHasMonsters = enemyHasAnyMonster(snapshot);
   const canAttackTurn = snapshot.turnNumber > 1 && snapshot.phase !== 'MAIN2';
+
+  const sendCommand = (command: Parameters<typeof sendRawCommand>[0]) => {
+    if (
+      snapshot.phase === 'BATTLE' &&
+      command.type !== 'ATTACK' &&
+      command.type !== 'END_TURN' &&
+      command.type !== 'NEXT_PHASE'
+    ) {
+      sendRawCommand({ type: 'NEXT_PHASE' });
+    }
+    sendRawCommand(command);
+  };
 
   const pendingCard = pending.kind === 'NONE' ? null : pending.card;
   const xyzAvailable = snapshot.self.extraDeck.some((x) => canXyz(x, snapshot));
@@ -712,13 +943,136 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
     setPending({ kind: 'NONE' });
   }, [snapshot.turnNumber, snapshot.activePlayerId, snapshot.winnerId, snapshot.phase]);
 
+  const directRef = useRef({
+    snapshot,
+    isMyTurn,
+    canAttackTurn,
+    enemyHasMonsters,
+    sendCommand,
+    setPending,
+  });
+  directRef.current = {
+    snapshot,
+    isMyTurn,
+    canAttackTurn,
+    enemyHasMonsters,
+    sendCommand,
+    setPending,
+  };
+
+  useEffect(() => {
+    const onCardAction = (ev: Event) => {
+      const detail = (ev as CustomEvent<{
+        type: 'ATTACK_TARGET' | 'ATTACK_DIRECT' | 'CHANGE_POS';
+        attackerId?: string;
+        targetId?: string;
+        targetSlot?: number;
+        instanceId?: string;
+        desired?: 'ATK' | 'DEF';
+      }>).detail;
+      if (!detail) return;
+      const cur = directRef.current;
+      const snap = cur.snapshot;
+
+      if (!cur.isMyTurn) {
+        showActionToast('Chưa đến lượt của bạn');
+        return;
+      }
+
+      if (detail.type === 'CHANGE_POS' && detail.instanceId) {
+        const monster = getControlledMonsters(snap, snap.self.id).find(
+          (m) => m.instanceId === detail.instanceId
+        );
+        if (!monster) return;
+        if (detail.desired && monster.position === detail.desired) return;
+        if (monster.summonedTurn === snap.turnNumber) {
+          showActionToast('Quái vừa triệu hồi trong lượt này chưa đổi thế được');
+          return;
+        }
+        if (monster.hasAttacked) {
+          showActionToast('Quái đã tấn công trong lượt này không thể đổi thế');
+          return;
+        }
+        if (monster.hasChangedPosition) {
+          showActionToast('Mỗi quái chỉ đổi thế được 1 lần mỗi lượt');
+          return;
+        }
+        unlockSfx();
+        playSfx('uiClick');
+        cur.sendCommand({ type: 'CHANGE_POSITION', instanceId: monster.instanceId });
+        cur.setPending({ kind: 'NONE' });
+        return;
+      }
+
+      if ((detail.type === 'ATTACK_TARGET' || detail.type === 'ATTACK_DIRECT') && detail.attackerId) {
+        if (snap.turnNumber === 1) {
+          showActionToast('Lượt đầu tiên không được tấn công');
+          return;
+        }
+        if (snap.phase === 'MAIN2') {
+          showActionToast('Đã ở Main Phase 2 — không thể tấn công tiếp');
+          return;
+        }
+        const attacker = getControlledMonsters(snap, snap.self.id).find(
+          (m) => m.instanceId === detail.attackerId
+        );
+        if (!attacker || attacker.isFaceDown || attacker.position !== 'ATK') {
+          showActionToast('Chỉ quái ở thế ATK mới tấn công được');
+          return;
+        }
+        if (attacker.hasAttacked) {
+          showActionToast('Quái này đã tấn công trong lượt');
+          return;
+        }
+        if (detail.type === 'ATTACK_DIRECT') {
+          if (cur.enemyHasMonsters) {
+            showActionToast('Kéo thẳng vào 1 quái đối thủ để tấn công');
+            return;
+          }
+          unlockSfx();
+          cur.sendCommand({ type: 'ATTACK', attackerId: attacker.instanceId });
+          cur.setPending({ kind: 'NONE' });
+          return;
+        }
+        unlockSfx();
+        cur.sendCommand({
+          type: 'ATTACK',
+          attackerId: attacker.instanceId,
+          targetId: detail.targetId,
+          targetSlot: detail.targetSlot,
+        });
+        cur.setPending({ kind: 'NONE' });
+      }
+    };
+
+    window.addEventListener('ygo:card-action', onCardAction);
+    return () => window.removeEventListener('ygo:card-action', onCardAction);
+  }, []);
+
+  const winnerId = snapshot.winnerId;
+  const selfId = snapshot.self.id;
+
+  useEffect(() => {
+    preloadSfx();
+    preloadResultMusic();
+  }, []);
+
   useEffect(() => {
     unlockBgmOnGesture();
-    syncBgmPlayback(true);
     return () => {
       syncBgmPlayback(false);
+      stopResultMusic();
     };
   }, []);
+
+  useEffect(() => {
+    if (winnerId) {
+      playResultMusic(winnerId === selfId ? 'WIN' : 'LOSE');
+      return;
+    }
+    stopResultMusic();
+    syncBgmPlayback(true);
+  }, [winnerId, selfId]);
 
   useEffect(() => {
     const tick = () => {
@@ -755,7 +1109,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
       fusionId: pending.fusion.instanceId,
       materialIds: pending.materialIds,
       emzIndex,
-      position: summonMode === 'DEF' ? 'DEF' : 'ATK',
+      position: 'ATK',
     });
     setPending({ kind: 'NONE' });
   };
@@ -775,7 +1129,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
       instanceId: pending.card.instanceId,
       materialIds: pending.materialIds,
       emzIndex,
-      position: summonMode === 'DEF' ? 'DEF' : 'ATK',
+      position: 'ATK',
     });
     setPending({ kind: 'NONE' });
   };
@@ -797,7 +1151,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
       instanceId: pending.card.instanceId,
       materialIds: pending.materialIds,
       emzIndex,
-      position: summonMode === 'DEF' ? 'DEF' : 'ATK',
+      position: 'ATK',
     });
     setPending({ kind: 'NONE' });
   };
@@ -846,9 +1200,9 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
       if (!canSummonCardNow(card, snapshot)) return;
       const req = getRequiredTributes(def.level);
       if (req > 0) {
-        setPending({ kind: 'SUMMON_TRIBUTE', card, mode: summonMode, required: req, tributeIds: [] });
+        setPending({ kind: 'SUMMON_TRIBUTE', card, required: req, tributeIds: [] });
       } else {
-        setPending({ kind: 'SUMMON', card, mode: summonMode, tributeIds: [] });
+        setPending({ kind: 'SUMMON', card, tributeIds: [] });
       }
       return;
     }
@@ -900,7 +1254,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
         ? pending.tributeIds.filter((id) => id !== monster.instanceId)
         : [...pending.tributeIds, monster.instanceId];
       if (next.length >= pending.required) {
-        setPending({ kind: 'SUMMON', card: pending.card, mode: pending.mode, tributeIds: next });
+        setPending({ kind: 'SUMMON', card: pending.card, tributeIds: next });
       } else {
         setPending({ ...pending, tributeIds: next });
       }
@@ -913,13 +1267,11 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
         (monster === null || pending.tributeIds.includes(monster.instanceId));
       if (!canPlaceHere) return;
       const def = STARTER_CARDS[pending.card.definitionId];
-      const { position, faceDown } = modeToPos(pending.mode);
-      if (!faceDown && def?.monsterEffect?.type === 'DESTROY_OPP_MONSTER' && enemyHasMonsters) {
+      if (def?.monsterEffect?.type === 'DESTROY_OPP_MONSTER' && enemyHasMonsters) {
         setPending({
           kind: 'SUMMON_TARGET',
           card: pending.card,
           slotIndex,
-          mode: pending.mode,
           tributeIds: pending.tributeIds,
         });
         return;
@@ -928,8 +1280,8 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
         type: 'NORMAL_SUMMON',
         instanceId: pending.card.instanceId,
         slotIndex,
-        position,
-        faceDown,
+        position: 'ATK',
+        faceDown: false,
         tributeIds: pending.tributeIds,
       });
       setPending({ kind: 'NONE' });
@@ -954,7 +1306,6 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
 
     const canAttack = canAttackTurn && !monster.isFaceDown && monster.position === 'ATK' && !monster.hasAttacked;
     const canChangePos =
-      snapshot.phase !== 'BATTLE' &&
       monster.summonedTurn !== snapshot.turnNumber && !monster.hasAttacked && !monster.hasChangedPosition;
 
     if (canAttack || canChangePos || canActivateEffect(monster, snapshot)) {
@@ -970,13 +1321,12 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
     const targetSlot = slot && isHiddenCard(slot) ? slotIndex : undefined;
 
     if (pending.kind === 'SUMMON_TARGET' && slot) {
-      const { position, faceDown } = modeToPos(pending.mode);
       sendCommand({
         type: 'NORMAL_SUMMON',
         instanceId: pending.card.instanceId,
         slotIndex: pending.slotIndex,
-        position,
-        faceDown,
+        position: 'ATK',
+        faceDown: false,
         tributeIds: pending.tributeIds,
         targetId,
         targetSlot,
@@ -1040,7 +1390,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
       return `Chọn ${pending.required - pending.tributeIds.length} quái để hiến tế`;
     }
     if (pending.kind === 'SUMMON') {
-      return `Chọn ô trống để ${pending.mode === 'SET' ? 'úp quái' : `gọi (${pending.mode})`}`;
+      return 'Chọn ô trống để triệu hồi (ATK)';
     }
     if (pending.kind === 'SUMMON_TARGET') return 'Chọn 1 quái địch để phá hủy';
     if (pending.kind === 'ST_READY') {
@@ -1072,11 +1422,11 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
     if (pending.kind === 'EFFECT_TARGET') return 'Chọn 1 lá úp ở ô Phép/Bẫy địch';
     if (pending.kind === 'MONSTER_ACTION') {
       if (pending.canAttack) {
-        return enemyHasMonsters ? 'Chọn quái địch để đánh' : 'Chọn ô trống đánh thẳng';
+        return enemyHasMonsters ? 'Kéo vào quái địch hoặc bấm để đánh' : 'Kéo qua giữa sân hoặc bấm để đánh thẳng';
       }
-      return 'Chọn hành động cho quái này';
+      return 'Bấm icon xoay hoặc kéo xuống/lên để đổi thế';
     }
-    if (snapshot.phase === 'BATTLE') return 'Battle Phase: chọn quái để tấn công';
+    if (snapshot.phase === 'BATTLE') return 'Battle: kéo quái ATK đánh tiếp, hoặc chơi lá khác / Kết thúc';
     if (snapshot.phase === 'MAIN2') return 'Main Phase 2: triệu hồi, dùng Phép hoặc kết thúc lượt';
     return canAttackTurn
       ? snapshot.self.normalSummonUsed
@@ -1142,8 +1492,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
         }}
       >
         {card ? (
-          <CardTile
-            card={card}
+          <><CardTile card={card}
             compact
             selected={
               (pending.kind === 'SUMMON_TRIBUTE' && pending.tributeIds.includes(card.instanceId)) ||
@@ -1156,8 +1505,59 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             highlight={isTarget ? 'TARGET' : isTribute || isMaterial || isXyzCandidate || isSynchroCandidate ? 'TRIBUTE' : 'NONE'}
             hasEffectReady={pending.kind === 'NONE' && canUseFx}
             onInspect={() => setInspectedCard(card)}
+            ownerSide={isMine ? 'self' : 'opp'}
+            canAttackNow={isMine && isMyTurn && canAttackTurn && !card.isFaceDown && card.position === 'ATK' && !card.hasAttacked}
+            canChangePos={isMine && isMyTurn && card.summonedTurn !== snapshot.turnNumber && !card.hasAttacked && !card.hasChangedPosition}
+            attackLock={
+              !isMine
+                ? undefined
+                : !isMyTurn
+                  ? 'NOT_TURN'
+                  : card.position !== 'ATK'
+                    ? 'DEF'
+                    : snapshot.turnNumber === 1
+                      ? 'TURN1'
+                      : snapshot.phase === 'MAIN2'
+                        ? 'MAIN2'
+                        : card.hasAttacked
+                          ? 'ATTACKED'
+                          : undefined
+            }
+            onDoubleClick={
+              isMine
+                ? () =>
+                    window.dispatchEvent(
+                      new CustomEvent('ygo:card-action', {
+                        detail: { type: 'CHANGE_POS', instanceId: card.instanceId },
+                      })
+                    )
+                : undefined
+            }
             onClick={() => (isMine ? handleSelfMonsterClick(-1, card) : handleOpponentMonsterClick(-1, card))}
-          />
+          />{isMine &&
+            pending.kind === 'MONSTER_ACTION' &&
+            pending.card.instanceId === card.instanceId &&
+            card.summonedTurn !== snapshot.turnNumber &&
+            !card.hasAttacked &&
+            !card.hasChangedPosition && (
+              <button
+                type="button"
+                className="mon-rotate-fab"
+                title={card.position === 'ATK' ? 'Đổi sang Phòng thủ (DEF)' : 'Đổi sang Tấn công (ATK)'}
+                aria-label={card.position === 'ATK' ? 'Đổi sang DEF' : 'Đổi sang ATK'}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  unlockSfx();
+                  playSfx('uiClick');
+                  sendCommand({ type: 'CHANGE_POSITION', instanceId: card.instanceId });
+                  setPending({ kind: 'NONE' });
+                }}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 0 0-7.75 6h2.08A6 6 0 0 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35zM12 18a6 6 0 0 1-5.67-4H4.25A8 8 0 0 0 12 20c3.31 0 6.15-2.02 7.36-4.9l-1.9-.65A6 6 0 0 1 12 18z" />
+                </svg>
+              </button>
+            )}</>
         ) : (
           <span className="slot-empty">EMZ-{emzIdx + 1}</span>
         )}
@@ -1172,20 +1572,36 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
         <ArenaStage snapshot={snapshot} />
         <header className="hud-bar hud-top">
           <div className="hud-identity">
-            <span className="hud-name">{opponentName}</span>
-            {roomCode && <span className="room-tag">#{roomCode}</span>}
-            {!opponentConnected && <span className="warn-badge">MẤT KN</span>}
-            <div className="opp-hand-inline" title={`Tay đối thủ: ${snapshot.opponent.handCount} lá`}>
-              <div className="card-backs">
-                {Array.from({ length: snapshot.opponent.handCount }).map((_, idx) => (
-                  <div key={idx} className="card-back" />
-                ))}
-              </div>
-              <span className="stat-meta">{snapshot.opponent.handCount}</span>
+            <span className="hud-avatar hud-avatar-opp" aria-hidden="true">
+              <span className="hud-avatar-inner">
+                <OpponentBossAvatar />
+              </span>
+            </span>
+            <div className="hud-name-row">
+              <span className="hud-name">{opponentName}</span>
+              {roomCode && <span className="room-tag">#{roomCode}</span>}
+              {!opponentConnected && <span className="warn-badge">MẤT KN</span>}
+            </div>
+            <div className="opp-hand-inline" title={`Bài trên tay đối thủ: ${snapshot.opponent.handCount} lá`}>
+              <HandCardsIcon />
+              <span className="opp-hand-count">{snapshot.opponent.handCount}</span>
             </div>
           </div>
           <div className="hud-stats">
-            <span className="stat-lp"><LpValue value={snapshot.opponent.hp} /></span>
+            <span
+              className={`stat-lp stat-lp-opp${snapshot.opponent.hp <= 2000 && snapshot.opponent.hp > 0 ? ' is-low' : ''}`}
+              style={{ '--lp': Math.min(1, Math.max(0, snapshot.opponent.hp / 8000)) } as CSSProperties}
+            >
+              <span className="lp-track" aria-hidden="true">
+                <span
+                  className={`lp-fill${snapshot.opponent.hp <= 0 ? ' is-empty' : ''}`}
+                  style={{ width: `${Math.min(100, Math.max(0, (snapshot.opponent.hp / 8000) * 100))}%` }}
+                />
+              </span>
+              <span className="lp-text">
+                <LpValue value={snapshot.opponent.hp} />
+              </span>
+            </span>
             <details className="hud-menu"><summary aria-label="Menu">&#9776;</summary><div className="hud-menu-list"><button
               type="button"
               className="mini-btn battle-log-btn"
@@ -1230,13 +1646,13 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
         <div className="field-wings">
           <div className="wing-left">
             <div className="stack-group">
-              <div className="pile-box">
+              <div className="pile-box pile-deck" data-empty={snapshot.opponent.deckCount === 0 ? 'true' : 'false'}>
                 <span className="pile-label">DECK</span>
                 <span className="pile-count">{snapshot.opponent.deckCount}</span>
               </div>
               <button
                 type="button"
-                className="pile-box pile-btn"
+                className={`pile-box pile-btn pile-gy${snapshot.opponent.graveyard.length > 0 ? ' has-cards' : ''}`}
                 onClick={() =>
                   setListModal({
                     title: `Mộ ${opponentName}`,
@@ -1245,48 +1661,66 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                   })
                 }
               >
+                <GyTopArt card={snapshot.opponent.graveyard[snapshot.opponent.graveyard.length - 1]} />
                 <span className="pile-label">GY</span>
                 <span className="pile-count">{snapshot.opponent.graveyard.length}</span>
               </button>
-              <div className="pile-box pile-extra">
+              <div className="pile-box pile-extra" data-empty={snapshot.opponent.extraDeckCount === 0 ? 'true' : 'false'}>
                 <span className="pile-label">EXTRA</span>
                 <span className="pile-count">{snapshot.opponent.extraDeckCount}</span>
               </div>
             </div>
 
-            <div className="stack-group">
-              <button
-                type="button"
-                className="pile-box pile-btn pile-extra"
-                onClick={() =>
-                  setListModal({
-                    title: 'Extra Deck của bạn',
-                    cards: snapshot.self.extraDeck,
-                    emptyText: 'Chưa có quái Fusion / Synchro / Xyz / Link (sẽ nạp ở v0.3+).',
-                  })
+            <div className="st-cluster">
+              {Array.from({ length: SPELL_TRAP_SLOTS }).map((_, idx) => {
+                const card = snapshot.self.spellTraps[idx] ?? null;
+                const canSetHere = pending.kind === 'ST_READY' && pending.canSet && !card;
+                const canFlipPlay =
+                  card !== null && card.isFaceDown && canPlaySpellNow(card, snapshot, false);
+                const trapStatus =
+                  card !== null && card.isFaceDown
+                    ? getFaceDownTrapStatus(card, snapshot)
+                    : 'NONE';
+                return (
+                  <SpellTrapSquare
+                    key={`self_st_${idx}`}
+                    slot={card}
+                    emptyLabel={`P${idx + 1}`}
+                    isSelf
+                    highlight={
+                      canSetHere
+                        ? 'SET'
+                        : canFlipPlay
+                          ? 'PLAY'
+                          : trapStatus !== 'NONE'
+                            ? trapStatus
+                            : 'NONE'
+                    }
+                    selected={pending.kind === 'ST_ACTIVATE' && card !== null && pending.card.instanceId === card.instanceId}
+                    onInspect={(c) => setInspectedCard(c)}
+                    onClick={() => handleSelfStSlotClick(idx, card, false)}
+                  />
+                );
+              })}
+              <SpellTrapSquare
+                slot={snapshot.self.fieldSpell}
+                emptyLabel="FLD"
+                isField
+                isSelf
+                highlight={
+                  snapshot.self.fieldSpell?.isFaceDown &&
+                  canPlaySpellNow(snapshot.self.fieldSpell, snapshot, false)
+                    ? 'PLAY'
+                    : 'NONE'
                 }
-              >
-                <span className="pile-label">EXTRA</span>
-                <span className="pile-count">{snapshot.self.extraDeck.length}</span>
-              </button>
-              <button
-                type="button"
-                className="pile-box pile-btn"
-                onClick={() =>
-                  setListModal({
-                    title: 'Mộ của bạn',
-                    cards: snapshot.self.graveyard,
-                    emptyText: 'Mộ bài đang trống.',
-                  })
+                selected={
+                  pending.kind === 'ST_ACTIVATE' &&
+                  snapshot.self.fieldSpell !== null &&
+                  pending.card.instanceId === snapshot.self.fieldSpell.instanceId
                 }
-              >
-                <span className="pile-label">GY</span>
-                <span className="pile-count">{snapshot.self.graveyard.length}</span>
-              </button>
-              <div className="pile-box">
-                <span className="pile-label">DECK</span>
-                <span className="pile-count">{snapshot.self.deckCount}</span>
-              </div>
+                onInspect={(c) => setInspectedCard(c)}
+                onClick={() => handleSelfStSlotClick(0, snapshot.self.fieldSpell, true)}
+              />
             </div>
           </div>
 
@@ -1323,6 +1757,8 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                           card={slot}
                           compact
                           highlight={isTarget ? 'TARGET' : 'NONE'}
+                          ownerSide="opp"
+                          slotIndex={idx}
                           onInspect={() => setInspectedCard(slot)}
                           onClick={() => handleOpponentMonsterClick(idx, slot)}
                         />
@@ -1349,29 +1785,118 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
 
               <div className="prompt-box">
                 <span className="prompt-text">{renderPromptText()}</span>
+                <div className="action-strip">
+                  {isMyTurn && pending.kind === 'NONE' && xyzAvailable && (
+                    <button
+                      type="button"
+                      className="btn btn-compact btn-primary"
+                      onClick={() => { unlockSfx(); playSfx('uiClick'); setPending({ kind: 'XYZ_PICK', card: null }); }}
+                    >
+                      Triệu hồi Xyz
+                    </button>
+                  )}
+                  {isMyTurn && pending.kind === 'NONE' && synchroAvailable && (
+                    <button
+                      type="button"
+                      className="btn btn-compact btn-primary"
+                      onClick={() => { unlockSfx(); playSfx('uiClick'); setPending({ kind: 'SYNCHRO_PICK', card: null }); }}
+                    >
+                      Triệu hồi Synchro
+                    </button>
+                  )}
+                  {pending.kind === 'MONSTER_ACTION' && canActivateEffect(pending.card, snapshot) && (
+                    <button
+                      type="button"
+                      className="btn btn-compact btn-primary"
+                      onClick={() => handleEffect(pending.card)}
+                    >
+                      Hiệu ứng (-1◆)
+                    </button>
+                  )}
+                  {pending.kind === 'ST_READY' && pending.canPlay && (
+                    <button
+                      type="button"
+                      className="btn btn-compact btn-primary"
+                      onClick={() => handleTriggerSpellPlay(pending.card)}
+                    >
+                      Kích hoạt
+                    </button>
+                  )}
+                  {pending.kind === 'ST_READY' && pending.canSet && (
+                    <button
+                      type="button"
+                      className="btn btn-compact btn-secondary"
+                      onClick={() => {
+                        sendCommand({ type: 'SET_SPELL_TRAP', instanceId: pending.card.instanceId });
+                        setPending({ kind: 'NONE' });
+                      }}
+                    >
+                      Úp bài
+                    </button>
+                  )}
+                  {pending.kind === 'ST_ACTIVATE' && (
+                    <button
+                      type="button"
+                      className="btn btn-compact btn-primary"
+                      onClick={() => handleTriggerSpellPlay(pending.card)}
+                    >
+                      Kích hoạt
+                    </button>
+                  )}
+                  {pending.kind === 'SUMMON_TARGET' && (
+                    <button
+                      type="button"
+                      className="btn btn-compact btn-secondary"
+                      onClick={() => {
+                        unlockSfx();
+                        playSfx('uiClick');
+                        const position: MonsterPosition = 'ATK';
+                        const faceDown = false;
+                        sendCommand({
+                          type: 'NORMAL_SUMMON',
+                          instanceId: pending.card.instanceId,
+                          slotIndex: pending.slotIndex,
+                          position,
+                          faceDown,
+                          tributeIds: pending.tributeIds,
+                        });
+                        setPending({ kind: 'NONE' });
+                      }}
+                    >
+                      Bỏ qua
+                    </button>
+                  )}
+
+                  {pending.kind === 'MONSTER_ACTION' && pending.canAttack && !enemyHasMonsters && (
+                    <button
+                      type="button"
+                      className="btn btn-compact btn-danger"
+                      onClick={() => {
+                        sendCommand({ type: 'ATTACK', attackerId: pending.card.instanceId });
+                        setPending({ kind: 'NONE' });
+                      }}
+                    >
+                      Đánh thẳng
+                    </button>
+                  )}
+                  {pending.kind !== 'NONE' && (
+                    <button
+                      type="button"
+                      className="btn btn-compact btn-secondary"
+                      onClick={() => {
+                        unlockSfx();
+                        playSfx('uiClick');
+                        setPending({ kind: 'NONE' });
+                      }}
+                    >
+                      Hủy
+                    </button>
+                  )}
+                </div>
               </div>
 
               {renderEmzSlot(1)}
 
-              <div className="emz-end">
-                {isMyTurn && snapshot.turnNumber > 1 && snapshot.phase !== 'MAIN2' && (
-                  <button
-                    type="button"
-                    className="btn btn-compact btn-secondary"
-                    onClick={() => sendCommand({ type: 'NEXT_PHASE' })}
-                  >
-                    {snapshot.phase === 'MAIN1' ? 'Vào Battle' : 'Sang Main 2'}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-compact btn-primary"
-                  disabled={!isMyTurn}
-                  onClick={() => sendCommand({ type: 'END_TURN' })}
-                >
-                  Kết thúc
-                </button>
-              </div>
             </div>
 
             <section className="mmz-grid">
@@ -1406,6 +1931,26 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                   !card.isFaceDown &&
                   card.position === 'ATK' &&
                   !card.hasAttacked;
+                const canChangePosHere =
+                  isMyTurn &&
+                  card !== null &&
+                  card.summonedTurn !== snapshot.turnNumber &&
+                  !card.hasAttacked &&
+                  !card.hasChangedPosition;
+                const attackLockHere =
+                  card === null
+                    ? undefined
+                    : !isMyTurn
+                      ? 'NOT_TURN'
+                      : card.position !== 'ATK'
+                        ? 'DEF'
+                        : snapshot.turnNumber === 1
+                          ? 'TURN1'
+                          : snapshot.phase === 'MAIN2'
+                            ? 'MAIN2'
+                            : card.hasAttacked
+                              ? 'ATTACKED'
+                              : undefined;
                 const canUseFx = isMyTurn && card !== null && canActivateEffect(card, snapshot);
                 const selected =
                   isSelectedTribute ||
@@ -1433,27 +1978,62 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                     }}
                   >
                     {card ? (
-                      <CardTile
-                        card={card}
-                        compact
-                        selected={selected}
-                        highlight={
-                          isTributeCandidate || isMaterial || isXyzCandidate || isSynchroCandidate
-                            ? 'TRIBUTE'
-                            : isBuffTarget
-                              ? 'TARGET'
-                              : canAttack
-                                ? 'ATTACK'
-                                : 'NONE'
-                        }
-                        disabled={card.hasAttacked}
-                        hasEffectReady={pending.kind === 'NONE' && canUseFx}
-                        onInspect={() => setInspectedCard(card)}
-                        onClick={() => handleSelfMonsterClick(idx, card)}
-                      />
+                      <>
+                        <CardTile
+                          card={card}
+                          compact
+                          selected={selected}
+                          highlight={
+                            isTributeCandidate || isMaterial || isXyzCandidate || isSynchroCandidate
+                              ? 'TRIBUTE'
+                              : isBuffTarget
+                                ? 'TARGET'
+                                : canAttack
+                                  ? 'ATTACK'
+                                  : 'NONE'
+                          }
+                          disabled={card.hasAttacked}
+                          hasEffectReady={pending.kind === 'NONE' && canUseFx}
+                          ownerSide="self"
+                          slotIndex={idx}
+                          canAttackNow={canAttack}
+                          canChangePos={canChangePosHere}
+                          attackLock={attackLockHere}
+                          onDoubleClick={() =>
+                            window.dispatchEvent(
+                              new CustomEvent('ygo:card-action', {
+                                detail: { type: 'CHANGE_POS', instanceId: card.instanceId },
+                              })
+                            )
+                          }
+                          onInspect={() => setInspectedCard(card)}
+                          onClick={() => handleSelfMonsterClick(idx, card)}
+                        />
+                        {pending.kind === 'MONSTER_ACTION' &&
+                          pending.card.instanceId === card.instanceId &&
+                          canChangePosHere && (
+                            <button
+                              type="button"
+                              className="mon-rotate-fab"
+                              title={card.position === 'ATK' ? 'Đổi sang Phòng thủ (DEF)' : 'Đổi sang Tấn công (ATK)'}
+                              aria-label={card.position === 'ATK' ? 'Đổi sang DEF' : 'Đổi sang ATK'}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                unlockSfx();
+                                playSfx('uiClick');
+                                sendCommand({ type: 'CHANGE_POSITION', instanceId: card.instanceId });
+                                setPending({ kind: 'NONE' });
+                              }}
+                            >
+                              <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 0 0-7.75 6h2.08A6 6 0 0 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35zM12 18a6 6 0 0 1-5.67-4H4.25A8 8 0 0 0 12 20c3.31 0 6.15-2.02 7.36-4.9l-1.9-.65A6 6 0 0 1 12 18z" />
+                              </svg>
+                            </button>
+                          )}
+                      </>
                     ) : (
                       <span className="slot-empty">
-                        {canSummonHere ? (pending.mode === 'SET' ? 'ÚP' : pending.mode) : `S-${idx + 1}`}
+                        {canSummonHere ? 'ATK' : `S-${idx + 1}`}
                       </span>
                     )}
                   </div>
@@ -1488,44 +2068,41 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
               />
             </div>
 
-            <div className="st-cluster">
-              {Array.from({ length: SPELL_TRAP_SLOTS }).map((_, idx) => {
-                const card = snapshot.self.spellTraps[idx] ?? null;
-                const canSetHere = pending.kind === 'ST_READY' && pending.canSet && !card;
-                const canFlipPlay =
-                  card !== null && card.isFaceDown && canPlaySpellNow(card, snapshot, false);
-                return (
-                  <SpellTrapSquare
-                    key={`self_st_${idx}`}
-                    slot={card}
-                    emptyLabel={`P${idx + 1}`}
-                    isSelf
-                    highlight={canSetHere ? 'SET' : canFlipPlay ? 'PLAY' : 'NONE'}
-                    selected={pending.kind === 'ST_ACTIVATE' && card !== null && pending.card.instanceId === card.instanceId}
-                    onInspect={(c) => setInspectedCard(c)}
-                    onClick={() => handleSelfStSlotClick(idx, card, false)}
-                  />
-                );
-              })}
-              <SpellTrapSquare
-                slot={snapshot.self.fieldSpell}
-                emptyLabel="FLD"
-                isField
-                isSelf
-                highlight={
-                  snapshot.self.fieldSpell?.isFaceDown &&
-                  canPlaySpellNow(snapshot.self.fieldSpell, snapshot, false)
-                    ? 'PLAY'
-                    : 'NONE'
+            <div className="stack-group">
+              <button
+                type="button"
+                className="pile-box pile-btn pile-extra"
+                data-empty={snapshot.self.extraDeck.length === 0 ? 'true' : 'false'}
+                onClick={() =>
+                  setListModal({
+                    title: 'Extra Deck của bạn',
+                    cards: snapshot.self.extraDeck,
+                    emptyText: 'Chưa có quái Fusion / Synchro / Xyz / Link (sẽ nạp ở v0.3+).',
+                  })
                 }
-                selected={
-                  pending.kind === 'ST_ACTIVATE' &&
-                  snapshot.self.fieldSpell !== null &&
-                  pending.card.instanceId === snapshot.self.fieldSpell.instanceId
+              >
+                <span className="pile-label">EXTRA</span>
+                <span className="pile-count">{snapshot.self.extraDeck.length}</span>
+              </button>
+              <button
+                type="button"
+                className={`pile-box pile-btn pile-gy${snapshot.self.graveyard.length > 0 ? ' has-cards' : ''}`}
+                onClick={() =>
+                  setListModal({
+                    title: 'Mộ của bạn',
+                    cards: snapshot.self.graveyard,
+                    emptyText: 'Mộ bài đang trống.',
+                  })
                 }
-                onInspect={(c) => setInspectedCard(c)}
-                onClick={() => handleSelfStSlotClick(0, snapshot.self.fieldSpell, true)}
-              />
+              >
+                <GyTopArt card={snapshot.self.graveyard[snapshot.self.graveyard.length - 1]} />
+                <span className="pile-label">GY</span>
+                <span className="pile-count">{snapshot.self.graveyard.length}</span>
+              </button>
+              <div className="pile-box pile-deck" data-empty={snapshot.self.deckCount === 0 ? 'true' : 'false'}>
+                <span className="pile-label">DECK</span>
+                <span className="pile-count">{snapshot.self.deckCount}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -1533,147 +2110,54 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
         <div className="bottom-dock">
           <footer className="hud-bar hud-bottom">
             <div className="hud-identity">
-              <span className="hud-name">{playerName}</span>
-              <span className="stat-lp"><LpValue value={snapshot.self.hp} /></span>
-              <span className={`summon-chip ${snapshot.self.normalSummonUsed ? 'summon-used' : ''}`}>
-                {snapshot.self.normalSummonUsed ? 'ĐÃ GỌI' : 'LƯỢT GỌI: 1'}
+              <span className="hud-avatar hud-avatar-self" aria-hidden="true">
+                <span className="hud-avatar-inner">
+                  <CardArtwork key={myAceId} cardId={myAceId} name={playerName || 'Duelist'} />
+                </span>
               </span>
-              <div className="pos-toggle">
-                {(['ATK', 'DEF', 'SET'] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    className={`mini-btn ${summonMode === m ? 'mini-active' : ''}`}
-                    onClick={() => {
-                      setSummonMode(m);
-                      if (
-                        pending.kind === 'SUMMON' ||
-                        pending.kind === 'SUMMON_TRIBUTE' ||
-                        pending.kind === 'SUMMON_TARGET'
-                      ) {
-                        setPending({ ...pending, mode: m });
-                      }
-                    }}
-                  >
-                    {m === 'SET' ? 'ÚP' : m}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="action-strip">
-              {isMyTurn && pending.kind === 'NONE' && xyzAvailable && (
-                <button
-                  type="button"
-                  className="btn btn-compact btn-primary"
-                  onClick={() => setPending({ kind: 'XYZ_PICK', card: null })}
-                >
-                  Triệu hồi Xyz
-                </button>
-              )}
-              {isMyTurn && pending.kind === 'NONE' && synchroAvailable && (
-                <button
-                  type="button"
-                  className="btn btn-compact btn-primary"
-                  onClick={() => setPending({ kind: 'SYNCHRO_PICK', card: null })}
-                >
-                  Triệu hồi Synchro
-                </button>
-              )}
-              {pending.kind === 'MONSTER_ACTION' && canActivateEffect(pending.card, snapshot) && (
-                <button
-                  type="button"
-                  className="btn btn-compact btn-primary"
-                  onClick={() => handleEffect(pending.card)}
-                >
-                  Hiệu ứng (-1◆)
-                </button>
-              )}
-              {pending.kind === 'ST_READY' && pending.canPlay && (
-                <button
-                  type="button"
-                  className="btn btn-compact btn-primary"
-                  onClick={() => handleTriggerSpellPlay(pending.card)}
-                >
-                  Kích hoạt
-                </button>
-              )}
-              {pending.kind === 'ST_READY' && pending.canSet && (
-                <button
-                  type="button"
-                  className="btn btn-compact btn-secondary"
-                  onClick={() => {
-                    sendCommand({ type: 'SET_SPELL_TRAP', instanceId: pending.card.instanceId });
-                    setPending({ kind: 'NONE' });
-                  }}
-                >
-                  Úp bài
-                </button>
-              )}
-              {pending.kind === 'ST_ACTIVATE' && (
-                <button
-                  type="button"
-                  className="btn btn-compact btn-primary"
-                  onClick={() => handleTriggerSpellPlay(pending.card)}
-                >
-                  Kích hoạt
-                </button>
-              )}
-              {pending.kind === 'SUMMON_TARGET' && (
-                <button
-                  type="button"
-                  className="btn btn-compact btn-secondary"
-                  onClick={() => {
-                    const { position, faceDown } = modeToPos(pending.mode);
-                    sendCommand({
-                      type: 'NORMAL_SUMMON',
-                      instanceId: pending.card.instanceId,
-                      slotIndex: pending.slotIndex,
-                      position,
-                      faceDown,
-                      tributeIds: pending.tributeIds,
-                    });
-                    setPending({ kind: 'NONE' });
-                  }}
-                >
-                  Bỏ qua
-                </button>
-              )}
-              {pending.kind === 'MONSTER_ACTION' && pending.canChangePos && (
-                <button
-                  type="button"
-                  className="btn btn-compact btn-secondary"
-                  onClick={() => {
-                    sendCommand({ type: 'CHANGE_POSITION', instanceId: pending.card.instanceId });
-                    setPending({ kind: 'NONE' });
-                  }}
-                >
-                  {pending.card.isFaceDown ? 'Lật ATK' : pending.card.position === 'ATK' ? 'Sang DEF' : 'Sang ATK'}
-                </button>
-              )}
-              {pending.kind === 'MONSTER_ACTION' && pending.canAttack && !enemyHasMonsters && (
-                <button
-                  type="button"
-                  className="btn btn-compact btn-danger"
-                  onClick={() => {
-                    sendCommand({ type: 'ATTACK', attackerId: pending.card.instanceId });
-                    setPending({ kind: 'NONE' });
-                  }}
-                >
-                  Đánh thẳng
-                </button>
-              )}
-              {pending.kind !== 'NONE' && (
-                <button
-                  type="button"
-                  className="btn btn-compact btn-secondary"
-                  onClick={() => setPending({ kind: 'NONE' })}
-                >
-                  Hủy
-                </button>
-              )}
+              <span className="hud-name">{playerName}</span>
+              <span
+                className={`stat-lp stat-lp-self${snapshot.self.hp <= 2000 && snapshot.self.hp > 0 ? ' is-low' : ''}`}
+                style={{ '--lp': Math.min(1, Math.max(0, snapshot.self.hp / 8000)) } as CSSProperties}
+              >
+                <span className="lp-track" aria-hidden="true">
+                  <span
+                    className={`lp-fill${snapshot.self.hp <= 0 ? ' is-empty' : ''}`}
+                    style={{ width: `${Math.min(100, Math.max(0, (snapshot.self.hp / 8000) * 100))}%` }}
+                  />
+                </span>
+                <span className="lp-text">
+                  <LpValue value={snapshot.self.hp} />
+                </span>
+              </span>
+              <span className={`summon-chip ${snapshot.self.normalSummonUsed ? 'summon-used' : 'summon-ready'}`}>
+                <span className="summon-chip-inner">
+                  <span className="summon-dot" aria-hidden="true" />
+                  {snapshot.self.normalSummonUsed ? 'ĐÃ GỌI' : 'CHƯA GỌI'}
+                </span>
+              </span>
             </div>
           </footer>
+
+          <div className="turn-dock">
+            <button
+              type="button"
+              className={`end-turn-orb${isMyTurn ? ' is-my-turn' : ''}`}
+              disabled={!isMyTurn}
+              aria-label="Kết thúc lượt"
+              onClick={() => {
+                unlockSfx();
+                playSfx('uiClick');
+                sendCommand({ type: 'END_TURN' });
+              }}
+            >
+              <span className="end-turn-ring" aria-hidden="true" />
+              <span className="end-turn-core">
+                <span className="end-turn-label">Kết thúc</span>
+                <span className="end-turn-sub">{isMyTurn ? 'END TURN' : 'CHỜ LƯỢT'}</span>
+              </span>
+            </button>
+          </div>
 
           {previewCard && previewDef && (
             <div className="mobile-inspect-strip">
@@ -1683,18 +2167,27 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             </div>
           )}
 
-          <section className="hand-tray">
+          <section className={`hand-tray${openingDrawDone ? '' : ' is-opening-draw'}`}>
             {snapshot.self.hand.map((card) => {
               const def = STARTER_CARDS[card.definitionId];
-              const playable =
-                pending.kind === 'FUSION_MATERIAL'
-                  ? card.instanceId === pending.card.instanceId ||
-                    isFusionMaterial(card, pending.fusion, pending.materialIds, snapshot)
-                  : def?.kind === 'MONSTER'
+              const isFusionMatMode = pending.kind === 'FUSION_MATERIAL';
+              const playable = isFusionMatMode
+                ? card.instanceId === pending.card.instanceId ||
+                  isFusionMaterial(card, pending.fusion, pending.materialIds, snapshot)
+                : def?.kind === 'MONSTER'
                   ? canSummonCardNow(card, snapshot)
                   : def?.kind === 'SPELL'
                     ? canPlaySpellNow(card, snapshot, true)
                     : canSetCardNow(card, snapshot);
+              const glow = !playable
+                ? 'NONE'
+                : isFusionMatMode
+                  ? 'MATERIAL'
+                  : def?.kind === 'SPELL'
+                    ? 'SPELL'
+                    : def?.kind === 'TRAP'
+                      ? 'TRAP'
+                      : 'SUMMON';
               const selected =
                 (pending.kind === 'FUSION_MATERIAL' && pending.materialIds.includes(card.instanceId)) ||
                 ((pending.kind === 'FUSION_MATERIAL' ||
@@ -1712,6 +2205,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                   card={card}
                   selected={selected}
                   highlight={playable ? 'ACTION' : 'NONE'}
+                  glow={glow}
                   disabled={!playable}
                   onInspect={() => setInspectedCard(card)}
                   onClick={playable ? () => handleHandClick(card) : undefined}
@@ -1872,7 +2366,14 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             <h2>{snapshot.winnerId === snapshot.self.id ? 'CHIẾN THẮNG' : 'THẤT BẠI'}</h2>
             <p className="muted-text">{formatWinReason(snapshot.winReason)}</p>
             <p className="result-lp">LP {snapshot.self.hp} : {snapshot.opponent.hp}</p>
-            <button type="button" className="btn btn-primary" onClick={resetToLobby}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                stopResultMusic();
+                resetToLobby();
+              }}
+            >
               Về sảnh
             </button>
           </div>

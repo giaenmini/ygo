@@ -130,17 +130,18 @@ describe('anti-cheat and hidden data isolation', () => {
     expect(JSON.stringify(update)).not.toContain(JSON.stringify(trap.instanceId));
   });
 
-  it('hides opponent face-down DEF monster identity in snapshot and events', () => {
+  it('rejects setting a monster face-down via protocol and game server', () => {
     const { manager, a, b } = startPvp();
-    const { active, waiting, activeId } = bySeat(manager, a, b);
+    const { active, activeId } = bySeat(manager, a, b);
+    const playerState = roomOf(manager).state.players[activeId];
     const monster = ensureInHand(
-      roomOf(manager).state.players[activeId],
+      playerState,
       (c) =>
         STARTER_CARDS[c.definitionId]?.kind === 'MONSTER' &&
         (STARTER_CARDS[c.definitionId]?.level ?? 9) <= 4
     );
 
-    manager.handleMessage(asWs(active), {
+    const payload = {
       type: 'COMMAND',
       command: {
         type: 'NORMAL_SUMMON',
@@ -149,20 +150,12 @@ describe('anti-cheat and hidden data isolation', () => {
         position: 'DEF',
         faceDown: true,
       },
-    });
+    };
 
-    const update = waiting.last('STATE_UPDATE');
-    const hiddenSlot = update.snapshot.opponent.board[0];
-    expect(isHiddenCard(hiddenSlot)).toBe(true);
-    expect(hiddenSlot.position).toBe('DEF');
-    expect(hiddenSlot).not.toHaveProperty('definitionId');
-    expect(hiddenSlot).not.toHaveProperty('instanceId');
-
-    const summonEvent = update.events.find((ev: any) => ev.type === 'MONSTER_SUMMONED');
-    expect(summonEvent).toBeDefined();
-    expect(summonEvent.instanceId).toBe('HIDDEN');
-    expect(summonEvent).not.toHaveProperty('definitionId');
-    expect(JSON.stringify(update)).not.toContain(JSON.stringify(monster.instanceId));
+    expect(parseClientMessage(payload)).toBeNull();
+    manager.handleMessage(asWs(active), payload as any);
+    expect(playerState.board[0]).toBeNull();
+    expect(playerState.normalSummonUsed).toBe(false);
   });
 
   it('strips spoofed playerId from incoming COMMAND payloads', () => {

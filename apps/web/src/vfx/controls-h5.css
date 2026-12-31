@@ -1,0 +1,301 @@
+#root .arena-layout .arena-main .turn-dock {
+  grid-column: 3;
+  grid-row: 2;
+  align-self: end;
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px 4px 0;
+  gap: 0;
+  z-index: 6;
+  overflow: visible;
+}
+
+#root .arena-layout .arena-main .end-turn-orb {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  padding: 5px;
+  border-radius: 50%;
+  border: 2px solid #c99d44;
+  background: radial-gradient(circle at 50% 50%, #090b10 56%, #18130b 100%);
+  box-shadow:
+    0 10px 22px rgba(0, 0, 0, 0.85),
+    0 0 18px rgba(214, 168, 72, 0.24),
+    inset 0 0 0 1px rgba(255, 232, 172, 0.35),
+    inset 0 2px 6px rgba(0, 0, 0, 0.9);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#root .arena-layout .arena-main .end-turn-orb.is-my-turn {
+  border-color: #ecd084;
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.88),
+    0 0 20px rgba(226, 180, 78, 0.4),
+    0 0 6px rgba(255, 235, 175, 0.32),
+    inset 0 0 0 1px rgba(255, 238, 186, 0.5),
+    inset 0 2px 8px rgba(0, 0, 0, 0.88);
+}
+
+#root .arena-layout .arena-main .end-turn-orb.is-my-turn:hover {
+  transform: scale(1.045);
+  border-color: #fff0be;
+  box-shadow:
+    0 12px 26px rgba(0, 0, 0, 0.9),
+    0 0 26px rgba(238, 194, 92, 0.56),
+    inset 0 0 0 1px rgba(255, 245, 206, 0.72),
+    inset 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
+#root .arena-layout .arena-main .end-turn-orb.is-my-turn:active {
+  transform: scale(0.95);
+}
+
+#root .arena-layout .arena-main .end-turn-orb:disabled {
+  cursor: not-allowed;
+  border-color: #464d5c;
+  box-shadow:
+    0 8px 16px rgba(0, 0, 0, 0.75),
+    inset 0 0 0 1px rgba(148, 158, 178, 0.16),
+    inset 0 2px 8px rgba(0, 0, 0, 0.92);
+  filter: grayscale(0.75) brightness(0.72);
+}
+
+#root .arena-layout .arena-main .end-turn-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 48deg,
+    rgba(222, 176, 78, 0.45) 72deg,
+    rgba(255, 241, 188, 0.95) 92deg,
+    rgba(218, 168, 66, 0.35) 114deg,
+    transparent 132deg 228deg,
+    rgba(222, 176, 78, 0.45) 252deg,
+    rgba(255, 241, 188, 0.92) 272deg,
+    rgba(218, 168, 66, 0.35) 294deg,
+    transparent 312deg 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+}
+
+#root .arena-layout .arena-main .end-turn-orb.is-my-turn .end-turn-ring {
+  opacity: 0.95;
+  animation: endTurnRingSpin 6.5s linear infinite;
+}
+
+#root .arena-layout .arena-main .end-turn-core {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 1.5px solid rgba(226, 186, 96, 0.72);
+  background:
+    radial-gradient(circle at 36% 28%, #2e3647 0%, #171c27 52%, #0b0e14 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.25),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.65);
+}
+
+#root .arena-layout .arena-main .end-turn-orb:disabled .end-turn-core {
+  border-color: rgba(110, 120, 140, 0.38);
+  background: radial-gradient(circle at 36% 28%, #1e222b 0%, #111319 56%, #08090d 100%);
+}
+
+#root .arena-layout .arena-main .end-turn-label {
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  color: #f9ebc5;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+  white-space: nowrap;
+}
+
+#root .arena-layout .arena-main .end-turn-orb:disabled .end-turn-label {
+  color: #8f97a8;
+}
+
+#root .arena-layout .arena-main .end-turn-sub {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  color: #c8a252;
+  white-space: nowrap;
+}
+
+#root .arena-layout .arena-main .end-turn-orb:disabled .end-turn-sub {
+  color: #5f6777;
+}
+
+#root .arena-layout .arena-main .board-slot,
+#root .arena-layout .arena-main .emz-slot {
+  position: relative;
+}
+
+#root .arena-layout .arena-main .board-slot .card,
+#root .arena-layout .arena-main .emz-slot .card {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#root .arena-layout .arena-main .mon-rotate-fab {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 12;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid #f0ce7c;
+  background: radial-gradient(circle at 35% 30%, #2b3242, #10141e);
+  color: #f9e6b2;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.85), 0 0 8px rgba(226, 180, 78, 0.45);
+  transition: transform 0.16s ease, background 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#root .arena-layout .arena-main .mon-rotate-fab:hover {
+  transform: scale(1.12) rotate(24deg);
+  border-color: #fff2c4;
+}
+
+#root .arena-layout .arena-main .mon-rotate-fab:active {
+  transform: scale(0.94);
+}
+
+#root .arena-layout .arena-main .mon-rotate-fab svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+  display: block;
+}
+
+.drag-arrow {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 120;
+  overflow: visible;
+}
+
+.drag-arrow line {
+  stroke: #f2c66d;
+  stroke-width: 4;
+  stroke-linecap: round;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.9));
+}
+
+.drag-arrow circle {
+  fill: rgba(242, 198, 109, 0.2);
+  stroke: #fff0bd;
+  stroke-width: 2;
+}
+
+.drag-arrow.is-target-locked line,
+.drag-arrow.is-direct-armed line {
+  stroke: #ff584e;
+}
+
+.drag-arrow.is-target-locked circle,
+.drag-arrow.is-direct-armed circle {
+  fill: rgba(255, 88, 78, 0.26);
+  stroke: #ffd2c4;
+}
+
+.direct-horizon-line {
+  position: fixed;
+  left: 8vw;
+  right: 8vw;
+  height: 2px;
+  transform: translateY(-1px);
+  pointer-events: none;
+  z-index: 110;
+  background: linear-gradient(90deg, transparent, rgba(242, 198, 109, 0.55) 20%, rgba(242, 198, 109, 0.55) 80%, transparent);
+  transition: background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.direct-horizon-line.is-direct-armed {
+  background: linear-gradient(90deg, transparent, rgba(255, 88, 78, 0.95) 20%, rgba(255, 224, 180, 0.95) 50%, rgba(255, 88, 78, 0.95) 80%, transparent);
+  box-shadow: 0 0 12px rgba(255, 88, 78, 0.72);
+}
+
+.is-attack-hover {
+  outline: 2px solid #ff584e !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 18px rgba(255, 88, 78, 0.65) !important;
+}
+
+@keyframes endTurnRingSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-height: 520px), (max-width: 780px) {
+  #root .arena-layout .arena-main .turn-dock {
+    padding: 0 2px 2px 0;
+  }
+  #root .arena-layout .arena-main .end-turn-orb {
+    width: 62px;
+    height: 62px;
+    padding: 4px;
+    border-width: 1.5px;
+  }
+  #root .arena-layout .arena-main .end-turn-ring {
+    inset: -3px;
+  }
+  #root .arena-layout .arena-main .end-turn-label {
+    font-size: 10px;
+  }
+  #root .arena-layout .arena-main .end-turn-sub {
+    display: none;
+  }
+  #root .arena-layout .arena-main .mon-rotate-fab {
+    width: 22px;
+    height: 22px;
+    top: 1px;
+    right: 1px;
+  }
+  #root .arena-layout .arena-main .mon-rotate-fab svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root .arena-layout .arena-main .end-turn-orb.is-my-turn .end-turn-ring {
+    animation: none;
+    opacity: 0.55;
+  }
+  #root .arena-layout .arena-main .board-slot .card,
+  #root .arena-layout .arena-main .emz-slot .card {
+    transition: none;
+  }
+}

@@ -36,10 +36,6 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
   };
   if (state.phase === 'BATTLE') return findAttack() ?? { type: 'NEXT_PHASE', playerId };
 
-  const flip = me.board.find(
-    (m) => m && m.isFaceDown && m.summonedTurn !== state.turnNumber && !m.hasChangedPosition
-  );
-  if (flip) return { type: 'CHANGE_POSITION', playerId, instanceId: flip.instanceId };
 
   const myEmz = state.emz.filter((m) => m?.controllerId === playerId);
   const myMonsters = [...me.board, ...myEmz];
@@ -157,14 +153,13 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
       const open = me.board.findIndex((s) => s === null);
       const slotIndex = open !== -1 ? open : req > 0 ? mine[0].slotIndex ?? -1 : -1;
       if (slotIndex === -1) continue;
-      const faceDown = (def.defense ?? 0) > (def.attack ?? 0) && req === 0;
       return {
         type: 'NORMAL_SUMMON',
         playerId,
         instanceId: card.instanceId,
         slotIndex,
-        position: faceDown ? 'DEF' : 'ATK',
-        faceDown,
+        position: 'ATK',
+        faceDown: false,
         tributeIds: mine.slice(0, req).map((m) => m.instanceId),
         ...foes[0]?.aim,
       };

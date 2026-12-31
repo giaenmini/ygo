@@ -24,7 +24,7 @@ export const ClientCommandSchema = z.discriminatedUnion('type', [
     instanceId: z.string().min(1).max(64),
     slotIndex: z.number().int().min(0).max(MAX_BOARD_SLOT),
     position: MonsterPositionSchema,
-    faceDown: z.boolean().optional(),
+    faceDown: z.literal(false).optional(),
     tributeIds: z.array(z.string().min(1).max(64)).max(2).optional(),
     targetId: z.string().min(1).max(64).optional(),
     targetSlot: z.number().int().min(0).max(MAX_BOARD_SLOT).optional(),

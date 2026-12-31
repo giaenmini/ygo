@@ -11,8 +11,12 @@ import {
 
 const CARD = '.hand-tray [data-iid], .arena-main .board-slot [data-iid], .arena-main .emz-slot [data-iid]';
 const INSPECT_CARD = `${CARD}, .arena-main .st-slot [data-iid]`;
-const SLOT = '.board-slot, .emz-slot, .st-slot';
 const HOLD_MS = 300;
+
+export type DirectCardAction =
+  | { type: 'ATTACK_TARGET'; attackerId: string; targetId?: string; targetSlot?: number }
+  | { type: 'ATTACK_DIRECT'; attackerId: string }
+  | { type: 'CHANGE_POS'; instanceId: string; desired?: 'ATK' | 'DEF' };
 
 type Drag = {
   el: HTMLElement;
@@ -22,6 +26,8 @@ type Drag = {
   fromHand: boolean;
   ghost?: HTMLElement;
   line?: SVGSVGElement;
+  horizon?: HTMLElement;
+  hoveredTarget?: HTMLElement | null;
 };
 
 let drag: Drag | null = null;
@@ -31,19 +37,21 @@ let holdActive = false;
 let swallowClickUntil = 0;
 let installed = false;
 
+function dispatchCardAction(detail: DirectCardAction) {
+  window.dispatchEvent(new CustomEvent<DirectCardAction>('ygo:card-action', { detail }));
+}
+
 function getDefFromElement(el: Element): CardDefinition | undefined {
   const name = el.querySelector('.card-name')?.textContent?.trim();
   if (!name) return undefined;
   return Object.values(STARTER_CARDS).find((d) => d.name === name);
 }
 
-function isOpponentMainSlot(el: Element): boolean {
-  const slot = el.closest<HTMLElement>('.board-slot');
-  if (!slot || slot.classList.contains('emz-slot')) return false;
+function getFieldMidY(): number | null {
   const slots = Array.from(document.querySelectorAll<HTMLElement>('.arena-main .board-slot')).filter(
     (s) => !s.classList.contains('emz-slot')
   );
-  if (slots.length < 2) return false;
+  if (slots.length < 2) return null;
   let minY = Infinity;
   let maxY = -Infinity;
   for (const s of slots) {
@@ -52,9 +60,55 @@ function isOpponentMainSlot(el: Element): boolean {
     if (cy < minY) minY = cy;
     if (cy > maxY) maxY = cy;
   }
-  const midY = (minY + maxY) / 2;
+  return (minY + maxY) / 2;
+}
+
+function isOpponentMainSlot(el: Element): boolean {
+  const slot = el.closest<HTMLElement>('.board-slot');
+  if (!slot || slot.classList.contains('emz-slot')) return false;
+  const midY = getFieldMidY();
+  if (midY === null) return false;
   const sr = slot.getBoundingClientRect();
   return sr.top + sr.height / 2 < midY;
+}
+
+function isOpponentMonsterElement(el: Element): boolean {
+  if (el.getAttribute('data-owner') === 'opp') return true;
+  if (el.getAttribute('data-owner') === 'self') return false;
+  if (el.closest('.emz-slot')) return false;
+  return isOpponentMainSlot(el);
+}
+
+function findOpponentMonsterUnder(el: Element | null): HTMLElement | null {
+  if (!el) return null;
+  const card = el.closest<HTMLElement>('[data-iid], .hidden-card-tile');
+  if (!card || !card.closest('.board-slot, .emz-slot')) return null;
+  return isOpponentMonsterElement(card) ? card : null;
+}
+
+function hasOpponentMonster(): boolean {
+  const emzOpp = document.querySelector('.arena-main .emz-slot [data-owner="opp"]');
+  if (emzOpp) return true;
+  const slots = Array.from(document.querySelectorAll<HTMLElement>('.arena-main .board-slot')).filter(
+    (s) => !s.classList.contains('emz-slot')
+  );
+  for (const s of slots) {
+    if (!isOpponentMainSlot(s)) continue;
+    if (s.querySelector('[data-iid], .hidden-card-tile')) return true;
+  }
+  return false;
+}
+
+function resolveTargetSlot(cardEl: HTMLElement): number | undefined {
+  const raw = cardEl.getAttribute('data-slot-index');
+  if (raw !== null && /^\d+$/.test(raw)) return Number(raw);
+  const slot = cardEl.closest<HTMLElement>('.board-slot');
+  if (!slot || slot.classList.contains('emz-slot')) return undefined;
+  const oppSlots = Array.from(document.querySelectorAll<HTMLElement>('.arena-main .board-slot')).filter(
+    (s) => !s.classList.contains('emz-slot') && isOpponentMainSlot(s)
+  );
+  const idx = oppSlots.indexOf(slot);
+  return idx >= 0 ? idx : undefined;
 }
 
 function findButtonByLabel(label: string): HTMLButtonElement | undefined {
@@ -63,21 +117,26 @@ function findButtonByLabel(label: string): HTMLButtonElement | undefined {
   );
 }
 
-function setMode(index: number) {
-  const btn = document.querySelectorAll<HTMLButtonElement>('.pos-toggle .mini-btn')[index];
-  if (btn && !btn.disabled) btn.click();
-}
-
 function select(el: HTMLElement) {
   if (!el.classList.contains('card-selected')) el.click();
 }
 
 function toast(text: string) {
+  document.querySelectorAll('.drag-toast').forEach((n) => n.remove());
   const t = document.createElement('div');
   t.className = 'drag-toast';
   t.textContent = text;
   document.body.appendChild(t);
-  window.setTimeout(() => t.remove(), 1600);
+  window.setTimeout(() => t.remove(), 1700);
+}
+
+function toastAttackLock(reason: string | undefined) {
+  if (reason === 'NOT_TURN') toast('Chưa đến lượt của bạn');
+  else if (reason === 'TURN1') toast('Lượt đầu tiên không được tấn công');
+  else if (reason === 'MAIN2') toast('Đã ở Main Phase 2 — không thể tấn công tiếp');
+  else if (reason === 'ATTACKED') toast('Quái này đã tấn công trong lượt');
+  else if (reason === 'DEF') toast('Quái đang ở thế DEF — kéo lên hoặc nhấp đúp để sang ATK');
+  else toast('Quái này chưa thể tấn công lúc này');
 }
 
 function showDetail(el: Element): boolean {
@@ -154,26 +213,29 @@ function cancelAll() {
     holdActive = false;
     swallowClickUntil = 0;
   }
+  drag?.hoveredTarget?.classList.remove('is-attack-hover');
   drag?.el.removeAttribute('data-dragging');
   drag?.ghost?.remove();
   drag?.line?.remove();
+  drag?.horizon?.remove();
   drag = null;
 }
 
-function pickTributes(need: number, set: boolean, card: HTMLElement) {
+function pickTributes(need: number, card: HTMLElement) {
   const candidateSlots = [
     ...Array.from(document.querySelectorAll<HTMLElement>('.arena-main .board-slot')).filter(
       (s) => !s.classList.contains('emz-slot') && !isOpponentMainSlot(s)
     ),
-    ...Array.from(document.querySelectorAll<HTMLElement>('.arena-main .emz-slot')),
+    ...Array.from(document.querySelectorAll<HTMLElement>('.arena-main .emz-slot')).filter(
+      (s) => s.querySelector('[data-owner="self"]') !== null
+    ),
   ];
   const mineCards = candidateSlots
     .map((slot) => slot.querySelector<HTMLElement>('[data-iid]'))
-    .filter((el): el is HTMLElement => Boolean(el) && !(el as HTMLButtonElement).disabled);
+    .filter((el): el is HTMLElement => Boolean(el));
 
   if (mineCards.length < need) {
     toast(`Chưa đủ quái để hiến tế (${mineCards.length}/${need})`);
-    if (set) setMode(0);
     return;
   }
 
@@ -203,8 +265,6 @@ function pickTributes(need: number, set: boolean, card: HTMLElement) {
       (s) => !s.querySelector('[data-iid]')
     );
     (empty ?? chosen[0]).click();
-    await frame();
-    if (set) setMode(0);
   };
 
   mineCards.forEach((el) => {
@@ -219,7 +279,7 @@ function pickTributes(need: number, set: boolean, card: HTMLElement) {
       else chosen.push(el);
       button.classList.toggle('is-picked', at < 0);
       label();
-      if (chosen.length >= need) window.setTimeout(summon, 250);
+      if (chosen.length >= need) window.setTimeout(summon, 220);
     });
   });
 
@@ -228,19 +288,14 @@ function pickTributes(need: number, set: boolean, card: HTMLElement) {
   cancel.addEventListener('click', () => {
     back.remove();
     card.click();
-    if (set) setMode(0);
   });
   label();
 }
 
-function autoPlay(slot: HTMLElement | null | undefined, set: boolean, card: HTMLElement) {
+function autoPlay(slot: HTMLElement | null | undefined, card: HTMLElement) {
   requestAnimationFrame(() => {
     const def = getDefFromElement(card);
     if (def?.kind === 'SPELL') {
-      if (set) {
-        toast('Lá Phép không úp được — kéo lên để kích hoạt');
-        return;
-      }
       const activateBtn = findButtonByLabel('Kích hoạt');
       if (activateBtn) {
         activateBtn.click();
@@ -260,7 +315,7 @@ function autoPlay(slot: HTMLElement | null | undefined, set: boolean, card: HTML
     }
     const need = def?.kind === 'MONSTER' ? getRequiredTributes(def.level) : 0;
     if (need > 0) {
-      pickTributes(need, set, card);
+      pickTributes(need, card);
       return;
     }
     const target =
@@ -270,11 +325,10 @@ function autoPlay(slot: HTMLElement | null | undefined, set: boolean, card: HTML
             (s) => !s.querySelector('[data-iid]')
           );
     if (!target) {
-      toast('Chọn tiếp trên sân (hiến tế hoặc mục tiêu)');
+      toast('Chọn ô trống trên sân để triệu hồi (ATK)');
       return;
     }
     target.click();
-    if (set) requestAnimationFrame(() => setMode(0));
   });
 }
 
@@ -282,8 +336,35 @@ function makeArrow(): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('class', 'drag-arrow');
-  svg.appendChild(document.createElementNS(ns, 'line'));
-  svg.appendChild(document.createElementNS(ns, 'circle')).setAttribute('r', '14');
+  const defs = document.createElementNS(ns, 'defs');
+
+  const mkHead = (id: string, color: string) => {
+    const marker = document.createElementNS(ns, 'marker');
+    marker.setAttribute('id', id);
+    marker.setAttribute('markerWidth', '10');
+    marker.setAttribute('markerHeight', '10');
+    marker.setAttribute('refX', '7');
+    marker.setAttribute('refY', '5');
+    marker.setAttribute('orient', 'auto');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', 'M0,0 L10,5 L0,10 L2.5,5 z');
+    path.setAttribute('fill', color);
+    marker.appendChild(path);
+    return marker;
+  };
+
+  defs.appendChild(mkHead('ygoAtkGold', '#f2c66d'));
+  defs.appendChild(mkHead('ygoAtkRed', '#ff584e'));
+  svg.appendChild(defs);
+
+  const line = document.createElementNS(ns, 'line');
+  line.setAttribute('marker-end', 'url(#ygoAtkGold)');
+  svg.appendChild(line);
+
+  const dot = document.createElementNS(ns, 'circle');
+  dot.setAttribute('r', '14');
+  svg.appendChild(dot);
+
   document.body.appendChild(svg);
   return svg;
 }
@@ -295,6 +376,7 @@ export function installTouchDrag() {
   document.addEventListener('pointerdown', (e) => {
     cancelAll();
     if (!(e.target instanceof Element)) return;
+    if (e.target.closest('.mon-rotate-fab')) return;
     const inspectEl = e.target.closest<HTMLElement>(INSPECT_CARD);
     if (!inspectEl) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -305,6 +387,7 @@ export function installTouchDrag() {
       holdStart = null;
       drag?.ghost?.remove();
       drag?.line?.remove();
+      drag?.horizon?.remove();
       drag = null;
       if (showDetail(inspectEl)) {
         holdActive = true;
@@ -315,7 +398,7 @@ export function installTouchDrag() {
     const dragEl = e.target.closest<HTMLElement>(CARD);
     if (!dragEl) return;
     const fromHand = Boolean(dragEl.closest('.hand-tray'));
-    if (!fromHand && isOpponentMainSlot(dragEl)) return;
+    if (!fromHand && isOpponentMonsterElement(dragEl)) return;
     drag = { el: dragEl, id: e.pointerId, x: e.clientX, y: e.clientY, fromHand };
   });
 
@@ -337,14 +420,14 @@ export function installTouchDrag() {
       window.clearTimeout(holdTimer);
       holdTimer = 0;
       holdStart = null;
-      if ((drag.el as HTMLButtonElement).disabled) return;
-      swallowClickUntil = performance.now() + 600;
-      if (dy > Math.abs(dx)) {
-        const el = drag.el;
-        const fromHand = drag.fromHand;
-        cancelAll();
+
+      if (drag.fromHand) {
+        if ((drag.el as HTMLButtonElement).disabled) return;
         swallowClickUntil = performance.now() + 600;
-        if (fromHand) {
+        if (dy > Math.abs(dx)) {
+          const el = drag.el;
+          cancelAll();
+          swallowClickUntil = performance.now() + 600;
           const def = getDefFromElement(el);
           if (def?.kind === 'SPELL') {
             toast('Lá Phép không úp được — kéo lên để kích hoạt');
@@ -353,32 +436,14 @@ export function installTouchDrag() {
           if (def?.kind === 'TRAP') {
             requestAnimationFrame(() => {
               select(el);
-              autoPlay(null, true, el);
+              autoPlay(null, el);
             });
             return;
           }
-          setMode(1);
-          requestAnimationFrame(() => {
-            select(el);
-            autoPlay(null, true, el);
-          });
-        } else if (el.closest('.arena-main')) {
-          select(el);
-          requestAnimationFrame(() => {
-            const btn = findButtonByLabel('Sang DEF');
-            btn?.click();
-            toast(
-              btn
-                ? 'Đã chuyển sang thế thủ'
-                : 'Lá này chưa đổi thế được lúc này'
-            );
-          });
+          toast('Quái vật luôn triệu hồi ở thế ATK — kéo lên để gọi');
+          return;
         }
-        return;
-      }
-      if (drag.fromHand) setMode(0);
-      select(drag.el);
-      if (drag.fromHand) {
+        select(drag.el);
         const ghost = drag.el.cloneNode(true) as HTMLElement;
         ghost.removeAttribute('data-iid');
         ghost.classList.add('drag-ghost');
@@ -388,7 +453,51 @@ export function installTouchDrag() {
         drag.ghost = ghost;
         drag.el.setAttribute('data-dragging', '');
       } else {
+        const el = drag.el;
+        const iid = el.dataset.iid;
+        const pos = el.dataset.pos;
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+
+        if (dy > 18 && dy > absX * 1.15) {
+          cancelAll();
+          swallowClickUntil = performance.now() + 600;
+          if (!iid) return;
+          if (pos === 'DEF') {
+            toast('Quái đang ở thế DEF — kéo lên để sang ATK');
+            return;
+          }
+          dispatchCardAction({ type: 'CHANGE_POS', instanceId: iid, desired: 'DEF' });
+          return;
+        }
+
+        if (dy < -18 && absY > absX * 1.15 && pos === 'DEF') {
+          cancelAll();
+          swallowClickUntil = performance.now() + 600;
+          if (!iid) return;
+          dispatchCardAction({ type: 'CHANGE_POS', instanceId: iid, desired: 'ATK' });
+          return;
+        }
+
+        if (el.dataset.canAttack !== 'true') {
+          cancelAll();
+          swallowClickUntil = performance.now() + 600;
+          toastAttackLock(el.dataset.attackLock);
+          return;
+        }
+
+        swallowClickUntil = performance.now() + 600;
         drag.line = makeArrow();
+        if (!hasOpponentMonster()) {
+          const midY = getFieldMidY();
+          if (midY !== null) {
+            const horizon = document.createElement('div');
+            horizon.className = 'direct-horizon-line';
+            horizon.style.top = `${midY}px`;
+            document.body.appendChild(horizon);
+            drag.horizon = horizon;
+          }
+        }
       }
     }
 
@@ -398,14 +507,29 @@ export function installTouchDrag() {
     }
     if (drag.line) {
       const r = drag.el.getBoundingClientRect();
-      const line = drag.line.children[0];
-      const dot = drag.line.children[1];
+      const line = drag.line.children[1];
+      const dot = drag.line.children[2];
       line.setAttribute('x1', `${r.x + r.width / 2}`);
       line.setAttribute('y1', `${r.y + r.height / 2}`);
       line.setAttribute('x2', `${e.clientX}`);
       line.setAttribute('y2', `${e.clientY}`);
       dot.setAttribute('cx', `${e.clientX}`);
       dot.setAttribute('cy', `${e.clientY}`);
+
+      const hit = document.elementFromPoint(e.clientX, e.clientY);
+      const oppCard = findOpponentMonsterUnder(hit);
+      if (drag.hoveredTarget !== oppCard) {
+        drag.hoveredTarget?.classList.remove('is-attack-hover');
+        oppCard?.classList.add('is-attack-hover');
+        drag.hoveredTarget = oppCard;
+      }
+
+      const midY = getFieldMidY();
+      const directArmed = !oppCard && !hasOpponentMonster() && midY !== null && e.clientY < midY;
+      drag.line.classList.toggle('is-target-locked', Boolean(oppCard));
+      drag.line.classList.toggle('is-direct-armed', directArmed);
+      line.setAttribute('marker-end', oppCard || directArmed ? 'url(#ygoAtkRed)' : 'url(#ygoAtkGold)');
+      drag.horizon?.classList.toggle('is-direct-armed', directArmed);
     }
   });
 
@@ -424,22 +548,46 @@ export function installTouchDrag() {
     }
     const dragged = Boolean(drag.ghost || drag.line);
     const source = drag.el;
+    const fromHand = drag.fromHand;
     cancelAll();
     if (!dragged) return;
 
     swallowClickUntil = performance.now() + 400;
     const hit = document.elementFromPoint(e.clientX, e.clientY);
-    if (source.closest('.hand-tray')) {
+    if (fromHand) {
       if (!hit?.closest('.hand-tray')) {
         const dropSlot = hit?.closest<HTMLElement>('.board-slot.slot-summon');
         const validEmpty = dropSlot && !dropSlot.querySelector('[data-iid]') ? dropSlot : null;
-        autoPlay(validEmpty, false, source);
+        autoPlay(validEmpty, source);
       }
       return;
     }
-    const slot = hit?.closest<HTMLElement>(SLOT);
-    if (!hit || !slot || slot.contains(source)) return;
-    (hit.closest<HTMLElement>('button') ?? slot).click();
+
+    const attackerId = source.dataset.iid;
+    if (!attackerId) return;
+
+    const oppCard = findOpponentMonsterUnder(hit);
+    if (oppCard) {
+      const isHidden = oppCard.classList.contains('hidden-card-tile');
+      dispatchCardAction({
+        type: 'ATTACK_TARGET',
+        attackerId,
+        targetId: isHidden ? undefined : oppCard.dataset.iid,
+        targetSlot: isHidden ? resolveTargetSlot(oppCard) : undefined,
+      });
+      return;
+    }
+
+    const midY = getFieldMidY();
+    const oppEmpty = !hasOpponentMonster();
+    const crossedHorizon = midY !== null && e.clientY < midY;
+    if (oppEmpty && crossedHorizon) {
+      dispatchCardAction({ type: 'ATTACK_DIRECT', attackerId });
+      return;
+    }
+    if (!oppEmpty && crossedHorizon) {
+      toast('Kéo thẳng vào 1 quái đối thủ để tấn công');
+    }
   });
 
   document.addEventListener('keydown', (e) => {

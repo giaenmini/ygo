@@ -37,23 +37,39 @@ describe('game-core engine v0.2', () => {
     }
 
     const aliceMon = state.players.alice.hand[0];
+    expect(() =>
+      dispatchCommand(state, {
+        type: 'NORMAL_SUMMON',
+        playerId: 'alice',
+        instanceId: aliceMon.instanceId,
+        slotIndex: 1,
+        position: 'DEF',
+        faceDown: true,
+      })
+    ).toThrow('Monsters cannot be set face-down');
+
     let res = dispatchCommand(state, {
       type: 'NORMAL_SUMMON',
       playerId: 'alice',
       instanceId: aliceMon.instanceId,
       slotIndex: 1,
-      position: 'DEF',
-      faceDown: true,
+      position: 'ATK',
+      faceDown: false,
     });
     state = res.state;
 
     const bobView = sanitizeStateForPlayer(state, 'bob');
-    expect(isHiddenCard(bobView.opponent.board[1])).toBe(true);
-    expect(bobView.opponent.board[1] && 'definitionId' in bobView.opponent.board[1]).toBe(false);
-    expect(bobView.opponent.board[1] && 'instanceId' in bobView.opponent.board[1]).toBe(false);
+    expect(isHiddenCard(bobView.opponent.board[1])).toBe(false);
 
     const maskedSummon = sanitizeEventForPlayer(
-      res.events.find((e) => e.type === 'MONSTER_SUMMONED')!,
+      {
+        type: 'MONSTER_SUMMONED',
+        playerId: 'alice',
+        instanceId: aliceMon.instanceId,
+        slotIndex: 1,
+        position: 'DEF',
+        faceDown: true,
+      },
       'bob'
     );
     expect(maskedSummon.type === 'MONSTER_SUMMONED' && maskedSummon.instanceId === 'HIDDEN').toBe(true);
@@ -142,7 +158,7 @@ describe('game-core engine v0.2', () => {
     }
   });
 
-  it('triggers trap hole on summon and resolves attack against face-down targetSlot', () => {
+  it('triggers trap hole on summon and resolves attack against DEF targetSlot', () => {
     let { state } = createMatchState({
       matchId: 'm3',
       seed: 9,
@@ -190,7 +206,7 @@ describe('game-core engine v0.2', () => {
       instanceId: wall.instanceId,
       slotIndex: 2,
       position: 'DEF',
-      faceDown: true,
+      faceDown: false,
     }).state;
     match2 = dispatchCommand(match2, { type: 'END_TURN', playerId: 'alice' }).state;
 
