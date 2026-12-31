@@ -1,4 +1,12 @@
+import { Howl } from 'howler';
+
 const BGM_KEY = 'yugi_h5_bgm_v1';
+const LOBBY_SRC = '/sounds/ygo.m4a';
+const LOBBY_VOLUME = 0.28;
+const LOBBY_REST_MS = 12000;
+const LOBBY_FIRST_FADE_MS = 2500;
+const LOBBY_REPLAY_FADE_MS = 2000;
+const LOBBY_EXIT_FADE_MS = 600;
 const TARGET_GAIN = 0.22;
 const STEP_SEC = 0.34;
 const LOOKAHEAD_SEC = 0.2;
@@ -212,6 +220,102 @@ function startLoop(allowResume: boolean): void {
   }, 80);
 }
 
+let lobby: Howl | null = null;
+let lobbyId: number | null = null;
+let lobbyRest = 0;
+let lobbyMounted = false;
+let lobbyHeld = false;
+let lobbyUnlocked = false;
+
+function clearLobbyRest(): void {
+  window.clearTimeout(lobbyRest);
+  lobbyRest = 0;
+}
+
+function ensureLobby(): Howl {
+  lobby ??= new Howl({
+    src: [LOBBY_SRC],
+    volume: 0,
+    onend: () => {
+      lobbyId = null;
+      clearLobbyRest();
+      lobbyRest = window.setTimeout(() => {
+        lobbyRest = 0;
+        playLobby(LOBBY_REPLAY_FADE_MS);
+      }, LOBBY_REST_MS);
+    },
+    onloaderror: (_id, error) => console.error('Không tải được nhạc sảnh', error),
+  });
+  return lobby;
+}
+
+function playLobby(fadeMs: number): void {
+  if (!lobbyMounted || lobbyHeld || !lobbyUnlocked || !enabledState || document.hidden) return;
+  if (lobbyId !== null) return;
+  clearLobbyRest();
+  const howl = ensureLobby();
+  howl.off('play');
+  howl.stop();
+  howl.volume(0);
+  const id = howl.play();
+  lobbyId = id;
+  howl.once('play', () => howl.fade(0, LOBBY_VOLUME, fadeMs, id), id);
+}
+
+function silenceLobby(fadeMs: number): void {
+  clearLobbyRest();
+  const howl = lobby;
+  const id = lobbyId;
+  lobbyId = null;
+  if (!howl || id === null) return;
+  howl.off('play');
+  if (fadeMs <= 0 || !howl.playing(id)) {
+    howl.stop(id);
+    return;
+  }
+  howl.fade(Number(howl.volume(id)), 0, fadeMs, id);
+  window.setTimeout(() => howl.stop(id), fadeMs + 40);
+}
+
+export function enterLobbyMusic(): () => void {
+  lobbyMounted = true;
+  lobbyHeld = false;
+  const wake = () => {
+    lobbyUnlocked = true;
+    if (lobbyRest === 0) playLobby(LOBBY_FIRST_FADE_MS);
+  };
+  const onVisibility = () => {
+    if (lobbyId !== null) {
+      if (document.hidden) lobby?.pause(lobbyId);
+      else lobby?.play(lobbyId);
+    } else if (!document.hidden && lobbyRest === 0) {
+      playLobby(LOBBY_REPLAY_FADE_MS);
+    }
+  };
+  window.addEventListener('pointerup', wake, true);
+  window.addEventListener('keydown', wake, true);
+  document.addEventListener('visibilitychange', onVisibility);
+  playLobby(LOBBY_FIRST_FADE_MS);
+  return () => {
+    window.removeEventListener('pointerup', wake, true);
+    window.removeEventListener('keydown', wake, true);
+    document.removeEventListener('visibilitychange', onVisibility);
+    lobbyMounted = false;
+    silenceLobby(LOBBY_EXIT_FADE_MS);
+  };
+}
+
+export function holdLobbyMusic(): void {
+  lobbyHeld = true;
+  silenceLobby(LOBBY_EXIT_FADE_MS);
+}
+
+export function releaseLobbyMusic(): void {
+  if (!lobbyHeld) return;
+  lobbyHeld = false;
+  playLobby(LOBBY_REPLAY_FADE_MS);
+}
+
 export function isBgmEnabled(): boolean {
   return enabledState;
 }
@@ -219,8 +323,13 @@ export function isBgmEnabled(): boolean {
 export function setBgmEnabled(enabled: boolean): void {
   enabledState = enabled;
   saveEnabled(enabled);
-  if (enabled) startLoop(true);
-  else stopLoop();
+  if (enabled) {
+    startLoop(true);
+    playLobby(LOBBY_REPLAY_FADE_MS);
+  } else {
+    stopLoop();
+    silenceLobby(0);
+  }
 }
 
 export function syncBgmPlayback(inMatch: boolean): void {

@@ -3,6 +3,13 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { STARTER_CARDS } from '@card-game/game-core';
 import { useGameStore } from '../store';
 import { isSfxEnabled, playSfx, setSfxEnabled, unlockSfx } from '../vfx/sfx';
+import {
+  enterLobbyMusic,
+  holdLobbyMusic,
+  isBgmEnabled,
+  releaseLobbyMusic,
+  setBgmEnabled,
+} from '../vfx/bgm';
 import { AceHeroBackdrop, HeroNameplate } from './AceShowcase';
 import {
   CUSTOM_DECKS_STORAGE_KEY,
@@ -132,6 +139,8 @@ export function HomeHub() {
   const [modal, setModal] = useState<HubModal>('NONE');
   const [builderSeed, setBuilderSeed] = useState<BuilderSeed | null>(null);
   const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
+  const [bgmOn, setBgmOn] = useState(() => isBgmEnabled());
+  const soundOn = sfxOn || bgmOn;
   const hubRef = useRef<HTMLDivElement | null>(null);
 
   const connected = connection === 'CONNECTED';
@@ -173,6 +182,24 @@ export function HomeHub() {
     }
   }, [phase]);
 
+  useEffect(() => enterLobbyMusic(), []);
+
+  useEffect(() => {
+    if (phase === 'QUEUED') holdLobbyMusic();
+    else releaseLobbyMusic();
+  }, [phase]);
+
+  useEffect(() => {
+    if (errorMessage && phase === 'LOBBY') releaseLobbyMusic();
+  }, [errorMessage]);
+
+  const enterArena = () => {
+    holdLobbyMusic();
+    unlockSfx();
+    playSfx('bossFusion');
+    joinQueue();
+  };
+
   const toggleFullscreen = () => {
     if (document.fullscreenElement) {
       void document.exitFullscreen().catch(() => {});
@@ -181,11 +208,13 @@ export function HomeHub() {
     }
   };
 
-  const toggleSfx = () => {
+  const toggleSound = () => {
     unlockSfx();
-    const next = !sfxOn;
+    const next = !soundOn;
     setSfxEnabled(next);
+    setBgmEnabled(next);
     setSfxOn(next);
+    setBgmOn(next);
     if (next) playSfx('uiClick');
   };
 
@@ -206,7 +235,7 @@ export function HomeHub() {
   const handleHexAction = (id: HexActionId) => {
     switch (id) {
       case 'ARENA':
-        joinQueue();
+        enterArena();
         return;
       case 'DECKS':
         setPage('DECKS');
@@ -447,11 +476,12 @@ export function HomeHub() {
 
               <button
                 type="button"
-                className={`gh-circle-btn ${sfxOn ? '' : 'is-muted'}`}
-                onClick={toggleSfx}
+                className={`gh-circle-btn ${soundOn ? '' : 'is-muted'}`}
+                onClick={toggleSound}
+                aria-pressed={!soundOn}
               >
-                <span className="gh-circle-disc"><SoundIcon muted={!sfxOn} /></span>
-                <span className="gh-circle-label">{sfxOn ? 'SFX Bật' : 'SFX Tắt'}</span>
+                <span className="gh-circle-disc"><SoundIcon muted={!soundOn} /></span>
+                <span className="gh-circle-label">{soundOn ? 'Âm Bật' : 'Âm Tắt'}</span>
               </button>
 
               <button
@@ -689,7 +719,7 @@ export function HomeHub() {
             onOpenDecks={() => setPage('DECKS')}
             onStartMatch={() => {
               setPage('HOME');
-              if (connected) joinQueue();
+              if (connected) enterArena();
             }}
             onBack={() => setPage('HOME')}
           />
