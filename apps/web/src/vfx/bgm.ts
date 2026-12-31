@@ -1,25 +1,30 @@
-import { Howl } from 'howler';
+import { Howl, Howler } from 'howler';
+
+export type ResultMusicKind = 'WIN' | 'LOSE';
 
 const BGM_KEY = 'yugi_h5_bgm_v1';
-const LOBBY_SRC = '/sounds/ygo.m4a';
+const LOBBY_SRC = `${import.meta.env.BASE_URL}sounds/ygo.m4a`;
+const DUEL_SRC = `${import.meta.env.BASE_URL}sounds/bgm_duel.mp3`;
+const WIN_SRC = `${import.meta.env.BASE_URL}sounds/duelwin.mp3`;
+const LOSE_SRC = `${import.meta.env.BASE_URL}sounds/duellose.mp3`;
 const LOBBY_VOLUME = 0.28;
 const LOBBY_REST_MS = 12000;
 const LOBBY_FIRST_FADE_MS = 2500;
 const LOBBY_REPLAY_FADE_MS = 2000;
 const LOBBY_EXIT_FADE_MS = 600;
-const TARGET_GAIN = 0.22;
-const STEP_SEC = 0.34;
-const LOOKAHEAD_SEC = 0.2;
+const DUEL_VOLUME = 0.22;
+const DUEL_START_DELAY_MS = 500;
+const DUEL_FADE_IN_MS = 1200;
+const DUEL_FADE_OUT_MS = 600;
+const DUEL_RESULT_FADE_OUT_MS = 200;
+const RESULT_VOLUME = 0.45;
 
-let ctx: AudioContext | null = null;
-let masterGain: GainNode | null = null;
-let noiseBuffer: AudioBuffer | null = null;
-let droneNodes: { oscs: OscillatorNode[]; gain: GainNode } | null = null;
-let schedulerId: ReturnType<typeof setInterval> | null = null;
-let nextStepTime = 0;
-let stepIndex = 0;
-let inMatchActive = false;
-let listenersBound = false;
+interface ActiveResult {
+  howl: Howl;
+  id: number;
+  kind: ResultMusicKind;
+  token: number;
+}
 
 function readEnabled(): boolean {
   try {
@@ -39,203 +44,52 @@ function saveEnabled(enabled: boolean): void {
   }
 }
 
+function resumeHowler(): void {
+  const audioCtx = Howler.ctx;
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => undefined);
+  }
+}
+
 let enabledState = readEnabled();
-
-function ensureContext(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
-  if (ctx) return ctx;
-  const AudioCtor =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!AudioCtor) return null;
-  ctx = new AudioCtor();
-  masterGain = ctx.createGain();
-  masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-  masterGain.connect(ctx.destination);
-  const length = Math.floor(ctx.sampleRate * 0.25);
-  noiseBuffer = ctx.createBuffer(1, length, ctx.sampleRate);
-  const data = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < length; i += 1) {
-    data[i] = Math.random() * 2 - 1;
-  }
-  return ctx;
-}
-
-function startDrone(audio: AudioContext, dest: GainNode): void {
-  if (droneNodes) return;
-  const droneGain = audio.createGain();
-  const filter = audio.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(220, audio.currentTime);
-  droneGain.gain.setValueAtTime(0.032, audio.currentTime);
-  filter.connect(droneGain);
-  droneGain.connect(dest);
-
-  const osc1 = audio.createOscillator();
-  osc1.type = 'sine';
-  osc1.frequency.setValueAtTime(73.42, audio.currentTime);
-  osc1.connect(filter);
-
-  const osc2 = audio.createOscillator();
-  osc2.type = 'triangle';
-  osc2.frequency.setValueAtTime(110, audio.currentTime);
-  const overtoneGain = audio.createGain();
-  overtoneGain.gain.setValueAtTime(0.28, audio.currentTime);
-  osc2.connect(overtoneGain);
-  overtoneGain.connect(filter);
-
-  osc1.start();
-  osc2.start();
-  droneNodes = { oscs: [osc1, osc2], gain: droneGain };
-}
-
-function stopDrone(): void {
-  if (!droneNodes) return;
-  const current = droneNodes;
-  droneNodes = null;
-  for (const osc of current.oscs) {
-    try {
-      osc.stop();
-      osc.disconnect();
-    } catch {
-      continue;
-    }
-  }
-  current.gain.disconnect();
-}
-
-function playDeepDrum(audio: AudioContext, dest: GainNode, time: number, vel: number): void {
-  const osc = audio.createOscillator();
-  const filter = audio.createBiquadFilter();
-  const gain = audio.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(92, time);
-  osc.frequency.exponentialRampToValueAtTime(40, time + 0.24);
-  filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(240, time);
-  gain.gain.setValueAtTime(0.0001, time);
-  gain.gain.linearRampToValueAtTime(0.75 * vel, time + 0.006);
-  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.36);
-  osc.connect(filter);
-  filter.connect(gain);
-  gain.connect(dest);
-  osc.start(time);
-  osc.stop(time + 0.38);
-}
-
-function playGhostTom(audio: AudioContext, dest: GainNode, time: number, vel: number): void {
-  const osc = audio.createOscillator();
-  const filter = audio.createBiquadFilter();
-  const gain = audio.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(152, time);
-  osc.frequency.exponentialRampToValueAtTime(78, time + 0.11);
-  filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(420, time);
-  gain.gain.setValueAtTime(0.0001, time);
-  gain.gain.linearRampToValueAtTime(0.24 * vel, time + 0.004);
-  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.14);
-  osc.connect(filter);
-  filter.connect(gain);
-  gain.connect(dest);
-  osc.start(time);
-  osc.stop(time + 0.16);
-}
-
-function playMutedBrush(audio: AudioContext, dest: GainNode, time: number, vel: number): void {
-  if (!noiseBuffer) return;
-  const src = audio.createBufferSource();
-  const filter = audio.createBiquadFilter();
-  const gain = audio.createGain();
-  src.buffer = noiseBuffer;
-  filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(900, time);
-  filter.Q.setValueAtTime(1.6, time);
-  gain.gain.setValueAtTime(0.0001, time);
-  gain.gain.linearRampToValueAtTime(0.11 * vel, time + 0.003);
-  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.06);
-  src.connect(filter);
-  filter.connect(gain);
-  gain.connect(dest);
-  src.start(time);
-  src.stop(time + 0.08);
-}
-
-function scheduleBeat(audio: AudioContext, dest: GainNode, step: number, time: number): void {
-  const pos = step % 8;
-  const bar = Math.floor(step / 8) % 4;
-  if (pos === 0) playDeepDrum(audio, dest, time, bar === 0 ? 1 : 0.85);
-  if (pos === 2) playGhostTom(audio, dest, time, bar === 2 ? 0.55 : 0.36);
-  if (pos === 3) playDeepDrum(audio, dest, time, 0.48);
-  if (pos === 4) playDeepDrum(audio, dest, time, bar === 3 ? 0.72 : 0.6);
-  if (pos === 6) playMutedBrush(audio, dest, time, 0.45);
-  if (pos === 7) playGhostTom(audio, dest, time, 0.28);
-}
-
-function stopLoop(): void {
-  if (schedulerId !== null) {
-    clearInterval(schedulerId);
-    schedulerId = null;
-  }
-  if (ctx && masterGain) {
-    const now = ctx.currentTime;
-    masterGain.gain.cancelScheduledValues(now);
-    masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
-    masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-  }
-  stopDrone();
-}
-
-function startLoop(allowResume: boolean): void {
-  if (!enabledState || !inMatchActive || document.hidden) {
-    stopLoop();
-    return;
-  }
-  const audio = ensureContext();
-  if (!audio || !masterGain) return;
-  if (audio.state === 'suspended') {
-    if (!allowResume) return;
-    audio.resume().then(() => {
-      if (enabledState && inMatchActive && !document.hidden) startLoop(false);
-    }).catch(() => undefined);
-    return;
-  }
-  startDrone(audio, masterGain);
-  const now = audio.currentTime;
-  masterGain.gain.cancelScheduledValues(now);
-  masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
-  masterGain.gain.linearRampToValueAtTime(TARGET_GAIN, now + 0.28);
-  if (schedulerId !== null) return;
-  nextStepTime = audio.currentTime + 0.05;
-  schedulerId = setInterval(() => {
-    if (!ctx || !masterGain || !enabledState || !inMatchActive || document.hidden) {
-      stopLoop();
-      return;
-    }
-    while (nextStepTime < ctx.currentTime + LOOKAHEAD_SEC) {
-      scheduleBeat(ctx, masterGain, stepIndex, nextStepTime);
-      stepIndex += 1;
-      nextStepTime += STEP_SEC;
-    }
-  }, 80);
-}
+let inMatchActive = false;
+let listenersBound = false;
 
 let lobby: Howl | null = null;
 let lobbyId: number | null = null;
 let lobbyRest = 0;
+let lobbyStopTimer = 0;
+let lobbyToken = 0;
 let lobbyMounted = false;
 let lobbyHeld = false;
 let lobbyUnlocked = false;
+
+let duel: Howl | null = null;
+let duelId: number | null = null;
+let duelFadingId: number | null = null;
+let duelDelayTimer = 0;
+let duelStopTimer = 0;
+let duelToken = 0;
+
+const resultHowls: Partial<Record<ResultMusicKind, Howl>> = {};
+let activeResult: ActiveResult | null = null;
+let resultToken = 0;
 
 function clearLobbyRest(): void {
   window.clearTimeout(lobbyRest);
   lobbyRest = 0;
 }
 
+function clearLobbyStop(): void {
+  window.clearTimeout(lobbyStopTimer);
+  lobbyStopTimer = 0;
+}
+
 function ensureLobby(): Howl {
   lobby ??= new Howl({
     src: [LOBBY_SRC],
     volume: 0,
+    mute: !enabledState,
     onend: () => {
       lobbyId = null;
       clearLobbyRest();
@@ -253,17 +107,29 @@ function playLobby(fadeMs: number): void {
   if (!lobbyMounted || lobbyHeld || !lobbyUnlocked || !enabledState || document.hidden) return;
   if (lobbyId !== null) return;
   clearLobbyRest();
+  clearLobbyStop();
   const howl = ensureLobby();
+  const token = ++lobbyToken;
   howl.off('play');
   howl.stop();
+  howl.mute(false);
   howl.volume(0);
+  let faded = false;
+  const applyFade = (playId: number) => {
+    if (faded || token !== lobbyToken || !lobbyMounted || lobbyHeld || !enabledState || document.hidden) return;
+    faded = true;
+    howl.fade(0, LOBBY_VOLUME, fadeMs, playId);
+  };
+  howl.once('play', (playId) => applyFade(playId));
   const id = howl.play();
   lobbyId = id;
-  howl.once('play', () => howl.fade(0, LOBBY_VOLUME, fadeMs, id), id);
+  if (howl.playing(id)) applyFade(id);
 }
 
 function silenceLobby(fadeMs: number): void {
+  lobbyToken += 1;
   clearLobbyRest();
+  clearLobbyStop();
   const howl = lobby;
   const id = lobbyId;
   lobbyId = null;
@@ -273,21 +139,183 @@ function silenceLobby(fadeMs: number): void {
     howl.stop(id);
     return;
   }
-  howl.fade(Number(howl.volume(id)), 0, fadeMs, id);
-  window.setTimeout(() => howl.stop(id), fadeMs + 40);
+  const currentVol = Number(howl.volume(id));
+  howl.fade(Number.isFinite(currentVol) ? currentVol : LOBBY_VOLUME, 0, fadeMs, id);
+  lobbyStopTimer = window.setTimeout(() => {
+    lobbyStopTimer = 0;
+    howl.stop(id);
+  }, fadeMs + 40);
+}
+
+function clearDuelDelay(): void {
+  window.clearTimeout(duelDelayTimer);
+  duelDelayTimer = 0;
+}
+
+function clearDuelStop(): void {
+  window.clearTimeout(duelStopTimer);
+  duelStopTimer = 0;
+}
+
+function ensureDuel(): Howl {
+  duel ??= new Howl({
+    src: [DUEL_SRC],
+    loop: true,
+    preload: true,
+    volume: 0,
+    mute: !enabledState,
+    onloaderror: (_id, error) => console.error('Không tải được nhạc trận đấu', error),
+    onplayerror: () => {
+      duel?.once('unlock', () => {
+        if (inMatchActive && enabledState && !document.hidden) {
+          duelId = null;
+          playDuel();
+        }
+      });
+    },
+  });
+  return duel;
+}
+
+function playDuel(): void {
+  if (!inMatchActive || !enabledState || document.hidden) return;
+  if (duelId !== null) return;
+  clearDuelDelay();
+  clearDuelStop();
+  duelFadingId = null;
+  stopResultMusic();
+  resumeHowler();
+  const howl = ensureDuel();
+  const token = ++duelToken;
+  howl.off('play');
+  howl.stop();
+  howl.mute(false);
+  howl.volume(0);
+  let faded = false;
+  const applyFade = (playId: number) => {
+    if (faded || token !== duelToken || !inMatchActive || !enabledState || document.hidden) return;
+    faded = true;
+    howl.fade(0, DUEL_VOLUME, DUEL_FADE_IN_MS, playId);
+  };
+  howl.once('play', (playId) => applyFade(playId));
+  const id = howl.play();
+  duelId = id;
+  if (howl.playing(id)) applyFade(id);
+}
+
+function scheduleDuelStart(): void {
+  if (!inMatchActive || !enabledState || document.hidden) return;
+  if (duelId !== null || duelDelayTimer !== 0) return;
+  ensureDuel();
+  duelDelayTimer = window.setTimeout(() => {
+    duelDelayTimer = 0;
+    playDuel();
+  }, DUEL_START_DELAY_MS);
+}
+
+function stopDuel(fadeMs: number): void {
+  duelToken += 1;
+  clearDuelDelay();
+  clearDuelStop();
+  const howl = duel;
+  const targetId = duelId ?? duelFadingId;
+  duelId = null;
+  duelFadingId = null;
+  if (!howl || targetId === null) return;
+  howl.off('play');
+  if (fadeMs <= 0 || !howl.playing(targetId)) {
+    howl.stop(targetId);
+    return;
+  }
+  const currentVol = Number(howl.volume(targetId));
+  howl.fade(Number.isFinite(currentVol) ? currentVol : DUEL_VOLUME, 0, fadeMs, targetId);
+  duelFadingId = targetId;
+  duelStopTimer = window.setTimeout(() => {
+    duelStopTimer = 0;
+    if (duelFadingId === targetId) duelFadingId = null;
+    howl.stop(targetId);
+  }, fadeMs + 40);
+}
+
+function ensureResult(kind: ResultMusicKind): Howl {
+  const existing = resultHowls[kind];
+  if (existing) return existing;
+  const howl = new Howl({
+    src: [kind === 'WIN' ? WIN_SRC : LOSE_SRC],
+    loop: false,
+    preload: true,
+    volume: RESULT_VOLUME,
+    mute: !enabledState,
+    onend: (endedId) => {
+      if (activeResult && activeResult.howl === howl && activeResult.id === endedId) {
+        activeResult = null;
+      }
+    },
+    onloaderror: (_id, error) =>
+      console.error(
+        `Không tải được nhạc kết thúc (${kind === 'WIN' ? 'duelwin.mp3' : 'duellose.mp3'})`,
+        error
+      ),
+    onplayerror: () => {
+      const current = activeResult;
+      if (!current || current.howl !== howl) return;
+      const failToken = current.token;
+      howl.once('unlock', () => {
+        if (failToken === resultToken && enabledState) {
+          playResultMusic(kind);
+        }
+      });
+    },
+  });
+  resultHowls[kind] = howl;
+  return howl;
+}
+
+export function preloadResultMusic(): void {
+  ensureResult('WIN');
+  ensureResult('LOSE');
+}
+
+export function stopResultMusic(): void {
+  resultToken += 1;
+  const current = activeResult;
+  activeResult = null;
+  if (!current) return;
+  current.howl.off('unlock');
+  current.howl.off('play');
+  current.howl.stop(current.id);
+}
+
+export function playResultMusic(kind: ResultMusicKind): void {
+  inMatchActive = false;
+  stopDuel(DUEL_RESULT_FADE_OUT_MS);
+  stopResultMusic();
+  if (!enabledState) return;
+  resumeHowler();
+  const howl = ensureResult(kind);
+  const token = ++resultToken;
+  howl.off('play');
+  howl.stop();
+  howl.mute(false);
+  howl.volume(RESULT_VOLUME);
+  const id = howl.play();
+  howl.volume(RESULT_VOLUME, id);
+  activeResult = { howl, id, kind, token };
 }
 
 export function enterLobbyMusic(): () => void {
+  stopResultMusic();
   lobbyMounted = true;
   lobbyHeld = false;
   const wake = () => {
     lobbyUnlocked = true;
+    resumeHowler();
     if (lobbyRest === 0) playLobby(LOBBY_FIRST_FADE_MS);
   };
   const onVisibility = () => {
     if (lobbyId !== null) {
       if (document.hidden) lobby?.pause(lobbyId);
-      else lobby?.play(lobbyId);
+      else if (enabledState && !lobbyHeld) lobby?.play(lobbyId);
     } else if (!document.hidden && lobbyRest === 0) {
       playLobby(LOBBY_REPLAY_FADE_MS);
     }
@@ -323,31 +351,52 @@ export function isBgmEnabled(): boolean {
 export function setBgmEnabled(enabled: boolean): void {
   enabledState = enabled;
   saveEnabled(enabled);
+  if (lobby) lobby.mute(!enabled);
+  if (duel) duel.mute(!enabled);
+  (['WIN', 'LOSE'] as const).forEach((kind) => {
+    const howl = resultHowls[kind];
+    if (howl) howl.mute(!enabled);
+  });
   if (enabled) {
-    startLoop(true);
+    resumeHowler();
+    if (inMatchActive) scheduleDuelStart();
     playLobby(LOBBY_REPLAY_FADE_MS);
   } else {
-    stopLoop();
+    stopDuel(0);
+    stopResultMusic();
     silenceLobby(0);
   }
 }
 
 export function syncBgmPlayback(inMatch: boolean): void {
   inMatchActive = inMatch;
-  if (inMatch) startLoop(false);
-  else stopLoop();
+  if (inMatch) {
+    stopResultMusic();
+    if (enabledState) {
+      ensureDuel();
+      scheduleDuelStart();
+    }
+  } else {
+    stopDuel(DUEL_FADE_OUT_MS);
+  }
 }
 
 export function unlockBgmOnGesture(): void {
   if (listenersBound || typeof window === 'undefined') return;
   listenersBound = true;
   const wake = () => {
-    if (enabledState && inMatchActive) startLoop(true);
+    resumeHowler();
+    if (enabledState && inMatchActive) scheduleDuelStart();
   };
   window.addEventListener('pointerdown', wake, { capture: true, passive: true });
   window.addEventListener('keydown', wake, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopLoop();
-    else if (enabledState && inMatchActive) startLoop(false);
+    if (document.hidden) {
+      if (duelId !== null) duel?.pause(duelId);
+      else clearDuelDelay();
+    } else if (enabledState && inMatchActive) {
+      if (duelId !== null && duel) duel.play(duelId);
+      else scheduleDuelStart();
+    }
   });
 }

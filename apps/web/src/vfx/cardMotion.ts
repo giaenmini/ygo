@@ -1,5 +1,7 @@
+import { gsap } from 'gsap';
 import type { GameEvent, PlayerSnapshot } from '@card-game/game-core';
 import { getCardArtSrc } from '../home/homeData';
+import { playSfx } from './sfx';
 import { emitArenaSprite } from './vfxBus';
 
 export const ATTACK_IMPACT_MS = 190;
@@ -30,6 +32,7 @@ function later(fn: () => void, ms: number): void {
 }
 
 export function clearCardMotion(): void {
+  clearOpeningDraw();
   activeTimers.forEach((id) => clearTimeout(id));
   activeTimers.clear();
   activeNodes.forEach((el) => el.remove());
@@ -47,6 +50,198 @@ function findPile(label: 'DECK' | 'GY', isSelf: boolean): HTMLElement | undefine
     const curTop = cur.getBoundingClientRect().top;
     return isSelf ? (curTop >= bestTop ? cur : best) : (curTop <= bestTop ? cur : best);
   });
+}
+
+const OPENING_DEAL_DELAY_S = 0.3;
+const OPENING_DEAL_STAGGER_S = 0.15;
+const OPENING_DEAL_FLIGHT_S = 0.38;
+
+let openingTl: gsap.core.Timeline | null = null;
+let openingRaf = 0;
+let openingFailsafe = 0;
+let openingCards: HTMLElement[] = [];
+let openingTray: HTMLElement | null = null;
+let lastOpeningShuffleSeq = 0;
+
+function parseCssDeg(raw: string): number {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === 'none') return 0;
+  const num = parseFloat(trimmed);
+  if (!Number.isFinite(num)) return 0;
+  if (trimmed.endsWith('rad')) return (num * 180) / Math.PI;
+  if (trimmed.endsWith('turn')) return num * 360;
+  return num;
+}
+
+function revealHandWithoutSnap(tray: HTMLElement | null, cards: HTMLElement[]): void {
+  const liveCards = cards.filter((el) => el.isConnected);
+  for (const el of liveCards) {
+    el.style.transition = 'none';
+  }
+  if (tray) tray.classList.remove('is-opening-draw');
+  if (liveCards.length > 0) {
+    gsap.set(liveCards, { clearProps: 'transform,opacity' });
+  }
+  if (tray) void tray.offsetWidth;
+  for (const el of liveCards) {
+    el.style.transition = '';
+  }
+}
+
+export function clearOpeningDraw(clearProps = true): void {
+  if (openingRaf) {
+    window.cancelAnimationFrame(openingRaf);
+    openingRaf = 0;
+  }
+  if (openingFailsafe) {
+    window.clearTimeout(openingFailsafe);
+    openingFailsafe = 0;
+  }
+  if (openingTl) {
+    openingTl.kill();
+    openingTl = null;
+  }
+  const liveCards = openingCards.filter((el) => el.isConnected);
+  if (liveCards.length > 0) {
+    gsap.killTweensOf(liveCards);
+    if (clearProps) {
+      gsap.set(liveCards, { clearProps: 'transform,opacity' });
+    }
+  }
+  openingCards = [];
+  openingTray = null;
+}
+
+export function runOpeningDrawAnimation(seq: number, onComplete: () => void): () => void {
+  if (typeof window === 'undefined' || typeof document === 'undefined' || isReduced()) {
+    onComplete();
+    return () => undefined;
+  }
+
+  clearOpeningDraw();
+
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    const tray = openingTray ?? document.querySelector<HTMLElement>('.arena-main .hand-tray');
+    const cards =
+      openingCards.length > 0
+        ? openingCards
+        : Array.from(document.querySelectorAll<HTMLElement>('.arena-main .hand-tray [data-iid]'));
+    clearOpeningDraw(false);
+    revealHandWithoutSnap(tray, cards);
+    onComplete();
+  };
+
+  if (lastOpeningShuffleSeq !== seq) {
+    lastOpeningShuffleSeq = seq;
+    playSfx('shuffle');
+  }
+
+  openingFailsafe = window.setTimeout(finish, 2600);
+
+  openingRaf = window.requestAnimationFrame(() => {
+    openingRaf = 0;
+    if (done) return;
+
+    const tray = document.querySelector<HTMLElement>('.arena-main .hand-tray');
+    const deck = findPile('DECK', true);
+    const cards = tray
+      ? Array.from(tray.querySelectorAll<HTMLElement>('[data-iid]')).filter(
+          (el) => !el.parentElement?.closest('[data-iid]')
+        )
+      : [];
+
+    if (!tray || !deck || cards.length === 0) {
+      finish();
+      return;
+    }
+
+    openingTray = tray;
+    openingCards = cards;
+
+    const dRect = deck.getBoundingClientRect();
+    const deckX = dRect.left + dRect.width / 2;
+    const deckY = dRect.top + dRect.height / 2;
+
+    const tl = gsap.timeline({
+      onComplete: finish,
+    });
+    openingTl = tl;
+
+    cards.forEach((el, idx) => {
+      const cRect = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      const fanRot = parseCssDeg(cs.rotate);
+      const originParts = cs.transformOrigin.split(' ');
+      const oxLocal = parseFloat(originParts[0] ?? '');
+      const oyLocal = parseFloat(originParts[1] ?? '');
+      const w = el.offsetWidth > 0 ? el.offsetWidth : Math.max(1, cRect.width);
+      const h = el.offsetHeight > 0 ? el.offsetHeight : Math.max(1, cRect.height);
+      const dOx = (Number.isFinite(oxLocal) ? oxLocal : w / 2) - w / 2;
+      const dOy = (Number.isFinite(oyLocal) ? oyLocal : h / 2) - h / 2;
+
+      const vx = deckX - (cRect.left + cRect.width / 2);
+      const vy = deckY - (cRect.top + cRect.height / 2);
+      const invRad = (-fanRot * Math.PI) / 180;
+      const invCos = Math.cos(invRad);
+      const invSin = Math.sin(invRad);
+      const localDx = vx * invCos - vy * invSin;
+      const localDy = vx * invSin + vy * invCos;
+
+      const startScale = 0.4;
+      const startRot = 14 - fanRot;
+      const rRad = (startRot * Math.PI) / 180;
+      const rCos = Math.cos(rRad);
+      const rSin = Math.sin(rRad);
+      const lx = localDx - dOx + startScale * (dOx * rCos - dOy * rSin);
+      const ly = localDy - dOy + startScale * (dOx * rSin + dOy * rCos);
+
+      const startAt = OPENING_DEAL_DELAY_S + idx * OPENING_DEAL_STAGGER_S;
+
+      tl.fromTo(
+        el,
+        { x: lx, y: ly, scale: startScale, rotation: startRot },
+        {
+          x: 0,
+          y: 0,
+          scale: 1,
+          rotation: 0,
+          duration: OPENING_DEAL_FLIGHT_S,
+          ease: 'power3.out',
+          immediateRender: true,
+          onStart: () => {
+            if (!done) playSfx('draw');
+          },
+        },
+        startAt
+      );
+
+      tl.fromTo(
+        el,
+        { opacity: 0 },
+        {
+          opacity: 1,
+          duration: 0.08,
+          ease: 'power1.out',
+          immediateRender: true,
+        },
+        startAt
+      );
+    });
+
+    const totalMs = Math.ceil(
+      (OPENING_DEAL_DELAY_S + (cards.length - 1) * OPENING_DEAL_STAGGER_S + OPENING_DEAL_FLIGHT_S) * 1000
+    );
+    window.clearTimeout(openingFailsafe);
+    openingFailsafe = window.setTimeout(finish, totalMs + 800);
+  });
+
+  return () => {
+    if (done) return;
+    clearOpeningDraw();
+  };
 }
 
 function findBoardEl(instanceId: string): HTMLElement | null {
@@ -230,6 +425,7 @@ export function playCardMotion(events: GameEvent[], myId: string, nextSnapshot: 
           : findLpEl(!attackerIsSelf);
 
       if (attackerEl && targetEl) {
+        if (!seenAttack) playSfx('attack');
         seenAttack = true;
         attackerId = ev.attackerId;
         if (!ev.targetId && ev.targetSlot !== undefined) {

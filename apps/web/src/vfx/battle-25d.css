@@ -15,3 +15,5 @@
   .arena-main .hand-tray [data-iid] { transition: none; }
 }
 .arena-main .hand-tray [data-iid][data-dragging] { visibility: hidden; }
+.arena-main .hand-tray.is-opening-draw { z-index: 40; }
+.arena-main .hand-tray.is-opening-draw [data-iid] { opacity: 0; pointer-events: none; transition: none !important; }

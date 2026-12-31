@@ -1,6 +1,7 @@
 // Hiệu ứng trận đấu: chỉ đọc dữ liệu người chơi vốn đã thấy trên màn hình.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PlayerSnapshot } from '@card-game/game-core';
+import { useGameStore } from './store';
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -70,8 +71,9 @@ export function BattleFx({ snapshot }: { snapshot: PlayerSnapshot }) {
     });
   }, [snapshot]);
 
+  const openingDrawDone = useGameStore((s) => s.openingDrawDone);
   const mine = snapshot.activePlayerId === snapshot.self.id;
-  return snapshot.winnerId ? null : (
+  return snapshot.winnerId || !openingDrawDone ? null : (
     <div key={snapshot.turnNumber} className={`turn-banner ${mine ? '' : 'turn-banner-opp'}`} aria-hidden="true">
       {mine ? 'Lượt của bạn' : 'Lượt đối thủ'}
     </div>

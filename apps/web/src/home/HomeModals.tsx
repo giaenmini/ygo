@@ -1,3 +1,4 @@
+import { isBgmEnabled, setBgmEnabled } from '../vfx/bgm';
 import { isSfxEnabled, playSfx, setSfxEnabled, unlockSfx } from '../vfx/sfx';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -179,6 +180,7 @@ export function SettingsModal({
   onClose: () => void;
 }) {
   const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
+  const [bgmOn, setBgmOn] = useState(() => isBgmEnabled());
   return (
     <ModalFrame title="Hồ Sơ & Cài Đặt" onClose={onClose}>
       <label className="ah-field">
@@ -204,6 +206,21 @@ export function SettingsModal({
         }}
       >
         {sfxOn ? 'Âm thanh hiệu ứng (SFX): BẬT' : 'Âm thanh hiệu ứng (SFX): TẮT'}
+      </button>
+      <button
+        type="button"
+        className={`ah-btn ah-btn-full ${bgmOn ? 'ah-btn-brass' : ''}`}
+        onClick={() => {
+          const next = !bgmOn;
+          setBgmEnabled(next);
+          setBgmOn(next);
+          if (next && sfxOn) {
+            unlockSfx();
+            playSfx('uiClick');
+          }
+        }}
+      >
+        {bgmOn ? 'Nhạc nền (BGM): BẬT' : 'Nhạc nền (BGM): TẮT'}
       </button>
       <button type="button" className="ah-btn ah-btn-full" onClick={onToggleFullscreen}>
         Bật / Tắt toàn màn hình

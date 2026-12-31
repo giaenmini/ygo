@@ -1,6 +1,6 @@
 import { STARTER_CARDS, isHiddenCard } from '@card-game/game-core';
 import type { CardDefinition, GameEvent, PlayerSnapshot } from '@card-game/game-core';
-import { playSfx } from './sfx';
+import { hasSpecialSummonWav, playSfx, scheduleSfx } from './sfx';
 
 export interface ArenaVfxPacket {
   events: GameEvent[];
@@ -8,15 +8,117 @@ export interface ArenaVfxPacket {
   snapshot: PlayerSnapshot;
 }
 
+export interface EmitArenaVfxOptions {
+  skipAttackSfx?: boolean;
+}
+
+export interface ArenaSpritePacket {
+  kind: 'slash' | 'shatter';
+  x: number;
+  y: number;
+  size: number;
+}
+
+export interface ArenaBossBurstPacket {
+  x: number;
+  y: number;
+  size: number;
+  color: number;
+}
+
 type ArenaVfxListener = (packet: ArenaVfxPacket) => void;
+type ArenaSpriteListener = (packet: ArenaSpritePacket) => void;
+type ArenaBossBurstListener = (packet: ArenaBossBurstPacket) => void;
 
 const listeners = new Set<ArenaVfxListener>();
+const spriteListeners = new Set<ArenaSpriteListener>();
+const bossBurstListeners = new Set<ArenaBossBurstListener>();
+
+let overlayReady = false;
+let bossCutinReady = false;
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+export function setVfxOverlayReady(ready: boolean): void {
+  overlayReady = ready;
+}
+
+export function setBossCutinReady(ready: boolean): void {
+  bossCutinReady = ready;
+}
+
+export function isBossCutinReady(): boolean {
+  return bossCutinReady && !prefersReducedMotion();
+}
 
 export function subscribeArenaVfx(listener: ArenaVfxListener): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
   };
+}
+
+export function subscribeArenaSprite(listener: ArenaSpriteListener): () => void {
+  spriteListeners.add(listener);
+  return () => {
+    spriteListeners.delete(listener);
+  };
+}
+
+export function subscribeArenaBossBurst(listener: ArenaBossBurstListener): () => void {
+  bossBurstListeners.add(listener);
+  return () => {
+    bossBurstListeners.delete(listener);
+  };
+}
+
+export function emitArenaSprite(packet: ArenaSpritePacket): void {
+  for (const listener of spriteListeners) listener(packet);
+}
+
+export function emitArenaBossBurst(packet: ArenaBossBurstPacket): void {
+  for (const listener of bossBurstListeners) listener(packet);
+}
+
+export function isBossSummonDef(def: CardDefinition | null): boolean {
+  if (!def || def.kind !== 'MONSTER') return false;
+  if (
+    def.monsterFrame === 'FUSION' ||
+    def.monsterFrame === 'XYZ' ||
+    def.monsterFrame === 'SYNCHRO'
+  ) {
+    return true;
+  }
+  return (def.level ?? 0) >= 7;
+}
+
+export function isReviveBatch(events: GameEvent[]): boolean {
+  return events.some(
+    (ev) =>
+      ev.type === 'SPELL_CAST' &&
+      STARTER_CARDS[ev.definitionId]?.spellEffect?.type === 'REVIVE_STRONGEST'
+  );
+}
+
+export function playSummonSfx(def: CardDefinition | null, isRevive = false): void {
+  if (def?.monsterFrame === 'FUSION') playSfx('bossFusion');
+  else if (def?.monsterFrame === 'XYZ') playSfx('bossXyz');
+  else if (def?.monsterFrame === 'SYNCHRO') playSfx('bossSynchro');
+  else if ((def && (def.level ?? 0) >= 7) || isRevive) playSfx('summonBoss');
+  else playSfx('summon');
+}
+
+export function playBossCutinSfx(def: CardDefinition | null): void {
+  if (hasSpecialSummonWav()) {
+    playSfx('specialSummon');
+    return;
+  }
+  playSummonSfx(def, true);
 }
 
 export function findVisibleSummonedDef(
@@ -37,17 +139,27 @@ export function findVisibleSummonedDef(
   return null;
 }
 
-function playPacketSfx(events: GameEvent[], myId: string, snapshot: PlayerSnapshot): void {
-  let playedDraw = false;
+function playPacketSfx(
+  events: GameEvent[],
+  myId: string,
+  snapshot: PlayerSnapshot,
+  options?: EmitArenaVfxOptions
+): void {
+  const hasMatchStarted = events.some((ev) => ev.type === 'MATCH_STARTED');
+  const revive = isReviveBatch(events);
+  const reduced = prefersReducedMotion();
+  const deferNormalSummon = overlayReady && !reduced;
+  const deferBossSummon = bossCutinReady && !reduced;
+
+  let drawCount = 0;
   let playedDestroy = false;
   let maxDmg = 0;
 
   for (const ev of events) {
     switch (ev.type) {
       case 'CARD_DRAWN':
-        if (!playedDraw) {
-          playedDraw = true;
-          playSfx('draw');
+        if (!hasMatchStarted) {
+          drawCount += 1;
         }
         break;
       case 'CARD_SET':
@@ -59,11 +171,11 @@ function playPacketSfx(events: GameEvent[], myId: string, snapshot: PlayerSnapsh
           break;
         }
         const def = findVisibleSummonedDef(ev.instanceId, snapshot);
-        if (def?.monsterFrame === 'FUSION') playSfx('bossFusion');
-        else if (def?.monsterFrame === 'XYZ') playSfx('bossXyz');
-        else if (def?.monsterFrame === 'SYNCHRO') playSfx('bossSynchro');
-        else if (def && (def.level ?? 0) >= 7) playSfx('summonBoss');
-        else playSfx('summon');
+        if (isBossSummonDef(def)) {
+          if (!deferBossSummon) playBossCutinSfx(def);
+        } else if (!deferNormalSummon) {
+          playSummonSfx(def, revive);
+        }
         break;
       }
       case 'SPELL_CAST':
@@ -79,10 +191,10 @@ function playPacketSfx(events: GameEvent[], myId: string, snapshot: PlayerSnapsh
         playSfx('summon');
         break;
       case 'POSITION_CHANGED':
-        playSfx('uiClick');
+        if (ev.playerId !== myId) playSfx('uiClick');
         break;
       case 'ATTACK_DECLARED':
-        playSfx('attack');
+        if (!options?.skipAttackSfx) playSfx('attack');
         break;
       case 'CARD_DESTROYED':
         if (!playedDestroy) {
@@ -97,47 +209,39 @@ function playPacketSfx(events: GameEvent[], myId: string, snapshot: PlayerSnapsh
         playSfx('heal');
         break;
       case 'TURN_CHANGED':
-        playSfx(ev.nextPlayerId === myId ? 'turnMine' : 'turnOpp');
+        if (!hasMatchStarted) {
+          playSfx(ev.nextPlayerId === myId ? 'turnMine' : 'turnOpp');
+        }
         break;
       case 'MATCH_ENDED':
-        playSfx(ev.winnerId === myId ? 'victory' : 'defeat');
         break;
       case 'MATCH_STARTED':
-        playSfx('turnMine');
         break;
     }
   }
 
-  if (maxDmg >= 1200) playSfx('hitHeavy');
-  else if (maxDmg > 0) playSfx('hit');
-}
+  if (!hasMatchStarted && drawCount > 0) {
+    const clampedDraws = Math.min(drawCount, 5);
+    for (let i = 0; i < clampedDraws; i += 1) {
+      if (i === 0) playSfx('draw');
+      else scheduleSfx('draw', i * 120);
+    }
+  }
 
-export interface ArenaSpritePacket {
-  kind: 'slash' | 'shatter';
-  x: number;
-  y: number;
-  size: number;
-}
-
-const spriteListeners = new Set<(packet: ArenaSpritePacket) => void>();
-
-export function subscribeArenaSprite(listener: (packet: ArenaSpritePacket) => void): () => void {
-  spriteListeners.add(listener);
-  return () => {
-    spriteListeners.delete(listener);
-  };
-}
-
-export function emitArenaSprite(packet: ArenaSpritePacket): void {
-  for (const listener of spriteListeners) listener(packet);
+  if (maxDmg > 0) {
+    const dmgSfx = maxDmg >= 1200 ? 'hitHeavy' : 'hit';
+    if (playedDestroy) scheduleSfx(dmgSfx, 55);
+    else playSfx(dmgSfx);
+  }
 }
 
 export function emitArenaVfx(
   events: GameEvent[],
   myId: string,
-  snapshot: PlayerSnapshot
+  snapshot: PlayerSnapshot,
+  options?: EmitArenaVfxOptions
 ): void {
-  playPacketSfx(events, myId, snapshot);
+  playPacketSfx(events, myId, snapshot, options);
   const packet: ArenaVfxPacket = { events, myId, snapshot };
   for (const listener of listeners) {
     listener(packet);

@@ -1,6 +1,8 @@
 import { pushFx } from './fxQueue';
 import { emitArenaVfx } from './vfx/vfxBus';
 import { ATTACK_IMPACT_MS, clearCardMotion, playCardMotion } from './vfx/cardMotion';
+import { stopResultMusic } from './vfx/bgm';
+import { clearSfxTimers } from './vfx/sfx';
 import { create } from 'zustand';
 import { STARTER_CARDS } from '@card-game/game-core';
 import type { GameEvent, PlayerSnapshot } from '@card-game/game-core';
@@ -54,6 +56,9 @@ interface GameStore {
   snapshot: PlayerSnapshot | null;
   logs: LogEntry[];
   errorMessage: string | null;
+  openingDrawDone: boolean;
+  openingDrawSeq: number;
+  markOpeningDrawDone: () => void;
   setPlayerName: (name: string) => void;
   setDeckId: (deckId: DeckPreset) => void;
   setActiveCustomDeck: (id: string | null) => void;
@@ -81,6 +86,14 @@ let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let errorTimer: ReturnType<typeof setTimeout> | null = null;
 let logSeq = 0;
 const vfxDelayTimers = new Set<ReturnType<typeof setTimeout>>();
+
+function isReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
 
 function resolveWsUrl(): string {
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -269,13 +282,14 @@ export const useGameStore = create<GameStore>((set, get) => {
           errorMessage: null,
         });
       } else if (msg.type === 'MATCH_STARTED') {
+        stopResultMusic();
+        clearCardMotion();
         saveSession({
           roomCode: msg.roomCode,
           playerId: msg.playerId,
           reconnectToken: msg.reconnectToken,
           opponentName: msg.opponentName,
         });
-        emitArenaVfx(msg.events, msg.playerId, msg.snapshot);
         const newLogs = msg.events.map((ev) => {
           logSeq += 1;
           return { id: logSeq, text: formatEvent(ev, msg.playerId, msg.opponentName) };
@@ -291,6 +305,8 @@ export const useGameStore = create<GameStore>((set, get) => {
           snapshot: msg.snapshot,
           logs: newLogs.reverse(),
           errorMessage: null,
+          openingDrawDone: isReducedMotion(),
+          openingDrawSeq: get().openingDrawSeq + 1,
         });
       } else if (msg.type === 'RECONNECTED') {
         const stored = readSession();
@@ -309,6 +325,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           snapshot: msg.snapshot,
           logs: [{ id: logSeq, text: 'Đã khôi phục kết nối vào trận đấu' }],
           errorMessage: null,
+          openingDrawDone: true,
         });
       } else if (msg.type === 'STATE_UPDATE') {
         const current = get();
@@ -320,7 +337,7 @@ export const useGameStore = create<GameStore>((set, get) => {
           const delayedSnapshot = msg.snapshot;
           const timerId = setTimeout(() => {
             vfxDelayTimers.delete(timerId);
-            emitArenaVfx(delayedEvents, myId, delayedSnapshot);
+            emitArenaVfx(delayedEvents, myId, delayedSnapshot, { skipAttackSfx: true });
           }, ATTACK_IMPACT_MS);
           vfxDelayTimers.add(timerId);
         } else {
@@ -401,6 +418,10 @@ export const useGameStore = create<GameStore>((set, get) => {
     snapshot: null,
     logs: [],
     errorMessage: null,
+    openingDrawDone: true,
+    openingDrawSeq: 0,
+
+    markOpeningDrawDone: () => set({ openingDrawDone: true }),
 
     setPlayerName: (name) => {
       savePlayerName(name);
@@ -517,6 +538,8 @@ export const useGameStore = create<GameStore>((set, get) => {
     resetToLobby: () => {
       vfxDelayTimers.forEach((id) => clearTimeout(id));
       vfxDelayTimers.clear();
+      clearSfxTimers();
+      stopResultMusic();
       clearCardMotion();
       clearSession();
       manualClose = true;
@@ -540,6 +563,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         snapshot: null,
         logs: [],
         errorMessage: null,
+        openingDrawDone: true,
       });
       openSocket();
     },

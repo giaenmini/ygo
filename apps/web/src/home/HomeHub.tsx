@@ -313,6 +313,7 @@ export function HomeHub() {
           onToggleFullscreen={toggleFullscreen}
           onClose={() => {
             setSfxOn(isSfxEnabled());
+            setBgmOn(isBgmEnabled());
             setModal('NONE');
           }}
         />

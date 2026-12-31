@@ -1,9 +1,13 @@
+import { Howl, Howler } from 'howler';
+
 export type SfxName =
   | 'uiClick'
+  | 'shuffle'
   | 'draw'
   | 'setCard'
   | 'summon'
   | 'summonBoss'
+  | 'specialSummon'
   | 'bossFusion'
   | 'bossXyz'
   | 'bossSynchro'
@@ -19,7 +23,37 @@ export type SfxName =
   | 'victory'
   | 'defeat';
 
+type SfxFileKey =
+  | 'shuffle'
+  | 'draw'
+  | 'summon'
+  | 'activate'
+  | 'attack'
+  | 'destroyed'
+  | 'damage'
+  | 'button';
+
+const SFX_FILES: Record<SfxFileKey, string> = {
+  shuffle: 'shuffle.wav',
+  draw: 'draw.wav',
+  summon: 'summon.wav',
+  activate: 'activate.wav',
+  attack: 'attack.wav',
+  destroyed: 'destroyed.wav',
+  damage: 'damage.wav',
+  button: 'button.wav',
+};
+
 const SFX_KEY = 'yugi_h5_sfx_v1';
+const HAS_SPECIAL_SUMMON_WAV: boolean = true;
+const SPECIAL_SUMMON_FILE = 'specialsummon.wav';
+const SHUFFLE_LEAD_MS = 460;
+const OPENING_DRAW_GAP_MS = 120;
+const SYNTH_GAIN = 0.52;
+
+const howlCache = new Map<SfxFileKey, Howl>();
+let specialSummonHowl: Howl | null = null;
+const scheduledTimers = new Set<ReturnType<typeof setTimeout>>();
 
 let audioCtx: AudioContext | null = null;
 let masterGain: GainNode | null = null;
@@ -41,13 +75,78 @@ export function isSfxEnabled(): boolean {
   return enabled;
 }
 
+export function clearSfxTimers(): void {
+  scheduledTimers.forEach((id) => clearTimeout(id));
+  scheduledTimers.clear();
+}
+
 export function setSfxEnabled(next: boolean): void {
   enabled = next;
+  if (masterGain && audioCtx) {
+    masterGain.gain.setValueAtTime(next ? SYNTH_GAIN : 0, audioCtx.currentTime);
+  }
+  if (!next) {
+    clearSfxTimers();
+    howlCache.forEach((howl) => {
+      howl.mute(true);
+      howl.stop();
+    });
+    if (specialSummonHowl) {
+      specialSummonHowl.mute(true);
+      specialSummonHowl.stop();
+    }
+  } else {
+    howlCache.forEach((howl) => {
+      howl.mute(false);
+    });
+    if (specialSummonHowl) {
+      specialSummonHowl.mute(false);
+    }
+  }
   try {
     localStorage.setItem(SFX_KEY, next ? '1' : '0');
   } catch {
     return;
   }
+}
+
+function getHowl(key: SfxFileKey): Howl | null {
+  if (typeof window === 'undefined') return null;
+  const cached = howlCache.get(key);
+  if (cached) return cached;
+  const howl = new Howl({
+    src: [`${import.meta.env.BASE_URL}sounds/${SFX_FILES[key]}`],
+    preload: true,
+    volume: 0.6,
+    mute: !enabled,
+    onloaderror: (_id, error) => console.error(`Không tải được SFX ${SFX_FILES[key]}`, error),
+  });
+  howlCache.set(key, howl);
+  return howl;
+}
+
+function getSpecialSummonHowl(): Howl | null {
+  if (!HAS_SPECIAL_SUMMON_WAV || typeof window === 'undefined') return null;
+  if (specialSummonHowl) return specialSummonHowl;
+  specialSummonHowl = new Howl({
+    src: [`${import.meta.env.BASE_URL}sounds/${SPECIAL_SUMMON_FILE}`],
+    preload: true,
+    volume: 0.65,
+    mute: !enabled,
+    onloaderror: (_id, error) => console.error(`Không tải được SFX ${SPECIAL_SUMMON_FILE}`, error),
+  });
+  return specialSummonHowl;
+}
+
+export function hasSpecialSummonWav(): boolean {
+  return HAS_SPECIAL_SUMMON_WAV;
+}
+
+export function preloadSfx(): void {
+  (Object.keys(SFX_FILES) as SfxFileKey[]).forEach((key) => {
+    getHowl(key);
+  });
+  if (HAS_SPECIAL_SUMMON_WAV) getSpecialSummonHowl();
 }
 
 function getContext(): AudioContext | null {
@@ -66,7 +165,7 @@ function getContext(): AudioContext | null {
       comp.attack.value = 0.004;
       comp.release.value = 0.14;
       masterGain = audioCtx.createGain();
-      masterGain.gain.value = 0.42;
+      masterGain.gain.value = enabled ? SYNTH_GAIN : 0;
       masterGain.connect(comp);
       comp.connect(audioCtx.destination);
     } catch {
@@ -90,9 +189,12 @@ function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
 
 export function unlockSfx(): void {
   const ctx = getContext();
-  if (!ctx) return;
-  if (ctx.state === 'suspended') {
+  if (ctx && ctx.state === 'suspended') {
     ctx.resume().catch(() => undefined);
+  }
+  const hCtx = Howler.ctx;
+  if (hCtx && hCtx.state === 'suspended') {
+    hCtx.resume().catch(() => undefined);
   }
 }
 
@@ -169,118 +271,158 @@ function playNoise(
   src.stop(t0 + opts.dur + 0.03);
 }
 
-export function playSfx(name: SfxName): void {
+function playSample(key: SfxFileKey, volume: number, rate = 1): void {
+  if (!enabled) return;
+  const howl = getHowl(key);
+  if (!howl) return;
+  howl.mute(false);
+  const id = howl.play();
+  howl.volume(volume, id);
+  if (rate !== 1) howl.rate(rate, id);
+}
+
+function withSynth(fn: (ctx: AudioContext, out: GainNode) => void): void {
   if (!enabled) return;
   const ctx = getContext();
   if (!ctx || !masterGain) return;
   if (ctx.state === 'suspended') {
     ctx.resume().catch(() => undefined);
   }
-  const out = masterGain;
+  fn(ctx, masterGain);
+}
+
+export function scheduleSfx(name: SfxName, delayMs: number): void {
+  if (!enabled) return;
+  const id = setTimeout(() => {
+    scheduledTimers.delete(id);
+    playSfx(name);
+  }, delayMs);
+  scheduledTimers.add(id);
+}
+
+export function playOpeningDrawSequence(count: number): void {
+  if (!enabled) return;
+  playSfx('shuffle');
+  const draws = Math.max(0, Math.min(count, 5));
+  for (let i = 0; i < draws; i += 1) {
+    scheduleSfx('draw', SHUFFLE_LEAD_MS + i * OPENING_DRAW_GAP_MS);
+  }
+}
+
+export function playSfx(name: SfxName): void {
+  if (!enabled) return;
 
   switch (name) {
     case 'uiClick':
-      playTone(ctx, out, { freq: 520, toFreq: 260, type: 'triangle', gain: 0.14, dur: 0.05 });
+      playSample('button', 0.55);
+      return;
+    case 'shuffle':
+      playSample('shuffle', 0.6);
       return;
     case 'draw':
-      playNoise(ctx, out, { freq: 1800, toFreq: 3600, q: 1.2, filterType: 'bandpass', gain: 0.16, dur: 0.09 });
+      playSample('draw', 0.58);
       return;
     case 'setCard':
-      playTone(ctx, out, { freq: 150, toFreq: 68, type: 'triangle', gain: 0.24, dur: 0.08 });
-      playNoise(ctx, out, { freq: 900, toFreq: 420, q: 1.6, filterType: 'lowpass', gain: 0.14, dur: 0.06 });
+      withSynth((ctx, out) => {
+        playTone(ctx, out, { freq: 160, toFreq: 68, type: 'triangle', gain: 0.34, dur: 0.08 });
+        playNoise(ctx, out, { freq: 920, toFreq: 420, q: 1.6, filterType: 'lowpass', gain: 0.22, dur: 0.065 });
+      });
       return;
     case 'summon':
-      playTone(ctx, out, { freq: 145, toFreq: 52, type: 'sine', gain: 0.42, dur: 0.19 });
-      playTone(ctx, out, { freq: 290, toFreq: 196, type: 'triangle', gain: 0.12, dur: 0.18 });
-      playNoise(ctx, out, { freq: 720, toFreq: 260, filterType: 'lowpass', gain: 0.22, dur: 0.11 });
+      playSample('summon', 0.62);
       return;
+    case 'specialSummon': {
+      const howl = getSpecialSummonHowl();
+      if (howl) {
+        howl.mute(false);
+        const id = howl.play();
+        howl.volume(0.65, id);
+        return;
+      }
+      playSample('summon', 0.65, 0.86);
+      withSynth((ctx, out) => {
+        playTone(ctx, out, { freq: 110, toFreq: 42, type: 'sine', gain: 0.32, dur: 0.38 });
+        playTone(ctx, out, { freq: 220, type: 'triangle', gain: 0.14, dur: 0.44, delay: 0.04 });
+      });
+      return;
+    }
     case 'summonBoss':
-      playTone(ctx, out, { freq: 110, toFreq: 38, type: 'sine', gain: 0.56, dur: 0.42 });
-      playTone(ctx, out, { freq: 146.8, type: 'sawtooth', gain: 0.14, dur: 0.48, delay: 0.03 });
-      playTone(ctx, out, { freq: 220, type: 'triangle', gain: 0.16, dur: 0.52, delay: 0.05 });
-      playTone(ctx, out, { freq: 293.7, type: 'triangle', gain: 0.14, dur: 0.56, delay: 0.09 });
-      playNoise(ctx, out, { freq: 520, toFreq: 180, filterType: 'lowpass', gain: 0.28, dur: 0.24 });
+      playSample('summon', 0.65, 0.86);
+      withSynth((ctx, out) => {
+        playTone(ctx, out, { freq: 110, toFreq: 42, type: 'sine', gain: 0.32, dur: 0.38 });
+        playTone(ctx, out, { freq: 220, type: 'triangle', gain: 0.14, dur: 0.44, delay: 0.04 });
+      });
       return;
     case 'bossFusion':
-      playNoise(ctx, out, { freq: 260, toFreq: 2400, q: 2.2, filterType: 'bandpass', gain: 0.26, dur: 0.34 });
-      playTone(ctx, out, { freq: 146.8, toFreq: 73.4, type: 'sine', gain: 0.52, dur: 0.55, delay: 0.16 });
-      playTone(ctx, out, { freq: 293.7, type: 'sawtooth', gain: 0.11, dur: 0.62, delay: 0.18 });
-      playTone(ctx, out, { freq: 349.2, type: 'triangle', gain: 0.14, dur: 0.62, delay: 0.22 });
-      playTone(ctx, out, { freq: 440, type: 'triangle', gain: 0.14, dur: 0.68, delay: 0.26 });
+      playSample('summon', 0.65, 0.88);
+      withSynth((ctx, out) => {
+        playNoise(ctx, out, { freq: 300, toFreq: 2200, q: 2.2, filterType: 'bandpass', gain: 0.18, dur: 0.28 });
+        playTone(ctx, out, { freq: 293.7, type: 'triangle', gain: 0.14, dur: 0.52, delay: 0.06 });
+        playTone(ctx, out, { freq: 440, type: 'triangle', gain: 0.14, dur: 0.56, delay: 0.12 });
+      });
       return;
     case 'bossXyz':
-      playTone(ctx, out, { freq: 220, toFreq: 42, type: 'sine', gain: 0.58, dur: 0.48 });
-      playTone(ctx, out, { freq: 920, toFreq: 540, type: 'square', gain: 0.07, dur: 0.12, delay: 0.08 });
-      playTone(ctx, out, { freq: 660, toFreq: 330, type: 'triangle', gain: 0.16, dur: 0.5, delay: 0.14 });
-      playTone(ctx, out, { freq: 1320, type: 'sine', gain: 0.09, dur: 0.55, delay: 0.2 });
-      playNoise(ctx, out, { freq: 1400, toFreq: 300, q: 3, filterType: 'bandpass', gain: 0.24, dur: 0.32 });
+      playSample('summon', 0.65, 0.82);
+      withSynth((ctx, out) => {
+        playTone(ctx, out, { freq: 660, toFreq: 330, type: 'triangle', gain: 0.16, dur: 0.46, delay: 0.06 });
+        playTone(ctx, out, { freq: 1320, type: 'sine', gain: 0.1, dur: 0.48, delay: 0.12 });
+      });
       return;
     case 'bossSynchro':
-      [587.3, 740, 880, 1174.7].forEach((f, idx) => {
-        playTone(ctx, out, { freq: f, type: 'sine', gain: 0.12, dur: 0.42, delay: idx * 0.055 });
-      });
-      playTone(ctx, out, { freq: 110, toFreq: 48, type: 'sine', gain: 0.48, dur: 0.38, delay: 0.2 });
-      playNoise(ctx, out, { freq: 3600, toFreq: 1200, q: 2, filterType: 'highpass', gain: 0.16, delay: 0.2, dur: 0.22 });
-      return;
-    case 'spell':
-      [440, 554.4, 659.3, 880].forEach((f, idx) => {
-        playTone(ctx, out, { freq: f, type: 'sine', gain: 0.09, dur: 0.34, delay: idx * 0.045 });
-      });
-      playNoise(ctx, out, { freq: 2400, toFreq: 4800, q: 2.4, filterType: 'bandpass', gain: 0.1, dur: 0.26 });
-      return;
-    case 'trap':
-      playTone(ctx, out, { freq: 880, toFreq: 220, type: 'sawtooth', gain: 0.16, dur: 0.16 });
-      playTone(ctx, out, { freq: 185, toFreq: 98, type: 'triangle', gain: 0.28, dur: 0.26, delay: 0.04 });
-      playNoise(ctx, out, { freq: 2100, toFreq: 680, q: 2.2, filterType: 'bandpass', gain: 0.2, dur: 0.14 });
-      return;
-    case 'attack':
-      playNoise(ctx, out, { freq: 580, toFreq: 2800, q: 1.5, filterType: 'bandpass', gain: 0.24, dur: 0.14 });
-      playTone(ctx, out, { freq: 420, toFreq: 150, type: 'triangle', gain: 0.16, dur: 0.14 });
-      return;
-    case 'hit':
-      playTone(ctx, out, { freq: 150, toFreq: 44, type: 'sine', gain: 0.46, dur: 0.2 });
-      playNoise(ctx, out, { freq: 1100, toFreq: 240, filterType: 'lowpass', gain: 0.28, dur: 0.15 });
-      return;
-    case 'hitHeavy':
-      playTone(ctx, out, { freq: 120, toFreq: 34, type: 'sine', gain: 0.62, dur: 0.38 });
-      playTone(ctx, out, { freq: 86, toFreq: 40, type: 'sawtooth', gain: 0.14, dur: 0.26 });
-      playNoise(ctx, out, { freq: 1600, toFreq: 180, filterType: 'lowpass', gain: 0.36, dur: 0.32 });
-      return;
-    case 'destroy':
-      [0, 0.04, 0.085, 0.13].forEach((d, idx) => {
-        playNoise(ctx, out, {
-          freq: 2800 - idx * 380,
-          toFreq: 720,
-          q: 3.1,
-          filterType: 'bandpass',
-          gain: 0.18 - idx * 0.025,
-          delay: d,
-          dur: 0.12,
+      playSample('summon', 0.65, 0.94);
+      withSynth((ctx, out) => {
+        [587.3, 740, 880, 1174.7].forEach((f, idx) => {
+          playTone(ctx, out, { freq: f, type: 'sine', gain: 0.12, dur: 0.38, delay: idx * 0.05 });
         });
       });
-      playTone(ctx, out, { freq: 180, toFreq: 60, type: 'triangle', gain: 0.24, dur: 0.22 });
+      return;
+    case 'spell':
+    case 'trap':
+      playSample('activate', 0.6);
+      return;
+    case 'attack':
+      playSample('attack', 0.62);
+      return;
+    case 'destroy':
+      playSample('destroyed', 0.62);
+      return;
+    case 'hit':
+      playSample('damage', 0.6);
+      return;
+    case 'hitHeavy':
+      playSample('damage', 0.65, 0.96);
       return;
     case 'heal':
-      [392, 493.9, 587.3, 784].forEach((f, idx) => {
-        playTone(ctx, out, { freq: f, type: 'sine', gain: 0.1, dur: 0.36, delay: idx * 0.06 });
+      withSynth((ctx, out) => {
+        [392, 493.9, 587.3, 784].forEach((f, idx) => {
+          playTone(ctx, out, { freq: f, type: 'sine', gain: 0.12, dur: 0.36, delay: idx * 0.06 });
+        });
       });
       return;
     case 'turnMine':
-      playTone(ctx, out, { freq: 196, toFreq: 193, type: 'sine', gain: 0.22, dur: 0.65 });
-      playTone(ctx, out, { freq: 392, toFreq: 386, type: 'triangle', gain: 0.09, dur: 0.48 });
+      withSynth((ctx, out) => {
+        playTone(ctx, out, { freq: 196, toFreq: 193, type: 'sine', gain: 0.24, dur: 0.6 });
+        playTone(ctx, out, { freq: 392, toFreq: 386, type: 'triangle', gain: 0.1, dur: 0.46 });
+      });
       return;
     case 'turnOpp':
-      playTone(ctx, out, { freq: 164, toFreq: 120, type: 'triangle', gain: 0.12, dur: 0.22 });
+      withSynth((ctx, out) => {
+        playTone(ctx, out, { freq: 164, toFreq: 120, type: 'triangle', gain: 0.14, dur: 0.22 });
+      });
       return;
     case 'victory':
-      [261.6, 329.6, 392, 523.3].forEach((f, idx) => {
-        playTone(ctx, out, { freq: f, type: 'triangle', gain: 0.16, dur: 0.9, delay: idx * 0.09 });
+      withSynth((ctx, out) => {
+        [261.6, 329.6, 392, 523.3].forEach((f, idx) => {
+          playTone(ctx, out, { freq: f, type: 'triangle', gain: 0.18, dur: 0.9, delay: idx * 0.09 });
+        });
+        playTone(ctx, out, { freq: 130.8, type: 'sine', gain: 0.3, dur: 1.1 });
       });
-      playTone(ctx, out, { freq: 130.8, type: 'sine', gain: 0.3, dur: 1.1 });
       return;
     case 'defeat':
-      [220, 196, 164.8, 130.8].forEach((f, idx) => {
-        playTone(ctx, out, { freq: f, type: 'triangle', gain: 0.16, dur: 0.72, delay: idx * 0.14 });
+      withSynth((ctx, out) => {
+        [220, 196, 164.8, 130.8].forEach((f, idx) => {
+          playTone(ctx, out, { freq: f, type: 'triangle', gain: 0.18, dur: 0.72, delay: idx * 0.14 });
+        });
       });
       return;
   }

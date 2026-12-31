@@ -1,11 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { CardDefinition, PlayerSnapshot } from '@card-game/game-core';
+import { gsap } from 'gsap';
+import type { CardDefinition, GameEvent, PlayerSnapshot } from '@card-game/game-core';
 import { getCardArtUrl } from '../lib/cardArt';
+import { useGameStore } from '../store';
+import { runOpeningDrawAnimation } from './cardMotion';
 import { bindSfxUnlock } from './sfx';
 import { VFXOverlay } from './VFXOverlay';
 import './frame-9slice.css';
-import { findVisibleSummonedDef, subscribeArenaVfx } from './vfxBus';
+import './boss-cutin.css';
+import {
+  emitArenaBossBurst,
+  findVisibleSummonedDef,
+  isBossSummonDef,
+  playBossCutinSfx,
+  setBossCutinReady,
+  subscribeArenaVfx,
+} from './vfxBus';
 
 interface AmbientMote {
   x: number;
@@ -25,49 +36,92 @@ interface HorizonSweep {
   maxLife: number;
 }
 
-interface BossCutInState {
-  key: number;
+interface BossCutinMeta {
   label: string;
-  name: string;
-  artUrl: string;
   frameClass: string;
-  stats: string;
+  burstColor: number;
+  levelTag: string;
+  symbols: string;
 }
 
-function getBossMeta(def: CardDefinition): Omit<BossCutInState, 'key' | 'artUrl'> | null {
+type SummonedEvent = Extract<GameEvent, { type: 'MONSTER_SUMMONED' }>;
+
+function getBossCutinMeta(def: CardDefinition, isOpponent: boolean): BossCutinMeta {
   if (def.monsterFrame === 'FUSION') {
     return {
       label: 'TRI\u1ec6U H\u1ed2I FUSION',
-      name: def.name,
-      frameClass: 'cutin-fusion',
-      stats: `ATK ${def.attack ?? 0}  /  DEF ${def.defense ?? 0}`,
+      frameClass: 'is-fusion',
+      burstColor: 0xb98cf0,
+      levelTag: `LV ${def.level ?? 0}`,
+      symbols: '\u2605'.repeat(Math.min(def.level ?? 0, 12)),
     };
   }
   if (def.monsterFrame === 'XYZ') {
+    const rank = def.rank ?? 0;
     return {
       label: 'TRI\u1ec6U H\u1ed2I XYZ',
-      name: def.name,
-      frameClass: 'cutin-xyz',
-      stats: `RANK ${def.rank ?? 0}  \u00b7  ATK ${def.attack ?? 0}  /  DEF ${def.defense ?? 0}`,
+      frameClass: 'is-xyz',
+      burstColor: 0xffd45c,
+      levelTag: `RANK ${rank}`,
+      symbols: '\u25c6'.repeat(Math.min(rank, 12)),
     };
   }
   if (def.monsterFrame === 'SYNCHRO') {
     return {
       label: 'TRI\u1ec6U H\u1ed2I SYNCHRO',
-      name: def.name,
-      frameClass: 'cutin-synchro',
-      stats: `LV ${def.level ?? 0}  \u00b7  ATK ${def.attack ?? 0}  /  DEF ${def.defense ?? 0}`,
+      frameClass: 'is-synchro',
+      burstColor: 0xf4f7ff,
+      levelTag: `LV ${def.level ?? 0}`,
+      symbols: '\u2605'.repeat(Math.min(def.level ?? 0, 12)),
     };
   }
-  if (def.kind === 'MONSTER' && (def.level ?? 0) >= 7) {
-    return {
-      label: 'CH\u00daA T\u1ec2 GI\u00c1NG L\u00c2M',
-      name: def.name,
-      frameClass: 'cutin-boss',
-      stats: `LV ${def.level ?? 0}  \u00b7  ATK ${def.attack ?? 0}  /  DEF ${def.defense ?? 0}`,
-    };
-  }
-  return null;
+  return {
+    label: 'CH\u00daA T\u1ec2 GI\u00c1NG L\u00c2M',
+    frameClass: 'is-boss',
+    burstColor: isOpponent ? 0xe06b64 : 0xf2d388,
+    levelTag: `LV ${def.level ?? 0}`,
+    symbols: '\u2605'.repeat(Math.min(def.level ?? 0, 12)),
+  };
+}
+
+function makeEl<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string,
+  text?: string
+): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+function findCardEl(instanceId: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(
+    `.arena-main [data-iid="${CSS.escape(instanceId)}"]`
+  );
+}
+
+function createSlamClone(srcEl: HTMLElement, rect: DOMRect): HTMLDivElement {
+  const wrap = makeEl('div', 'bci-slam-wrap');
+  wrap.style.left = `${rect.left + rect.width / 2}px`;
+  wrap.style.top = `${rect.top + rect.height / 2}px`;
+  wrap.style.width = `${rect.width}px`;
+  wrap.style.height = `${rect.height}px`;
+
+  const w = srcEl.offsetWidth > 0 ? srcEl.offsetWidth : Math.max(40, rect.width);
+  const h = srcEl.offsetHeight > 0 ? srcEl.offsetHeight : Math.max(56, rect.height);
+  const ghost = srcEl.cloneNode(true) as HTMLElement;
+  ghost.removeAttribute('data-iid');
+  ghost.removeAttribute('id');
+  ghost.classList.remove('bci-card-wait');
+  ghost.querySelectorAll('[data-iid]').forEach((node) => node.removeAttribute('data-iid'));
+  ghost.querySelectorAll('.bci-card-wait').forEach((node) => node.classList.remove('bci-card-wait'));
+  ghost.style.width = `${w}px`;
+  ghost.style.height = `${h}px`;
+  ghost.style.opacity = '1';
+  ghost.style.flex = '0 0 auto';
+  wrap.appendChild(ghost);
+  return wrap;
 }
 
 function pulseClass(el: Element | null, cls: string, ms: number): void {
@@ -78,17 +132,32 @@ function pulseClass(el: Element | null, cls: string, ms: number): void {
   window.setTimeout(() => el.classList.remove(cls), ms);
 }
 
+function triggerBossShake(): void {
+  const wings = document.querySelector('.arena-main .field-wings');
+  if (!wings) return;
+  wings.animate(
+    [
+      { transform: 'translate3d(0, 0, 0)' },
+      { transform: 'translate3d(-18px, 10px, 0)' },
+      { transform: 'translate3d(16px, -8px, 0)' },
+      { transform: 'translate3d(-12px, 6px, 0)' },
+      { transform: 'translate3d(9px, -4px, 0)' },
+      { transform: 'translate3d(-5px, 2px, 0)' },
+      { transform: 'translate3d(2px, -1px, 0)' },
+      { transform: 'translate3d(0, 0, 0)' },
+    ],
+    { duration: 340, easing: 'ease-out' }
+  );
+}
+
 export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
   const bgCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fgCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
 
-  const [cutIn, setCutIn] = useState<BossCutInState | null>(null);
   const [vignette, setVignette] = useState<'NONE' | 'DMG' | 'HEAL'>('NONE');
-  const cutTimerRef = useRef<number | null>(null);
   const vigTimerRef = useRef<number | null>(null);
-  const cutSeqRef = useRef(0);
 
   const fxStateRef = useRef<{
     sweeps: HorizonSweep[];
@@ -102,9 +171,18 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
     pointerY: 0.5,
   });
 
+  const openingDrawSeq = useGameStore((s) => s.openingDrawSeq);
+  const openingDrawDone = useGameStore((s) => s.openingDrawDone);
+  const markOpeningDrawDone = useGameStore((s) => s.markOpeningDrawDone);
+
   useEffect(() => {
     bindSfxUnlock();
   }, []);
+
+  useEffect(() => {
+    if (openingDrawDone || openingDrawSeq <= 0) return;
+    return runOpeningDrawAnimation(openingDrawSeq, markOpeningDrawDone);
+  }, [openingDrawSeq, openingDrawDone, markOpeningDrawDone]);
 
   useEffect(() => {
     const reduced =
@@ -118,10 +196,260 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
     const fgCtx = fg.getContext('2d');
     if (!bgCtx || !fgCtx) return;
 
+    let disposed = false;
     let bgW = 1;
     let bgH = 1;
     let fgW = 1;
     let fgH = 1;
+
+    let activeCleanup: (() => void) | null = null;
+    let cutinSeq = 0;
+
+    const clearActiveCutin = () => {
+      if (activeCleanup) {
+        const fn = activeCleanup;
+        activeCleanup = null;
+        fn();
+      }
+    };
+
+    const runBossCutin = (instanceId: string, def: CardDefinition, isOpponent: boolean) => {
+      if (disposed || reduced) return;
+      clearActiveCutin();
+
+      const token = ++cutinSeq;
+      const meta = getBossCutinMeta(def, isOpponent);
+      const dir = isOpponent ? -1 : 1;
+      const sideClass = isOpponent ? 'is-opp' : 'is-self';
+      const hiddenEls = new Set<HTMLElement>();
+      let cleaned = false;
+      let slamWrap: HTMLDivElement | null = null;
+      let failsafeTimer = 0;
+      let raf1 = 0;
+      let raf2 = 0;
+
+      const dim = makeEl('div', 'bci-dim');
+      const layer = makeEl('div', `bci-layer ${sideClass} ${meta.frameClass}`);
+      const beam = makeEl('div', 'bci-beam');
+      const bandOuter = makeEl('div', 'bci-band-outer');
+      const bandInner = makeEl('div', 'bci-band-inner');
+      const streaks = makeEl('div', 'bci-streaks');
+      const content = makeEl('div', 'bci-content');
+
+      const artShell = makeEl('div', 'bci-art-shell');
+      const artInner = makeEl('div', 'bci-art-inner');
+      const artImg = document.createElement('img');
+      artImg.className = 'bci-art-img';
+      artImg.src = getCardArtUrl(def.id);
+      artImg.alt = def.name;
+      artImg.draggable = false;
+      artInner.appendChild(artImg);
+      artShell.appendChild(artInner);
+
+      const info = makeEl('div', 'bci-info');
+      const eyebrowRow = makeEl('div', 'bci-eyebrow-row');
+      eyebrowRow.appendChild(makeEl('span', 'bci-side-chip', isOpponent ? '\u0110\u1ed0I TH\u1ee6' : 'PHE TA'));
+      eyebrowRow.appendChild(makeEl('span', 'bci-kind-label', meta.label));
+
+      const nameEl = makeEl('div', 'bci-name', def.name);
+      const levelEl = makeEl('div', 'bci-level');
+      levelEl.appendChild(makeEl('span', 'bci-level-tag', meta.levelTag));
+      if (meta.symbols) levelEl.appendChild(makeEl('span', 'bci-stars', meta.symbols));
+
+      const statsEl = makeEl('div', 'bci-stats');
+      const atkPair = makeEl('span', 'bci-stat-pair');
+      atkPair.appendChild(makeEl('span', 'bci-stat-key', 'ATK'));
+      atkPair.appendChild(makeEl('span', 'bci-stat-val', String(def.attack ?? 0)));
+      const defPair = makeEl('span', 'bci-stat-pair');
+      defPair.appendChild(makeEl('span', 'bci-stat-key', 'DEF'));
+      defPair.appendChild(makeEl('span', 'bci-stat-val', String(def.defense ?? 0)));
+      statsEl.appendChild(atkPair);
+      statsEl.appendChild(defPair);
+
+      info.appendChild(eyebrowRow);
+      info.appendChild(nameEl);
+      info.appendChild(levelEl);
+      info.appendChild(statsEl);
+
+      content.appendChild(artShell);
+      content.appendChild(info);
+      bandInner.appendChild(streaks);
+      bandInner.appendChild(content);
+      bandOuter.appendChild(bandInner);
+      layer.appendChild(beam);
+      layer.appendChild(bandOuter);
+
+      const flash = makeEl('div', `bci-flash ${sideClass}`);
+
+      document.body.appendChild(dim);
+      document.body.appendChild(layer);
+      document.body.appendChild(flash);
+
+      const hideLiveCard = () => {
+        const el = findCardEl(instanceId);
+        if (!el) return;
+        el.classList.add('bci-card-wait');
+        hiddenEls.add(el);
+      };
+
+      const revealLiveCards = () => {
+        hiddenEls.forEach((el) => el.classList.remove('bci-card-wait'));
+        hiddenEls.clear();
+      };
+
+      const tl = gsap.timeline();
+
+      const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        window.clearTimeout(failsafeTimer);
+        if (raf1) window.cancelAnimationFrame(raf1);
+        if (raf2) window.cancelAnimationFrame(raf2);
+        tl.kill();
+        if (slamWrap) {
+          gsap.killTweensOf(slamWrap);
+          slamWrap.remove();
+          slamWrap = null;
+        }
+        revealLiveCards();
+        dim.remove();
+        layer.remove();
+        flash.remove();
+        if (activeCleanup === cleanup) activeCleanup = null;
+      };
+
+      activeCleanup = cleanup;
+      failsafeTimer = window.setTimeout(cleanup, 1750);
+
+      raf1 = window.requestAnimationFrame(() => {
+        raf1 = 0;
+        raf2 = window.requestAnimationFrame(() => {
+          raf2 = 0;
+          if (!cleaned && token === cutinSeq && !disposed) hideLiveCard();
+        });
+      });
+
+      let burstX = window.innerWidth * 0.5;
+      let burstY = window.innerHeight * 0.44;
+      let burstSize = 96;
+
+      tl.call(() => {
+        if (cleaned || token !== cutinSeq || disposed) return;
+        fxStateRef.current.dialFlare = 1;
+        playBossCutinSfx(def);
+      }, [], 0);
+
+      tl.to(dim, { opacity: 1, duration: 0.2, ease: 'power2.out' }, 0);
+      tl.fromTo(
+        beam,
+        { scaleX: 0, scaleY: 1, opacity: 0 },
+        { scaleX: 1, scaleY: 1, opacity: 1, duration: 0.14, ease: 'power4.out' },
+        0
+      );
+      tl.to(beam, { scaleY: 2.2, opacity: 0.9, duration: 0.03, ease: 'power2.out' }, 0.14);
+      tl.to(beam, { scaleY: 0.2, opacity: 0, duration: 0.12, ease: 'power2.in' }, 0.17);
+
+      tl.fromTo(
+        bandOuter,
+        { scaleY: 0.04, opacity: 0 },
+        { scaleY: 1, opacity: 1, duration: 0.12, ease: 'power4.out' },
+        0.2
+      );
+      tl.fromTo(
+        streaks,
+        { x: -dir * 48 },
+        { x: dir * 64, duration: 0.65, ease: 'none' },
+        0.2
+      );
+
+      tl.fromTo(
+        artShell,
+        { x: -dir * 260, scale: 1.24, opacity: 0 },
+        { x: -dir * 16, scale: 1.05, opacity: 1, duration: 0.15, ease: 'power4.out' },
+        0.2
+      );
+      tl.to(
+        artShell,
+        { x: dir * 18, scale: 1.11, duration: 0.4, ease: 'none' },
+        0.35
+      );
+      tl.to(
+        artShell,
+        { x: dir * 150, opacity: 0, duration: 0.1, ease: 'power3.in' },
+        0.75
+      );
+
+      tl.fromTo(
+        info,
+        { x: dir * 240, opacity: 0 },
+        { x: dir * 10, opacity: 1, duration: 0.16, ease: 'power4.out' },
+        0.2
+      );
+      tl.to(
+        info,
+        { x: -dir * 12, duration: 0.39, ease: 'none' },
+        0.36
+      );
+      tl.to(
+        info,
+        { x: -dir * 130, opacity: 0, duration: 0.1, ease: 'power3.in' },
+        0.75
+      );
+
+      tl.to(
+        bandOuter,
+        { scaleY: 0.04, opacity: 0, duration: 0.1, ease: 'power3.in' },
+        0.75
+      );
+      tl.set(bandOuter, { visibility: 'hidden' }, 0.85);
+
+      tl.call(() => {
+        if (cleaned || token !== cutinSeq || disposed) return;
+        const liveCard = findCardEl(instanceId);
+        if (liveCard) {
+          liveCard.classList.add('bci-card-wait');
+          hiddenEls.add(liveCard);
+          const rect = liveCard.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            burstX = rect.left + rect.width / 2;
+            burstY = rect.top + rect.height / 2;
+            burstSize = Math.max(rect.width, rect.height);
+            slamWrap = createSlamClone(liveCard, rect);
+            document.body.appendChild(slamWrap);
+            gsap.fromTo(
+              slamWrap,
+              { xPercent: -50, yPercent: -50, y: -28, scale: 1.6, opacity: 1 },
+              { xPercent: -50, yPercent: -50, y: 0, scale: 1, opacity: 1, duration: 0.14, ease: 'power4.in' }
+            );
+          }
+        }
+      }, [], 0.85);
+
+      tl.to(dim, { opacity: 0, duration: 0.35, ease: 'power2.out' }, 0.85);
+
+      tl.call(() => {
+        if (cleaned || token !== cutinSeq || disposed) return;
+        if (slamWrap) {
+          gsap.killTweensOf(slamWrap);
+          slamWrap.remove();
+          slamWrap = null;
+        }
+        revealLiveCards();
+        fxStateRef.current.dialFlare = 1;
+        triggerBossShake();
+        emitArenaBossBurst({
+          x: burstX,
+          y: burstY,
+          size: burstSize,
+          color: meta.burstColor,
+        });
+      }, [], 0.99);
+
+      tl.fromTo(flash, { opacity: 0 }, { opacity: 0.44, duration: 0.04, ease: 'power2.out' }, 0.99);
+      tl.to(flash, { opacity: 0, duration: 0.17, ease: 'power2.out' }, 1.03);
+
+      tl.eventCallback('onComplete', cleanup);
+    };
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -269,7 +597,6 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
         fgCtx.fillStyle = g;
         fgCtx.fillRect(0, sw.y - 36, fgW, 72);
       }
-
     };
 
     rafId = window.requestAnimationFrame(frame);
@@ -287,9 +614,12 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
       vigTimerRef.current = window.setTimeout(() => setVignette('NONE'), 380);
     };
 
+    setBossCutinReady(true);
+
     const unsubscribe = subscribeArenaVfx(({ events, myId, snapshot: nextSnap }) => {
       const fx = fxStateRef.current;
       const midY = window.innerHeight * 0.45;
+      let bossEvent: { ev: SummonedEvent; def: CardDefinition } | null = null;
 
       for (const ev of events) {
         if (ev.type === 'ATTACK_DECLARED') {
@@ -297,21 +627,10 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
           triggerShake(false);
         } else if (ev.type === 'CARD_DESTROYED') {
           triggerShake(false);
-        } else if (ev.type === 'MONSTER_SUMMONED') {
-          const def = ev.faceDown ? null : findVisibleSummonedDef(ev.instanceId, nextSnap);
-          if (def) {
-            const meta = getBossMeta(def);
-            if (meta && !reduced) {
-              fx.dialFlare = 1;
-              cutSeqRef.current += 1;
-              if (cutTimerRef.current !== null) window.clearTimeout(cutTimerRef.current);
-              setCutIn({
-                key: cutSeqRef.current,
-                artUrl: getCardArtUrl(def.id),
-                ...meta,
-              });
-              cutTimerRef.current = window.setTimeout(() => setCutIn(null), 1350);
-            }
+        } else if (ev.type === 'MONSTER_SUMMONED' && !ev.faceDown) {
+          const def = findVisibleSummonedDef(ev.instanceId, nextSnap);
+          if (def && isBossSummonDef(def)) {
+            bossEvent = { ev, def };
           }
         } else if (ev.type === 'SPELL_CAST' || ev.type === 'TRAP_TRIGGERED') {
           fx.dialFlare = Math.max(fx.dialFlare, 0.65);
@@ -351,15 +670,21 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
           fx.dialFlare = Math.max(fx.dialFlare, 0.75);
         }
       }
+
+      if (bossEvent && !reduced) {
+        runBossCutin(bossEvent.ev.instanceId, bossEvent.def, bossEvent.ev.playerId !== myId);
+      }
     });
 
     return () => {
+      disposed = true;
+      setBossCutinReady(false);
+      clearActiveCutin();
       window.cancelAnimationFrame(rafId);
       ro.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
       unsubscribe();
-      if (cutTimerRef.current !== null) window.clearTimeout(cutTimerRef.current);
       if (vigTimerRef.current !== null) window.clearTimeout(vigTimerRef.current);
     };
   }, []);
@@ -376,24 +701,6 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
               className={`vfx-vignette ${vignette === 'DMG' ? 'is-dmg' : 'is-heal'}`}
               aria-hidden="true"
             />
-          )}
-          {cutIn && (
-            <div
-              key={cutIn.key}
-              className={`vfx-cutin ${cutIn.frameClass}`}
-              aria-hidden="true"
-            >
-              <div className="vfx-cutin-band">
-                <div className="vfx-cutin-art">
-                  <img src={cutIn.artUrl} alt="" draggable={false} />
-                </div>
-                <div className="vfx-cutin-copy">
-                  <span className="vfx-cutin-label">{cutIn.label}</span>
-                  <strong className="vfx-cutin-name">{cutIn.name}</strong>
-                  <span className="vfx-cutin-stats">{cutIn.stats}</span>
-                </div>
-              </div>
-            </div>
           )}
         </>,
         document.body
