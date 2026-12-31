@@ -194,11 +194,6 @@ function canActivateEffect(card: CardInstance, snapshot: PlayerSnapshot): boolea
 }
 
 function describeCard(def: (typeof STARTER_CARDS)[string]): string {
-  if (def.desc) return def.desc;
-  if (def.fusionMaterials) {
-    const names = def.fusionMaterials.map((id) => STARTER_CARDS[id]?.name ?? id);
-    return `Fusion: ${names.join(' + ')}`;
-  }
   return formatCardEffect(def);
 }
 

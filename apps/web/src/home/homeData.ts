@@ -1,3 +1,5 @@
+import { formatCardEffectText } from '@card-game/game-core';
+import { getCardArtUrl } from '../lib/cardArt';
 import {
   AGGRO_DECK_IDS,
   AGGRO_EXTRA_DECK_IDS,
@@ -64,7 +66,7 @@ export function getDeckInfo(deckId: DeckPreset): HomeDeckInfo {
 }
 
 export function getCardArtSrc(cardId: string): string {
-  return `/cards/${cardId}.webp`;
+  return getCardArtUrl(cardId);
 }
 
 export function groupCardIds(ids: string[]): GroupedCard[] {
@@ -151,18 +153,7 @@ export function getCardStarCount(def: CardDefinition): number {
 }
 
 export function formatHomeCardEffect(def: CardDefinition): string {
-  if (def.desc) return def.desc;
-  if (def.kind === 'MONSTER') {
-    if (def.fusionMaterials && def.fusionMaterials.length > 0) {
-      const names = def.fusionMaterials.map((id) => STARTER_CARDS[id]?.name ?? id).join(' + ');
-      return `Nguyên liệu Dung Hợp: ${names}.`;
-    }
-    if (def.isTuner) {
-      return 'Quái Điều Chỉnh (Tuner) dùng cho Triệu hồi Đồng Bộ.';
-    }
-    return 'Quái thường không có hiệu ứng.';
-  }
-  return def.kind === 'SPELL' ? 'Lá Phép.' : 'Lá Bẫy.';
+  return formatCardEffectText(def, STARTER_CARDS);
 }
 
 export function getPoolStats() {

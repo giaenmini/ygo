@@ -102,8 +102,18 @@ export function DeckBuilderView({
   const filteredCatalog = useMemo(() => {
     const q = query.trim().toLowerCase();
     return allCards.filter((c) => {
-      if (q && !c.name.toLowerCase().includes(q) && !c.id.toLowerCase().includes(q)) {
-        return false;
+      if (q) {
+        const hay = [
+          c.name,
+          c.id,
+          c.desc ?? '',
+          c.monsterType ?? '',
+          c.attribute ?? '',
+          ...(c.archetypes ?? []),
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
       }
       switch (filter) {
         case 'ALL':

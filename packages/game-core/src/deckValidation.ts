@@ -10,6 +10,19 @@ export function isExtraDeckDefinition(def: CardDefinition): boolean {
   return def.kind === 'MONSTER' && EXTRA_FRAMES.has(def.monsterFrame ?? '');
 }
 
+export function getMaxCopiesForCard(def: CardDefinition): number {
+  switch (def.limit) {
+    case 'FORBIDDEN':
+      return 0;
+    case 'LIMITED':
+      return 1;
+    case 'SEMI':
+      return 2;
+    default:
+      return MAX_CARD_COPIES;
+  }
+}
+
 export interface DeckValidationInput {
   name?: string;
   mainIds: readonly string[];
@@ -70,9 +83,17 @@ export function validateDeckLists(input: DeckValidationInput): DeckValidationRes
   }
 
   for (const [id, count] of copyCounts.entries()) {
-    if (count > MAX_CARD_COPIES) {
-      const name = STARTER_CARDS[id]?.name ?? id;
-      errors.push(`${name} vượt quá ${MAX_CARD_COPIES} bản sao (${count}).`);
+    const def = STARTER_CARDS[id];
+    const name = def?.name ?? id;
+    const limit = def ? getMaxCopiesForCard(def) : MAX_CARD_COPIES;
+    if (limit === 0) {
+      errors.push(`${name} đang bị cấm (Forbidden).`);
+    } else if (count > limit) {
+      if (limit === MAX_CARD_COPIES) {
+        errors.push(`${name} vượt quá ${MAX_CARD_COPIES} bản sao (${count}).`);
+      } else {
+        errors.push(`${name} chỉ được phép tối đa ${limit} bản sao (${count}).`);
+      }
     }
   }
 

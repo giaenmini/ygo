@@ -143,6 +143,7 @@ export interface PlayerSnapshot {
     spellTraps: (CardInstance | null)[];
     fieldSpell: CardInstance | null;
     graveyard: CardInstance[];
+    banished?: CardInstance[];
   };
   opponent: {
     id: PlayerId;
@@ -155,6 +156,8 @@ export interface PlayerSnapshot {
     spellTraps: PublicBoardSlot[];
     fieldSpell: PublicBoardSlot;
     graveyard: CardInstance[];
+    banishedCount?: number;
+    banished?: CardInstance[];
   };
   pendingPrompt?: PublicPendingPrompt | null;
 }
