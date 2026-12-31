@@ -1,4 +1,4 @@
-import { canActivateEffect, runCardEffect, validateEffectTarget } from './effectRunner';
+import { canActivateEffect, resumePendingPrompt, runCardEffect, validateEffectTarget } from './effectRunner';
 import type { EffectHost } from './effectTypes';
 import { computeBoardStats, resetTempModifiers } from './stats';
 import { STARTER_CARDS } from './cards';
@@ -356,6 +356,30 @@ function triggerOnAttackTrap(
     if (!trap || !trap.isFaceDown) continue;
     if (trap.setTurn === undefined || trap.setTurn >= state.turnNumber) continue;
     const def = catalog[trap.definitionId];
+    const dslTrap =
+      def?.kind === 'TRAP'
+        ? def.effects?.find((e) => e.trigger === 'ON_ATTACK_DECLARED')
+        : undefined;
+    if (def && dslTrap && canActivateEffect(state, defenderId, trap, dslTrap, catalog)) {
+      defender.spellTraps[i] = null;
+      trap.isFaceDown = false;
+      events.push({ type: 'TRAP_TRIGGERED', playerId: defenderId, definitionId: def.id, slotIndex: i });
+      const attackingIds = listControlledMonsterRefs(state, attackerId)
+        .map((ref) => getCardAtRef(state, ref))
+        .filter((m): m is CardInstance => Boolean(m && !m.isFaceDown && m.position === 'ATK'))
+        .map((m) => m.instanceId);
+      runCardEffect(state, makeEffectHost(), {
+        playerId: defenderId,
+        sourceCard: trap,
+        effect: dslTrap,
+        catalog,
+        events,
+        attackingIds,
+        allowPrompt: false,
+      });
+      sendCardToGraveyard(state, trap, catalog, events, false);
+      return true;
+    }
     if (!def || def.kind !== 'TRAP' || def.trapTrigger !== 'ON_ATTACK' || !def.trapEffect) continue;
     if (def.trapEffect.type === 'DESTROY_ALL_ATTACKERS') {
       defender.spellTraps[i] = null;
@@ -502,6 +526,35 @@ export function dispatchCommand(
   if (currentState.winnerId) {
     throw new Error('Match has already ended');
   }
+  if (currentState.pendingPrompt) {
+    if (command.type !== 'SELECT_CARDS') {
+      throw new Error('Must resolve pending card selection first');
+    }
+    if (command.playerId !== currentState.pendingPrompt.chooserId) {
+      throw new Error('Not allowed to answer this prompt');
+    }
+    const state = cloneState(currentState);
+    state.pendingPrompt = JSON.parse(JSON.stringify(currentState.pendingPrompt));
+    if (currentState.promptSeq !== undefined) {
+      state.promptSeq = currentState.promptSeq;
+    }
+    const events: GameEvent[] = [];
+    resumePendingPrompt(
+      state,
+      makeEffectHost(),
+      command.playerId,
+      command.promptId,
+      command.selectedIds,
+      catalog,
+      events
+    );
+    recalculateBoardStats(state, catalog);
+    checkHpWinner(state, events);
+    return { state, events };
+  }
+  if (command.type === 'SELECT_CARDS') {
+    throw new Error('No pending card selection');
+  }
   if (command.playerId !== currentState.activePlayerId) {
     throw new Error('Not your turn');
   }
@@ -622,7 +675,13 @@ export function dispatchCommand(
     const handIdx = player.hand.findIndex((c) => c.instanceId === command.instanceId);
     const stIdx = player.spellTraps.findIndex((c) => c?.instanceId === command.instanceId);
     const spell = handIdx !== -1 ? player.hand[handIdx] : stIdx !== -1 ? player.spellTraps[stIdx] : null;
-    if (!spell || catalog[spell.definitionId]?.spellEffect?.type !== 'FUSION') {
+    const fusionSpellDef = spell ? catalog[spell.definitionId] : undefined;
+    const isFusionSpell =
+      fusionSpellDef?.spellEffect?.type === 'FUSION' ||
+      fusionSpellDef?.effects?.some(
+        (e) => e.trigger === 'ON_ACTIVATE' && e.actions.some((a) => a.op === 'FUSION_SUMMON')
+      );
+    if (!spell || !isFusionSpell) {
       throw new Error('Fusion spell not found');
     }
     if (handIdx !== -1 && !player.spellTraps.includes(null)) {
