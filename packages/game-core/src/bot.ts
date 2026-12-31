@@ -10,6 +10,15 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
   const me = state.players[playerId];
   const oppId = Object.keys(state.players).find((id) => id !== playerId)!;
 
+  if (state.pendingPrompt && state.pendingPrompt.chooserId === playerId) {
+    return {
+      type: 'SELECT_CARDS',
+      playerId,
+      promptId: state.pendingPrompt.promptId,
+      selectedIds: state.pendingPrompt.candidates.slice(0, state.pendingPrompt.min).map((c) => c.id),
+    };
+  }
+
   // Chỉ giữ thông tin công khai: bài úp chỉ còn vị trí ô
   const foeMonsters = [
     ...state.players[oppId].board,
@@ -39,10 +48,37 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
   const myEmz = state.emz.filter((m) => m?.controllerId === playerId);
   const myMonsters = [...me.board, ...myEmz];
 
-  // Dùng hiệu ứng Xyz; chỉ nhìn vị trí ô úp của đối thủ
+  // Dùng hiệu ứng Xyz / Ignition; chỉ nhìn vị trí ô úp của đối thủ
   for (const m of myEmz) {
-    if (!m || m.isFaceDown || m.overlays.length === 0 || m.effectUsedTurn === state.turnNumber) continue;
-    const effect = STARTER_CARDS[m.definitionId]?.xyzEffect;
+    if (!m || m.isFaceDown || m.effectUsedTurn === state.turnNumber) continue;
+    const def = STARTER_CARDS[m.definitionId];
+    const dslIgn = def?.effects?.find((e) => e.trigger === 'IGNITION');
+    if (dslIgn) {
+      if (dslIgn.cost?.type === 'DETACH_XYZ' && m.overlays.length < dslIgn.cost.amount) continue;
+      if (!dslIgn.target) {
+        return { type: 'ACTIVATE_EFFECT', playerId, instanceId: m.instanceId, effectId: dslIgn.id };
+      }
+      if (
+        dslIgn.target.side === 'OPP' &&
+        dslIgn.target.zone === 'SPELL_TRAP' &&
+        dslIgn.target.filter?.face === 'FACE_DOWN'
+      ) {
+        const targetSlot = state.players[oppId].spellTraps.findIndex((s) => s?.isFaceDown);
+        if (targetSlot !== -1) {
+          return {
+            type: 'ACTIVATE_EFFECT',
+            playerId,
+            instanceId: m.instanceId,
+            effectId: dslIgn.id,
+            targetZone: 'SPELL_TRAP',
+            targetSlot,
+          };
+        }
+      }
+      continue;
+    }
+    if (m.overlays.length === 0) continue;
+    const effect = def?.xyzEffect;
     if (!effect) continue;
     if (effect.type === 'HEAL_SELF') {
       return { type: 'ACTIVATE_EFFECT', playerId, instanceId: m.instanceId };
@@ -54,9 +90,16 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
   }
 
   // Fusion trước Normal Summon để không dùng mất nguyên liệu
-  const poly = [...me.hand, ...me.spellTraps].find(
-    (c) => c && STARTER_CARDS[c.definitionId]?.spellEffect?.type === 'FUSION'
-  );
+  const poly = [...me.hand, ...me.spellTraps].find((c) => {
+    if (!c) return false;
+    const def = STARTER_CARDS[c.definitionId];
+    return (
+      def?.spellEffect?.type === 'FUSION' ||
+      def?.effects?.some(
+        (e) => e.trigger === 'ON_ACTIVATE' && e.actions.some((a) => a.op === 'FUSION_SUMMON')
+      )
+    );
+  });
   if (poly && (poly.zone !== 'HAND' || me.spellTraps.includes(null))) {
     const fusions = [...me.extraDeck].sort((a, b) => b.currentAttack - a.currentAttack);
     for (const fusion of fusions) {

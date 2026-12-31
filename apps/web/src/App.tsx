@@ -1286,6 +1286,12 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
     }
 
     if (pending.kind === 'SUMMON_TRIBUTE' && monster) {
+      if (
+        slotIndex < 0 &&
+        !canPickEmzTribute(snapshot, pending.card, monster, pending.tributeIds)
+      ) {
+        return;
+      }
       const exists = pending.tributeIds.includes(monster.instanceId);
       const next = exists
         ? pending.tributeIds.filter((id) => id !== monster.instanceId)
