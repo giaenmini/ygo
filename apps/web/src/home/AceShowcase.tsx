@@ -1,150 +1,118 @@
-import { useState } from 'react';
-import type { PointerEvent } from 'react';
+import { useMemo } from 'react';
 import { STARTER_CARDS } from '@card-game/game-core';
+import type { CardDefinition } from '@card-game/game-core';
 import type { DeckPreset } from '@card-game/protocol';
 import { resolveCustomAceId } from './customDecks';
 import type { CustomDeck } from './customDecks';
-import {
-  HOME_DECKS,
-  formatHomeCardEffect,
-  getCardArtSrc,
-  getCardLevelLabel,
-  getCardStarCount,
-  getDeckInfo,
-} from './homeData';
+import { getCardArtSrc, getCardLevelLabel, getDeckInfo } from './homeData';
+
+const HERO_SPRITE_SRC: string | null = null;
 
 interface AceShowcaseProps {
   deckId: DeckPreset;
   activeCustomDeck: CustomDeck | null;
-  onSelectDeck: (id: DeckPreset) => void;
-  onOpenDecks: () => void;
 }
 
-export function AceShowcase({
-  deckId,
-  activeCustomDeck,
-  onSelectDeck,
-  onOpenDecks,
-}: AceShowcaseProps) {
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, mx: 50, my: 32, active: false });
+function pickFlankingCards(
+  aceId: string,
+  mainIds: readonly string[],
+  extraIds: readonly string[]
+): { left: CardDefinition | null; right: CardDefinition | null } {
+  const seen = new Set<string>([aceId]);
+  const pool: CardDefinition[] = [];
+
+  for (const id of [...extraIds, ...mainIds]) {
+    if (seen.has(id)) continue;
+    const def = STARTER_CARDS[id];
+    if (!def) continue;
+    seen.add(id);
+    pool.push(def);
+    if (pool.length >= 2) break;
+  }
+
+  return {
+    left: pool[0] ?? null,
+    right: pool[1] ?? pool[0] ?? null,
+  };
+}
+
+export function AceHeroBackdrop({ deckId, activeCustomDeck }: AceShowcaseProps) {
   const preset = getDeckInfo(deckId);
   const aceId = activeCustomDeck ? resolveCustomAceId(activeCustomDeck) : preset.aceId;
-  const ace = STARTER_CARDS[aceId];
-  const slabKey = activeCustomDeck ? `custom-${activeCustomDeck.id}` : preset.id;
-  const title = activeCustomDeck ? activeCustomDeck.name : preset.name;
-  const mainCount = activeCustomDeck ? activeCustomDeck.mainIds.length : preset.mainIds.length;
-  const extraCount = activeCustomDeck ? activeCustomDeck.extraIds.length : preset.extraIds.length;
+  const ace = STARTER_CARDS[aceId] ?? null;
+  const mainIds = activeCustomDeck ? activeCustomDeck.mainIds : preset.mainIds;
+  const extraIds = activeCustomDeck ? activeCustomDeck.extraIds : preset.extraIds;
 
-  const handleMove = (e: PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const px = (e.clientX - rect.left) / rect.width;
-    const py = (e.clientY - rect.top) / rect.height;
-    setTilt({
-      rx: (0.5 - py) * 11,
-      ry: (px - 0.5) * 12,
-      mx: px * 100,
-      my: py * 100,
-      active: true,
-    });
-  };
-
-  const handleLeave = () => {
-    setTilt({ rx: 0, ry: 0, mx: 50, my: 32, active: false });
-  };
-
-  const stars = ace ? Math.min(getCardStarCount(ace), 10) : 0;
+  const wings = useMemo(
+    () => pickFlankingCards(aceId, mainIds, extraIds),
+    [aceId, mainIds, extraIds]
+  );
 
   return (
-    <section className="hub-showcase" aria-label="Bộ bài đang sử dụng">
-      <div className="hub-pedestal-ring" aria-hidden="true" />
+    <div className="gh-stage-zone" aria-hidden="true">
+      <div className="gh-pedestal-stage">
+        <div className="gh-summon-beam" />
+        <svg className="gh-summon-ring" viewBox="0 0 360 360">
+          <circle cx="180" cy="180" r="168" fill="none" stroke="currentColor" strokeWidth="2.4" strokeDasharray="16 10" />
+          <circle cx="180" cy="180" r="142" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          <circle cx="180" cy="180" r="106" fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="6 8" />
+          <polygon points="180,24 315,258 45,258" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.7" />
+          <polygon points="180,336 315,102 45,102" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.7" />
+        </svg>
 
-      <div
-        className="hub-slab-stage"
-        onPointerMove={handleMove}
-        onPointerLeave={handleLeave}
-      >
-        {ace && (
-          <div
-            key={slabKey}
-            className={`hub-slab ${tilt.active ? 'is-tilting' : ''}`}
-            style={{
-              ['--rx' as string]: `${tilt.rx.toFixed(2)}deg`,
-              ['--ry' as string]: `${tilt.ry.toFixed(2)}deg`,
-              ['--mx' as string]: `${tilt.mx.toFixed(1)}%`,
-              ['--my' as string]: `${tilt.my.toFixed(1)}%`,
-            }}
-          >
-            <span className="hub-corner hub-corner-tl" aria-hidden="true" />
-            <span className="hub-corner hub-corner-tr" aria-hidden="true" />
-            <span className="hub-corner hub-corner-bl" aria-hidden="true" />
-            <span className="hub-corner hub-corner-br" aria-hidden="true" />
-
-            <div className="hub-slab-inner">
-              <div className="hub-slab-head">
-                <span className="hub-slab-name">{ace.name}</span>
-                <span className="hub-slab-lv">{getCardLevelLabel(ace)}</span>
-              </div>
-
-              <div className="hub-slab-stars" aria-hidden="true">
-                {Array.from({ length: stars }).map((_, idx) => (
-                  <span key={idx} className="hub-star-pip" />
-                ))}
-              </div>
-
-              <div className="hub-slab-art">
-                <img src={getCardArtSrc(ace.id)} alt={ace.name} draggable={false} />
-                <div className="hub-slab-sheen" aria-hidden="true" />
-              </div>
-
-              <div className="hub-slab-plate">
-                <div className="hub-slab-effect">{formatHomeCardEffect(ace)}</div>
-                {ace.kind === 'MONSTER' && (
-                  <div className="hub-slab-stats">
-                    <span>ATK <strong>{ace.attack}</strong></span>
-                    <span className="hub-stat-sep">/</span>
-                    <span>DEF <strong>{ace.defense}</strong></span>
-                  </div>
-                )}
+        {HERO_SPRITE_SRC ? (
+          <img
+            src={HERO_SPRITE_SRC}
+            alt=""
+            className="gh-hero-sprite"
+            draggable={false}
+          />
+        ) : (
+          ace && (
+            <div key={ace.id} className="gh-summon-group">
+              {wings.left && (
+                <div className="gh-wing-card gh-wing-left">
+                  <img src={getCardArtSrc(wings.left.id)} alt="" draggable={false} />
+                </div>
+              )}
+              {wings.right && (
+                <div className="gh-wing-card gh-wing-right">
+                  <img src={getCardArtSrc(wings.right.id)} alt="" draggable={false} />
+                </div>
+              )}
+              <div className="gh-ace-frame">
+                <span className="gh-ace-corner gh-ac-tl" />
+                <span className="gh-ace-corner gh-ac-tr" />
+                <span className="gh-ace-corner gh-ac-bl" />
+                <span className="gh-ace-corner gh-ac-br" />
+                <img src={getCardArtSrc(ace.id)} alt="" draggable={false} />
               </div>
             </div>
-          </div>
+          )
         )}
       </div>
+    </div>
+  );
+}
 
-      <div className="hub-deck-caption">
-        <div className="hub-deck-eyebrow">
-          {activeCustomDeck
-            ? 'BỘ TỰ GHÉP · CUSTOM'
-            : `BỘ BÀI CHỦ LỰC · ${preset.tag}`}
-        </div>
-        <div className="hub-deck-title-row">
-          <h2 className="hub-deck-title db-title-clamp">{title}</h2>
-          <span className="hub-deck-count">
-            {mainCount} Main · {extraCount} Extra
-          </span>
-        </div>
+export function HeroNameplate({ deckId, activeCustomDeck }: AceShowcaseProps) {
+  const preset = getDeckInfo(deckId);
+  const aceId = activeCustomDeck ? resolveCustomAceId(activeCustomDeck) : preset.aceId;
+  const ace = STARTER_CARDS[aceId] ?? null;
+  if (!ace) return null;
 
-        <div className="hub-deck-tabs" role="group" aria-label="Đổi nhanh bộ bài">
-          {HOME_DECKS.map((opt) => {
-            const isActive = !activeCustomDeck && opt.id === deckId;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                className={`hub-deck-tab ${isActive ? 'is-active' : ''}`}
-                aria-pressed={isActive}
-                onClick={() => onSelectDeck(opt.id)}
-              >
-                {opt.name}
-              </button>
-            );
-          })}
-          <button type="button" className="hub-deck-tab hub-deck-inspect" onClick={onOpenDecks}>
-            Soi bộ →
-          </button>
-        </div>
+  return (
+    <div className="gh-hero-plate">
+      <span className="gh-hero-name">{ace.name}</span>
+      <div className="gh-hero-stats">
+        <span>{getCardLevelLabel(ace)}</span>
+        {ace.kind === 'MONSTER' && (
+          <>
+            <span>|</span>
+            <span>ATK {ace.attack} / DEF {ace.defense}</span>
+          </>
+        )}
       </div>
-    </section>
+    </div>
   );
 }

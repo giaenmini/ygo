@@ -1186,7 +1186,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
           </div>
           <div className="hud-stats">
             <span className="stat-lp"><LpValue value={snapshot.opponent.hp} /></span>
-            <button
+            <details className="hud-menu"><summary aria-label="Menu">&#9776;</summary><div className="hud-menu-list"><button
               type="button"
               className="mini-btn battle-log-btn"
               onClick={() => setShowLogModal(true)}
@@ -1223,7 +1223,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             </button>
             <button type="button" className="mini-btn" onClick={resetToLobby}>
               Thoát
-            </button>
+            </button></div></details>
           </div>
         </header>
 

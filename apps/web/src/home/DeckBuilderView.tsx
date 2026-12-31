@@ -13,7 +13,7 @@ import {
   pickAceCardId,
 } from './customDecks';
 import { getAllCardsSorted, getCardArtSrc, getCardFrameKey, groupCardIds } from './homeData';
-import { CardInspector } from './SubViews';
+import { CardInspector, CardTile } from './SubViews';
 
 export interface BuilderSeed {
   existingId?: string;
@@ -253,16 +253,16 @@ export function DeckBuilderView({
   };
 
   return (
-    <div className={`hub-subview db-view ${dragState ? 'is-dragging' : ''}`}>
-      <div className="hub-subview-bar db-topbar">
-        <button type="button" className="hub-btn hub-btn-ghost" onClick={onCancel}>
+    <div className={`ah-subview db-view ${dragState ? 'is-dragging' : ''}`}>
+      <div className="ah-subview-bar db-topbar">
+        <button type="button" className="ah-btn ah-btn-ghost" onClick={onCancel}>
           ← Quay lại
         </button>
 
         <input
           type="text"
           maxLength={32}
-          className="hub-input db-name-input"
+          className="ah-input db-name-input"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Tên bộ bài..."
@@ -281,7 +281,7 @@ export function DeckBuilderView({
         <div className="db-top-actions">
           <button
             type="button"
-            className="hub-btn"
+            className="ah-btn"
             disabled={mainIds.length === 0 && extraIds.length === 0}
             onClick={() => {
               setMainIds([]);
@@ -293,7 +293,7 @@ export function DeckBuilderView({
           </button>
           <button
             type="button"
-            className="hub-btn"
+            className="ah-btn"
             disabled={!validation.ok}
             onClick={() => handleSave(false)}
           >
@@ -301,7 +301,7 @@ export function DeckBuilderView({
           </button>
           <button
             type="button"
-            className="hub-btn hub-btn-brass"
+            className="ah-btn ah-btn-brass"
             disabled={!validation.ok}
             onClick={() => handleSave(true)}
           >
@@ -325,17 +325,17 @@ export function DeckBuilderView({
           <div className="db-catalog-tools">
             <input
               type="search"
-              className="hub-search db-search"
+              className="ah-search db-search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Tìm tên lá bài..."
             />
-            <div className="hub-filter-row">
+            <div className="ah-filter-row">
               {BUILDER_FILTERS.map((f) => (
                 <button
                   key={f.key}
                   type="button"
-                  className={`hub-filter-pill ${filter === f.key ? 'is-active' : ''}`}
+                  className={`ah-filter-tab ${filter === f.key ? 'is-active' : ''}`}
                   onClick={() => setFilter(f.key)}
                 >
                   {f.label}
@@ -343,22 +343,22 @@ export function DeckBuilderView({
               ))}
             </div>
           </div>
-          <div className="hub-scroll-pane">
+          <div className="ah-scroll-pane">
             <div className="db-grid">
               {filteredCatalog.map((card) => {
                 const count = copyCounts.get(card.id) ?? 0;
                 const canAdd = canAddCardToDeck(card.id, mainIds, extraIds).ok;
                 const isBeingDragged = dragState?.card.id === card.id;
                 return (
-                  <button
+                  <CardTile
                     key={card.id}
-                    type="button"
-                    className={`hub-mini-card db-draggable frame-${getCardFrameKey(card)} ${
-                      !canAdd ? 'is-maxed' : ''
-                    } ${inspected?.id === card.id ? 'is-selected' : ''} ${
-                      isBeingDragged ? 'is-drag-source' : ''
-                    }`}
-                    onMouseEnter={() => {
+                    card={card}
+                    badge={count > 0 ? `${count}/${MAX_CARD_COPIES}` : undefined}
+                    maxed={!canAdd}
+                    selected={inspected?.id === card.id}
+                    dragSource={isBeingDragged}
+                    draggable
+                    onHover={() => {
                       if (!dragState) setInspected(card);
                     }}
                     onPointerDown={(e) => startCatalogPointerDrag(e, card)}
@@ -366,22 +366,7 @@ export function DeckBuilderView({
                       if (suppressClickRef.current) return;
                       addCardById(card);
                     }}
-                  >
-                    <div className="hub-mini-art">
-                      <img
-                        src={getCardArtSrc(card.id)}
-                        alt={card.name}
-                        loading="lazy"
-                        draggable={false}
-                      />
-                      {count > 0 && (
-                        <span className="hub-qty-badge">
-                          {count}/{MAX_CARD_COPIES}
-                        </span>
-                      )}
-                    </div>
-                    <span className="hub-mini-name">{card.name}</span>
-                  </button>
+                  />
                 );
               })}
             </div>
@@ -413,8 +398,8 @@ export function DeckBuilderView({
             </div>
           )}
 
-          <div className="hub-scroll-pane">
-            <div className="hub-group-head">
+          <div className="ah-scroll-pane">
+            <div className="ah-group-head">
               <span>Main Deck</span>
               <span>{mainIds.length} lá</span>
             </div>
@@ -425,36 +410,22 @@ export function DeckBuilderView({
             ) : (
               <div className="db-grid">
                 {mainGroups.map(({ definition, count }) => (
-                  <button
+                  <CardTile
                     key={definition.id}
-                    type="button"
-                    className={`hub-mini-card frame-${getCardFrameKey(definition)} ${
-                      inspected?.id === definition.id ? 'is-selected' : ''
-                    } ${effectiveAceId === definition.id ? 'is-ace' : ''}`}
-                    onMouseEnter={() => {
+                    card={definition}
+                    badge={`×${count}`}
+                    isAce={effectiveAceId === definition.id}
+                    selected={inspected?.id === definition.id}
+                    onHover={() => {
                       if (!dragState) setInspected(definition);
                     }}
                     onClick={() => removeCard(definition)}
-                  >
-                    <div className="hub-mini-art">
-                      <img
-                        src={getCardArtSrc(definition.id)}
-                        alt={definition.name}
-                        loading="lazy"
-                        draggable={false}
-                      />
-                      {effectiveAceId === definition.id && (
-                        <span className="db-ace-badge">★</span>
-                      )}
-                      <span className="hub-qty-badge">×{count}</span>
-                    </div>
-                    <span className="hub-mini-name">{definition.name}</span>
-                  </button>
+                  />
                 ))}
               </div>
             )}
 
-            <div className="hub-group-head">
+            <div className="ah-group-head">
               <span>Extra Deck</span>
               <span>{extraIds.length} lá</span>
             </div>
@@ -465,31 +436,17 @@ export function DeckBuilderView({
             ) : (
               <div className="db-grid">
                 {extraGroups.map(({ definition, count }) => (
-                  <button
+                  <CardTile
                     key={definition.id}
-                    type="button"
-                    className={`hub-mini-card frame-${getCardFrameKey(definition)} ${
-                      inspected?.id === definition.id ? 'is-selected' : ''
-                    } ${effectiveAceId === definition.id ? 'is-ace' : ''}`}
-                    onMouseEnter={() => {
+                    card={definition}
+                    badge={`×${count}`}
+                    isAce={effectiveAceId === definition.id}
+                    selected={inspected?.id === definition.id}
+                    onHover={() => {
                       if (!dragState) setInspected(definition);
                     }}
                     onClick={() => removeCard(definition)}
-                  >
-                    <div className="hub-mini-art">
-                      <img
-                        src={getCardArtSrc(definition.id)}
-                        alt={definition.name}
-                        loading="lazy"
-                        draggable={false}
-                      />
-                      {effectiveAceId === definition.id && (
-                        <span className="db-ace-badge">★</span>
-                      )}
-                      <span className="hub-qty-badge">×{count}</span>
-                    </div>
-                    <span className="hub-mini-name">{definition.name}</span>
-                  </button>
+                  />
                 ))}
               </div>
             )}
@@ -504,7 +461,7 @@ export function DeckBuilderView({
                 <div className="db-inspector-row">
                   <button
                     type="button"
-                    className="hub-btn hub-btn-brass"
+                    className="ah-btn ah-btn-brass"
                     disabled={!inspectedCanAdd}
                     onClick={() => addCardById(inspected)}
                   >
@@ -512,7 +469,7 @@ export function DeckBuilderView({
                   </button>
                   <button
                     type="button"
-                    className="hub-btn"
+                    className="ah-btn"
                     disabled={!inspectedInDeck}
                     onClick={() => removeCard(inspected)}
                   >
@@ -521,7 +478,7 @@ export function DeckBuilderView({
                 </div>
                 <button
                   type="button"
-                  className="hub-btn"
+                  className="ah-btn"
                   disabled={!inspectedInDeck || isPinnedAce}
                   onClick={() => setAceId(inspected.id)}
                 >
@@ -543,10 +500,10 @@ export function DeckBuilderView({
           }}
           aria-hidden="true"
         >
-          <div className="hub-mini-art">
+          <div className="ah-tile-art">
             <img src={getCardArtSrc(dragState.card.id)} alt="" draggable={false} />
           </div>
-          <span className="hub-mini-name">{dragState.card.name}</span>
+          <span className="ah-tile-name">{dragState.card.name}</span>
         </div>
       )}
     </div>
