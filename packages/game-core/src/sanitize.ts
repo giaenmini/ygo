@@ -1,3 +1,4 @@
+import type { InternalPendingPrompt, PublicPendingPrompt } from './effectTypes';
 import type {
   CardInstance,
   GameEvent,
@@ -50,7 +51,7 @@ export function sanitizeStateForPlayer(state: GameState, viewerId: PlayerId): Pl
   const self = state.players[viewerId];
   const opp = state.players[opponentId];
 
-  return {
+  const snapshot: PlayerSnapshot = {
     matchId: state.matchId,
     rulesetVersion: state.rulesetVersion,
     phase: state.phase,
@@ -86,6 +87,49 @@ export function sanitizeStateForPlayer(state: GameState, viewerId: PlayerId): Pl
       fieldSpell: maskSlot(opp.fieldSpell, 'FIELD', 0),
       graveyard: opp.graveyard.map(cloneCard),
     },
+  };
+
+  const maskedPrompt = maskPendingPrompt(state.pendingPrompt, viewerId);
+  if (maskedPrompt) {
+    snapshot.pendingPrompt = maskedPrompt;
+  }
+  return snapshot;
+}
+
+function maskPendingPrompt(
+  prompt: InternalPendingPrompt | null | undefined,
+  viewerId: PlayerId
+): PublicPendingPrompt | null {
+  if (!prompt) return null;
+  if (prompt.chooserId !== viewerId) {
+    return {
+      promptId: prompt.promptId,
+      chooserId: prompt.chooserId,
+      min: prompt.min,
+      max: prompt.max,
+      label: prompt.label,
+      waiting: true,
+    };
+  }
+  return {
+    promptId: prompt.promptId,
+    chooserId: prompt.chooserId,
+    sourceInstanceId: prompt.sourceInstanceId,
+    effectId: prompt.effectId,
+    min: prompt.min,
+    max: prompt.max,
+    label: prompt.label,
+    candidates: prompt.candidates.map((c) =>
+      c.isFaceDown && c.side === 'OPP'
+        ? {
+            id: c.id,
+            zone: c.zone,
+            side: c.side,
+            ...(c.slotIndex !== undefined ? { slotIndex: c.slotIndex } : {}),
+            isFaceDown: true,
+          }
+        : { ...c }
+    ),
   };
 }
 

@@ -178,28 +178,23 @@ function isSynchroMaterial(
 }
 
 function canActivateEffect(card: CardInstance, snapshot: PlayerSnapshot): boolean {
-
-  const effect = STARTER_CARDS[card.definitionId]?.xyzEffect;
-  if (!effect || card.isFaceDown || card.overlays.length === 0) return false;
+  const def = STARTER_CARDS[card.definitionId];
+  const ign = def?.effects?.find((e) => e.trigger === 'IGNITION');
+  if (!ign || card.isFaceDown) return false;
+  if (ign.cost?.type === 'DETACH_XYZ' && card.overlays.length < ign.cost.amount) return false;
   if (card.effectUsedTurn === snapshot.turnNumber) return false;
-  if (effect.type === 'HEAL_SELF') return true;
-  return snapshot.opponent.spellTraps.some((s) => s !== null && isHiddenCard(s));
+  if (
+    ign.target?.side === 'OPP' &&
+    ign.target.zone === 'SPELL_TRAP' &&
+    ign.target.filter?.face === 'FACE_DOWN'
+  ) {
+    return snapshot.opponent.spellTraps.some((s) => s !== null && isHiddenCard(s));
+  }
+  return true;
 }
 
 function describeCard(def: (typeof STARTER_CARDS)[string]): string {
-  if (def.xyzEffect) {
-    const effect =
-      def.xyzEffect.type === 'HEAL_SELF'
-        ? `hồi ${def.xyzEffect.amount} LP`
-        : 'phá 1 lá úp ở ô Phép/Bẫy của đối thủ';
-    return `Xyz: 2 quái ngửa cấp ${def.rank}. Mỗi lượt tháo 1 overlay để ${effect}.`;
-  }
-  if (def.monsterFrame === 'SYNCHRO') {
-    return `Synchro cấp ${def.level}: 1 Tuner + quái không phải Tuner. ${formatCardEffect(def)}`;
-  }
-  if (def.spellEffect?.type === 'FUSION') {
-    return 'Triệu hồi 1 quái Fusion từ Extra Deck, dùng nguyên liệu trên tay hoặc sân.';
-  }
+  if (def.desc) return def.desc;
   if (def.fusionMaterials) {
     const names = def.fusionMaterials.map((id) => STARTER_CARDS[id]?.name ?? id);
     return `Fusion: ${names.join(' + ')}`;
@@ -243,19 +238,23 @@ function findLiveCard(snapshot: PlayerSnapshot, target: CardInstance | null): Ca
 function canPlaySpellNow(card: CardInstance, snapshot: PlayerSnapshot, fromHand: boolean): boolean {
 
   const def = STARTER_CARDS[card.definitionId];
-  if (!def || def.kind !== 'SPELL' || !def.spellEffect) return false;
+  if (!def || def.kind !== 'SPELL') return false;
   if (snapshot.activePlayerId !== snapshot.self.id || snapshot.winnerId) return false;
   const spellKind = def.spellKind ?? 'NORMAL';
   if (fromHand && spellKind !== 'FIELD' && !snapshot.self.spellTraps.some((s) => s === null)) {
     return false;
   }
-  const eff = def.spellEffect;
-  if (eff.type === 'FUSION') return snapshot.self.extraDeck.some((f) => canFuse(f, snapshot));
-  if (eff.type === 'DESTROY_MONSTER') return enemyHasAnyMonster(snapshot);
-  if (eff.type === 'BUFF_ATK') {
+  const dslEff = def.effects?.find((e) => e.trigger === 'ON_ACTIVATE');
+  if (dslEff?.actions.some((a) => a.op === 'FUSION_SUMMON')) {
+    return snapshot.self.extraDeck.some((f) => canFuse(f, snapshot));
+  }
+  if (dslEff?.target?.side === 'OPP' && dslEff.target.zone === 'MONSTERS') {
+    return enemyHasAnyMonster(snapshot);
+  }
+  if (dslEff?.target?.side === 'SELF' && dslEff.target.zone === 'MONSTERS') {
     return getControlledMonsters(snapshot, snapshot.self.id).some((m) => !m.isFaceDown);
   }
-  if (eff.type === 'REVIVE_STRONGEST') {
+  if (dslEff?.actions.some((a) => a.op === 'SPECIAL_SUMMON' && a.from === 'GRAVEYARD')) {
     return (
       snapshot.self.board.some((s) => s === null) &&
       snapshot.self.graveyard.some((g) => STARTER_CARDS[g.definitionId]?.kind === 'MONSTER')
@@ -285,17 +284,35 @@ function canSummonCardNow(card: CardInstance, snapshot: PlayerSnapshot): boolean
   return true;
 }
 
+function canPickEmzTribute(
+  snapshot: PlayerSnapshot,
+  summonCard: CardInstance,
+  emzCard: CardInstance,
+  tributeIds: string[]
+): boolean {
+  if (tributeIds.includes(emzCard.instanceId)) return true;
+  const boardIsFull = snapshot.self.board.every((s) => s !== null);
+  if (!boardIsFull) return true;
+  const required = getRequiredTributes(STARTER_CARDS[summonCard.definitionId]?.level ?? 0);
+  const hasBoardTribute = tributeIds.some((id) =>
+    snapshot.self.board.some((b) => b?.instanceId === id)
+  );
+  return hasBoardTribute || tributeIds.length + 1 < required;
+}
+
 function getFaceDownTrapStatus(
   card: CardInstance,
   snapshot: PlayerSnapshot
 ): 'NONE' | 'TRAP_ARMED' | 'TRAP_ALERT' {
   if (!card.isFaceDown || snapshot.winnerId) return 'NONE';
   const def = STARTER_CARDS[card.definitionId];
-  if (!def || def.kind !== 'TRAP' || !def.trapEffect) return 'NONE';
+  if (!def || def.kind !== 'TRAP') return 'NONE';
   if (card.setTurn !== undefined && card.setTurn >= snapshot.turnNumber) return 'NONE';
   if (snapshot.activePlayerId === snapshot.self.id) return 'NONE';
 
-  if (def.trapTrigger === 'ON_ATTACK') {
+  const hasOnAttack = def.effects?.some((e) => e.trigger === 'ON_ATTACK_DECLARED');
+  const hasOnSummon = def.effects?.some((e) => e.trigger === 'ON_OPP_SUMMON');
+  if (hasOnAttack) {
     if (snapshot.turnNumber <= 1) return 'NONE';
     const oppHasAttacker =
       snapshot.opponent.board.some(
@@ -312,7 +329,7 @@ function getFaceDownTrapStatus(
     return snapshot.phase === 'BATTLE' ? 'TRAP_ALERT' : 'TRAP_ARMED';
   }
 
-  if (def.trapTrigger === 'ON_SUMMON') {
+  if (hasOnSummon) {
     return snapshot.phase !== 'BATTLE' ? 'TRAP_ARMED' : 'NONE';
   }
 
@@ -543,7 +560,7 @@ function CardTile({
   const isEffectMonster =
     isMonster &&
     !isExtra &&
-    (def.monsterFrame === 'EFFECT' || (!def.monsterFrame && Boolean(def.monsterEffect)));
+    (def.monsterFrame === 'EFFECT' || (!def.monsterFrame && Boolean(def.effects?.length)));
   const kindClass =
     def.kind === 'TRAP'
       ? 'card-trap'
@@ -935,11 +952,22 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
   const synchroAvailable = snapshot.self.extraDeck.some((x) => canSynchro(x, snapshot));
   const materialChoices: { card: CardInstance; usable: boolean }[] =
     pending.kind === 'XYZ_MATERIAL'
-      ? snapshot.self.board.flatMap((c) =>
-          c && isXyzMaterial(c, pending.card)
-            ? [{ card: c, usable: pending.materialIds.length < 2 || pending.materialIds.includes(c.instanceId) }]
-            : []
-        )
+      ? getControlledMonsters(snapshot, snapshot.self.id).flatMap((c) => {
+          if (!isXyzMaterial(c, pending.card)) return [];
+          const picked = pending.materialIds.includes(c.instanceId);
+          const myEmz = snapshot.emz.find((m) => m?.controllerId === snapshot.self.id) ?? null;
+          const mustPickEmz =
+            myEmz !== null &&
+            !pending.materialIds.includes(myEmz.instanceId) &&
+            c.instanceId !== myEmz.instanceId &&
+            pending.materialIds.length === 1;
+          return [
+            {
+              card: c,
+              usable: picked || (pending.materialIds.length < 2 && !mustPickEmz),
+            },
+          ];
+        })
       : pending.kind === 'SYNCHRO_MATERIAL'
         ? getSynchroPool(snapshot)
             .filter((c) => isSynchroMaterial(c, pending.card, [], snapshot))
@@ -1170,11 +1198,12 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
   };
 
   const handleEffect = (card: CardInstance) => {
-    if (STARTER_CARDS[card.definitionId]?.xyzEffect?.type === 'DESTROY_SET_CARD') {
+    const ign = STARTER_CARDS[card.definitionId]?.effects?.find((e) => e.trigger === 'IGNITION');
+    if (ign?.target?.side === 'OPP' && ign.target.zone === 'SPELL_TRAP') {
       setPending({ kind: 'EFFECT_TARGET', card });
       return;
     }
-    sendCommand({ type: 'ACTIVATE_EFFECT', instanceId: card.instanceId });
+    sendCommand({ type: 'ACTIVATE_EFFECT', instanceId: card.instanceId, effectId: ign?.id });
     setPending({ kind: 'NONE' });
   };
 
@@ -1228,12 +1257,13 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
 
   const handleTriggerSpellPlay = (card: CardInstance) => {
     const def = STARTER_CARDS[card.definitionId];
-    if (!def?.spellEffect) return;
-    if (def.spellEffect.type === 'FUSION') {
+    if (!def || def.kind !== 'SPELL') return;
+    const dslEff = def.effects?.find((e) => e.trigger === 'ON_ACTIVATE');
+    if (dslEff?.actions.some((a) => a.op === 'FUSION_SUMMON')) {
       setPending({ kind: 'FUSION_PICK', card });
-    } else if (def.spellEffect.type === 'DESTROY_MONSTER') {
+    } else if (dslEff?.target?.side === 'OPP' && dslEff.target.zone === 'MONSTERS') {
       setPending({ kind: 'SPELL_TARGET', card, side: 'ENEMY' });
-    } else if (def.spellEffect.type === 'BUFF_ATK') {
+    } else if (dslEff?.target?.side === 'SELF' && dslEff.target.zone === 'MONSTERS') {
       setPending({ kind: 'SPELL_TARGET', card, side: 'SELF' });
     } else {
       sendCommand({ type: 'PLAY_SPELL', instanceId: card.instanceId });
@@ -1259,6 +1289,12 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
     }
 
     if (pending.kind === 'SUMMON_TRIBUTE' && monster) {
+      if (
+        slotIndex < 0 &&
+        !canPickEmzTribute(snapshot, pending.card, monster, pending.tributeIds)
+      ) {
+        return;
+      }
       const exists = pending.tributeIds.includes(monster.instanceId);
       const next = exists
         ? pending.tributeIds.filter((id) => id !== monster.instanceId)
@@ -1273,7 +1309,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
         (monster === null || pending.tributeIds.includes(monster.instanceId));
       if (!canPlaceHere) return;
       const def = STARTER_CARDS[pending.card.definitionId];
-      if (def?.monsterEffect?.type === 'DESTROY_OPP_MONSTER' && enemyHasMonsters) {
+      if (def?.effects?.some((e) => e.trigger === 'ON_NORMAL_SUMMON' && e.target?.side === 'OPP' && e.target.zone === 'MONSTERS') && enemyHasMonsters) {
         setPending({
           kind: 'SUMMON_TARGET',
           card: pending.card,
@@ -1392,7 +1428,10 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
     const isMine = card !== null && card.controllerId === snapshot.self.id;
     const isEnemy = card !== null && card.controllerId === snapshot.opponent.id;
     const isTribute =
-      pending.kind === 'SUMMON_TRIBUTE' && isMine;
+      pending.kind === 'SUMMON_TRIBUTE' &&
+      isMine &&
+      card !== null &&
+      canPickEmzTribute(snapshot, pending.card, card, pending.tributeIds);
     const isMaterial =
       pending.kind === 'FUSION_MATERIAL' &&
       card !== null &&
@@ -1686,6 +1725,8 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                         <HiddenMonsterTile
                           label="ÚP · DEF"
                           highlightTarget={isTarget}
+                          ownerSide="opp"
+                          slotIndex={idx}
                           onClick={() => handleOpponentMonsterClick(idx, slot)}
                         />
                       ) : (
@@ -1905,7 +1946,6 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                                   ? 'ATTACK'
                                   : 'NONE'
                           }
-                          disabled={card.hasAttacked}
                           hasEffectReady={pending.kind === 'NONE' && canUseFx}
                           ownerSide="self"
                           slotIndex={idx}
@@ -1990,7 +2030,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                   setListModal({
                     title: 'Extra Deck của bạn',
                     cards: snapshot.self.extraDeck,
-                    emptyText: 'Chưa có quái Fusion / Synchro / Xyz / Link (sẽ nạp ở v0.3+).',
+                    emptyText: 'Extra Deck đang trống.',
                   })
                 }
               >
@@ -2253,7 +2293,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             ))}
           </div>
           <div className="tribute-actions">
-            <button type="button" className="tribute-cancel">
+            <button type="button" className="tribute-cancel" onClick={() => setPending({ kind: 'NONE' })}>
               Hủy
             </button>
           </div>
@@ -2276,7 +2316,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             ))}
           </div>
           <div className="tribute-actions">
-            <button type="button" className="tribute-cancel">
+            <button type="button" className="tribute-cancel" onClick={() => setPending({ kind: 'NONE' })}>
               Hủy
             </button>
           </div>
@@ -2299,12 +2339,45 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             ))}
           </div>
           <div className="tribute-actions">
-            <button type="button" className="tribute-cancel">
+            <button type="button" className="tribute-cancel" onClick={() => setPending({ kind: 'NONE' })}>
               Hủy
             </button>
           </div>
         </div>
       )}
+
+      {snapshot.pendingPrompt &&
+        snapshot.pendingPrompt.chooserId === snapshot.self.id &&
+        'candidates' in snapshot.pendingPrompt && (
+          <div className="modal-backdrop">
+            <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                <h3>{snapshot.pendingPrompt.label || 'CHỌN LÁ BÀI'}</h3>
+              </div>
+              <div className="modal-grid">
+                {snapshot.pendingPrompt.candidates.map((cand) => {
+                  const cDef = cand.definitionId ? STARTER_CARDS[cand.definitionId] : undefined;
+                  return (
+                    <button
+                      key={cand.id}
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() =>
+                        sendCommand({
+                          type: 'SELECT_CARDS',
+                          promptId: snapshot.pendingPrompt!.promptId,
+                          selectedIds: [cand.id],
+                        })
+                      }
+                    >
+                      {cDef?.name ?? cand.definitionId ?? cand.id}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
 
       {listModal && (
         <CardListModal

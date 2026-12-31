@@ -1,3 +1,14 @@
+import type {
+  CardAttribute,
+  CardEffectDef,
+  ContinuousKeyword,
+  ContinuousMod,
+  InternalPendingPrompt,
+  LimitStatus,
+  MonsterType,
+  PublicPendingPrompt,
+} from './effectTypes';
+
 export type PlayerId = string;
 export type CardKind = 'MONSTER' | 'SPELL' | 'TRAP';
 export type MonsterFrame = 'NORMAL' | 'EFFECT' | 'FUSION' | 'SYNCHRO' | 'XYZ' | 'LINK';
@@ -13,30 +24,9 @@ export type CardZone =
   | 'EMZ'
   | 'SPELL_TRAP'
   | 'FIELD'
-  | 'GRAVEYARD';
+  | 'GRAVEYARD'
+  | 'BANISHED';
 
-export type MonsterEffect =
-  | { type: 'DRAW'; amount: number }
-  | { type: 'DAMAGE_OPP'; amount: number }
-  | { type: 'BUFF_SELF_ATK'; amount: number }
-  | { type: 'DESTROY_OPP_MONSTER' };
-
-export type XyzEffect = { type: 'DESTROY_SET_CARD' } | { type: 'HEAL_SELF'; amount: number };
-
-export type SpellEffect =
-  | { type: 'DRAW'; amount: number }
-  | { type: 'DAMAGE_OPP'; amount: number }
-  | { type: 'HEAL_SELF'; amount: number }
-  | { type: 'DESTROY_MONSTER' }
-  | { type: 'DESTROY_ALL_MONSTERS' }
-  | { type: 'BUFF_ATK'; amount: number }
-  | { type: 'REVIVE_STRONGEST' }
-  | { type: 'FUSION' }
-  | { type: 'FIELD_BUFF'; atk: number; def: number };
-
-export type TrapEffect =
-  | { type: 'DESTROY_ALL_ATTACKERS' }
-  | { type: 'DESTROY_SUMMONED'; minAtk: number };
 
 export interface CardDefinition {
   id: string;
@@ -49,15 +39,17 @@ export interface CardDefinition {
   linkRating?: number;
   linkArrows?: LinkArrow[];
   fusionMaterials?: string[];
-  xyzEffect?: XyzEffect;
   attack?: number;
   defense?: number;
   spellKind?: SpellKind;
   trapTrigger?: TrapTrigger;
-  requiresTarget?: boolean;
-  monsterEffect?: MonsterEffect;
-  spellEffect?: SpellEffect;
-  trapEffect?: TrapEffect;
+  desc?: string;
+  attribute?: CardAttribute;
+  monsterType?: MonsterType;
+  archetypes?: string[];
+  limit?: LimitStatus;
+  effects?: CardEffectDef[];
+  continuousMods?: ContinuousMod[];
 }
 
 export interface CardInstance {
@@ -79,6 +71,11 @@ export interface CardInstance {
   currentDefense: number;
   overlays: CardInstance[];
   effectUsedTurn?: number;
+  tempAtkModifier?: number;
+  tempDefModifier?: number;
+  equippedToId?: string;
+  usedEffects?: Record<string, number>;
+  keywords?: ContinuousKeyword[];
 }
 
 export interface HiddenCardSlot {
@@ -103,6 +100,8 @@ export interface PlayerState {
   spellTraps: (CardInstance | null)[];
   fieldSpell: CardInstance | null;
   graveyard: CardInstance[];
+  banished?: CardInstance[];
+  optUsed?: Record<string, number>;
 }
 
 export type Phase = 'MAIN1' | 'BATTLE' | 'MAIN2';
@@ -120,6 +119,8 @@ export interface GameState {
   emz: [CardInstance | null, CardInstance | null];
   players: Record<PlayerId, PlayerState>;
   order: [PlayerId, PlayerId];
+  pendingPrompt?: InternalPendingPrompt | null;
+  promptSeq?: number;
 }
 
 export interface PlayerSnapshot {
@@ -155,6 +156,7 @@ export interface PlayerSnapshot {
     fieldSpell: PublicBoardSlot;
     graveyard: CardInstance[];
   };
+  pendingPrompt?: PublicPendingPrompt | null;
 }
 
 export type GameCommand =
@@ -198,7 +200,16 @@ export type GameCommand =
       type: 'ACTIVATE_EFFECT';
       playerId: PlayerId;
       instanceId: string;
+      effectId?: string;
+      targetId?: string;
+      targetZone?: 'BOARD' | 'EMZ' | 'SPELL_TRAP' | 'GRAVEYARD';
       targetSlot?: number;
+    }
+  | {
+      type: 'SELECT_CARDS';
+      playerId: PlayerId;
+      promptId: string;
+      selectedIds: string[];
     }
   | {
       type: 'CHANGE_POSITION';

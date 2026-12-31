@@ -151,88 +151,18 @@ export function getCardStarCount(def: CardDefinition): number {
 }
 
 export function formatHomeCardEffect(def: CardDefinition): string {
+  if (def.desc) return def.desc;
   if (def.kind === 'MONSTER') {
-    if ('xyzEffect' in def && def.xyzEffect) {
-      if (def.xyzEffect.type === 'DESTROY_SET_CARD') {
-        return 'Tách 1 nguyên liệu: Phá hủy 1 lá úp của đối thủ.';
-      }
-      const amt = 'amount' in def.xyzEffect ? def.xyzEffect.amount ?? 0 : 0;
-      return `Tách 1 nguyên liệu: Hồi ${amt} LP cho bạn.`;
-    }
-    if ('fusionMaterials' in def && Array.isArray(def.fusionMaterials)) {
-      const names = def.fusionMaterials
-        .map((id) => STARTER_CARDS[id]?.name ?? id)
-        .join(' + ');
+    if (def.fusionMaterials && def.fusionMaterials.length > 0) {
+      const names = def.fusionMaterials.map((id) => STARTER_CARDS[id]?.name ?? id).join(' + ');
       return `Nguyên liệu Dung Hợp: ${names}.`;
     }
-    if ('monsterEffect' in def && def.monsterEffect) {
-      const eff = def.monsterEffect;
-      switch (eff.type) {
-        case 'DRAW': {
-          const amt = 'amount' in eff ? eff.amount ?? 1 : 1;
-          return `Khi triệu hồi: Rút ${amt} lá.`;
-        }
-        case 'DAMAGE_OPP': {
-          const amt = 'amount' in eff ? eff.amount ?? 0 : 0;
-          return `Khi triệu hồi: Gây ${amt} sát thương lên LP đối thủ.`;
-        }
-        case 'BUFF_SELF_ATK': {
-          const amt = 'amount' in eff ? eff.amount ?? 0 : 0;
-          return `Khi triệu hồi: Tăng ${amt} ATK cho chính lá này.`;
-        }
-        case 'DESTROY_OPP_MONSTER':
-          return 'Khi triệu hồi: Chọn và phá hủy 1 quái đối thủ.';
-      }
-    }
-    if ('isTuner' in def && def.isTuner) {
+    if (def.isTuner) {
       return 'Quái Điều Chỉnh (Tuner) dùng cho Triệu hồi Đồng Bộ.';
     }
     return 'Quái thường không có hiệu ứng.';
   }
-
-  if (def.kind === 'SPELL') {
-    const eff = def.spellEffect;
-    if (!eff) return 'Lá Phép.';
-    switch (eff.type) {
-      case 'DRAW': {
-        const amt = 'amount' in eff ? eff.amount ?? 1 : 1;
-        return `Rút ${amt} lá từ bộ bài.`;
-      }
-      case 'BUFF_ATK': {
-        const amt = 'amount' in eff ? eff.amount ?? 0 : 0;
-        return `Chọn 1 quái của bạn: Tăng ${amt} ATK.`;
-      }
-      case 'DESTROY_MONSTER':
-        return 'Chọn và phá hủy 1 quái trên sân đối thủ.';
-      case 'REVIVE_STRONGEST':
-        return 'Triệu hồi quái mạnh nhất từ Mộ bài.';
-      case 'DESTROY_ALL_MONSTERS':
-        return 'Phá hủy toàn bộ quái trên cả hai bên sân.';
-      case 'FIELD_BUFF': {
-        const atk = 'atk' in eff ? eff.atk ?? 0 : 0;
-        const d = 'def' in eff ? eff.def ?? 0 : 0;
-        return `Phép Sân: Tăng +${atk} ATK / +${d} DEF cho quái của bạn.`;
-      }
-      case 'FUSION':
-        return 'Dung hợp nguyên liệu để triệu hồi quái Fusion lên EMZ.';
-      case 'DAMAGE_OPP': {
-        const amt = 'amount' in eff ? eff.amount ?? 0 : 0;
-        return `Gây ${amt} sát thương trực tiếp lên LP đối thủ.`;
-      }
-      case 'HEAL_SELF': {
-        const amt = 'amount' in eff ? eff.amount ?? 0 : 0;
-        return `Hồi ${amt} LP cho bạn.`;
-      }
-    }
-  }
-
-  const trapEff = def.trapEffect;
-  if (!trapEff) return 'Lá Bẫy.';
-  if (trapEff.type === 'DESTROY_ALL_ATTACKERS') {
-    return 'Kích hoạt khi đối thủ tấn công: Phá hủy các quái đang công.';
-  }
-  const minAtk = 'minAtk' in trapEff ? trapEff.minAtk ?? 0 : 0;
-  return `Kích hoạt khi đối thủ triệu hồi quái từ ${minAtk} ATK trở lên: Phá hủy quái đó.`;
+  return def.kind === 'SPELL' ? 'Lá Phép.' : 'Lá Bẫy.';
 }
 
 export function getPoolStats() {

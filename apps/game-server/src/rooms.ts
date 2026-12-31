@@ -656,9 +656,29 @@ export class RoomManager {
       if (!room.state || room.state.winnerId) return;
       if (room.state.turnNumber !== expectedTurn || room.state.activePlayerId !== expectedPlayer) return;
       try {
-        const result = dispatchCommand(room.state, { type: 'END_TURN', playerId: expectedPlayer });
-        room.state = result.state;
-        if (result.state.winnerId) {
+        let current = room.state;
+        const allEvents: GameEvent[] = [];
+        let guard = 0;
+        while (current.pendingPrompt && !current.winnerId && guard < 4) {
+          guard += 1;
+          const p = current.pendingPrompt;
+          const autoPick = p.candidates.slice(0, p.min).map((c) => c.id);
+          const selRes = dispatchCommand(current, {
+            type: 'SELECT_CARDS',
+            playerId: p.chooserId,
+            promptId: p.promptId,
+            selectedIds: autoPick,
+          });
+          current = selRes.state;
+          allEvents.push(...selRes.events);
+        }
+        if (!current.winnerId) {
+          const endRes = dispatchCommand(current, { type: 'END_TURN', playerId: expectedPlayer });
+          current = endRes.state;
+          allEvents.push(...endRes.events);
+        }
+        room.state = current;
+        if (current.winnerId) {
           this.clearTurnTimer(room);
           this.clearDisconnectTimers(room);
           this.clearBotTimer(room);
@@ -666,7 +686,7 @@ export class RoomManager {
         } else {
           this.resetTurnTimer(room);
         }
-        this.broadcastState(room, result.events);
+        this.broadcastState(room, allEvents);
       } catch {
         this.clearTurnTimer(room);
       }

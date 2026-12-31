@@ -10,6 +10,15 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
   const me = state.players[playerId];
   const oppId = Object.keys(state.players).find((id) => id !== playerId)!;
 
+  if (state.pendingPrompt && state.pendingPrompt.chooserId === playerId) {
+    return {
+      type: 'SELECT_CARDS',
+      playerId,
+      promptId: state.pendingPrompt.promptId,
+      selectedIds: state.pendingPrompt.candidates.slice(0, state.pendingPrompt.min).map((c) => c.id),
+    };
+  }
+
   // Chỉ giữ thông tin công khai: bài úp chỉ còn vị trí ô
   const foeMonsters = [
     ...state.players[oppId].board,
@@ -18,8 +27,7 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
   const foes = foeMonsters.flatMap((m): Foe[] => {
     if (!m) return [];
     if (m.isFaceDown) return [{ aim: { targetSlot: m.slotIndex }, power: null }];
-    const power =
-      m.position === 'ATK' ? m.currentAttack : STARTER_CARDS[m.definitionId].defense ?? 0;
+    const power = m.position === 'ATK' ? m.currentAttack : m.currentDefense;
     return [{ aim: { targetId: m.instanceId }, power }];
   });
 
@@ -40,24 +48,48 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
   const myEmz = state.emz.filter((m) => m?.controllerId === playerId);
   const myMonsters = [...me.board, ...myEmz];
 
-  // Dùng hiệu ứng Xyz; chỉ nhìn vị trí ô úp của đối thủ
+  // Dùng hiệu ứng Xyz / Ignition; chỉ nhìn vị trí ô úp của đối thủ
   for (const m of myEmz) {
-    if (!m || m.isFaceDown || m.overlays.length === 0 || m.effectUsedTurn === state.turnNumber) continue;
-    const effect = STARTER_CARDS[m.definitionId]?.xyzEffect;
-    if (!effect) continue;
-    if (effect.type === 'HEAL_SELF') {
-      return { type: 'ACTIVATE_EFFECT', playerId, instanceId: m.instanceId };
+    if (!m || m.isFaceDown || m.effectUsedTurn === state.turnNumber) continue;
+    const def = STARTER_CARDS[m.definitionId];
+    const dslIgn = def?.effects?.find((e) => e.trigger === 'IGNITION');
+    if (dslIgn) {
+      if (dslIgn.cost?.type === 'DETACH_XYZ' && m.overlays.length < dslIgn.cost.amount) continue;
+      if (!dslIgn.target) {
+        return { type: 'ACTIVATE_EFFECT', playerId, instanceId: m.instanceId, effectId: dslIgn.id };
+      }
+      if (
+        dslIgn.target.side === 'OPP' &&
+        dslIgn.target.zone === 'SPELL_TRAP' &&
+        dslIgn.target.filter?.face === 'FACE_DOWN'
+      ) {
+        const targetSlot = state.players[oppId].spellTraps.findIndex((s) => s?.isFaceDown);
+        if (targetSlot !== -1) {
+          return {
+            type: 'ACTIVATE_EFFECT',
+            playerId,
+            instanceId: m.instanceId,
+            effectId: dslIgn.id,
+            targetZone: 'SPELL_TRAP',
+            targetSlot,
+          };
+        }
+      }
+      continue;
     }
-    const targetSlot = state.players[oppId].spellTraps.findIndex((s) => s?.isFaceDown);
-    if (targetSlot !== -1) {
-      return { type: 'ACTIVATE_EFFECT', playerId, instanceId: m.instanceId, targetSlot };
-    }
+
   }
 
   // Fusion trước Normal Summon để không dùng mất nguyên liệu
-  const poly = [...me.hand, ...me.spellTraps].find(
-    (c) => c && STARTER_CARDS[c.definitionId]?.spellEffect?.type === 'FUSION'
-  );
+  const poly = [...me.hand, ...me.spellTraps].find((c) => {
+    if (!c) return false;
+    const def = STARTER_CARDS[c.definitionId];
+    return Boolean(
+      def?.effects?.some(
+        (e) => e.trigger === 'ON_ACTIVATE' && e.actions.some((a) => a.op === 'FUSION_SUMMON')
+      )
+    );
+  });
   if (poly && (poly.zone !== 'HAND' || me.spellTraps.includes(null))) {
     const fusions = [...me.extraDeck].sort((a, b) => b.currentAttack - a.currentAttack);
     for (const fusion of fusions) {
@@ -169,33 +201,38 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
   const stSlot = me.spellTraps.findIndex((s) => s === null);
   for (const card of me.hand) {
     const def = STARTER_CARDS[card.definitionId];
-    if (def.kind !== 'SPELL' || !def.spellEffect) continue;
-    const effect = def.spellEffect.type;
-    if (effect === 'FUSION') continue;
+    if (!def || def.kind !== 'SPELL') continue;
+    const dslEff = def.effects?.find((e) => e.trigger === 'ON_ACTIVATE');
+    if (dslEff?.actions.some((a) => a.op === 'FUSION_SUMMON')) continue;
     const isField = def.spellKind === 'FIELD';
     const ally = myMonsters.find((m) => m && !m.isFaceDown);
+    const targetSide = dslEff?.target?.side;
+    const isRevive = dslEff?.actions.some(
+      (a) => a.op === 'SPECIAL_SUMMON' && a.from === 'GRAVEYARD'
+    );
     if (isField) {
       if (me.fieldSpell && !me.fieldSpell.isFaceDown) continue;
     } else {
       if (stSlot === -1) continue;
-      if (effect === 'DESTROY_MONSTER' && foes.length === 0) continue;
-      if (effect === 'BUFF_ATK' && !ally) continue;
+      if (targetSide === 'OPP' && foes.length === 0) continue;
+      if (targetSide === 'SELF' && !ally) continue;
       if (
-        effect === 'REVIVE_STRONGEST' &&
+        isRevive &&
         !(
           me.board.some((s) => s === null) &&
           me.graveyard.some((g) => STARTER_CARDS[g.definitionId]?.kind === 'MONSTER')
         )
-      )
+      ) {
         continue;
+      }
     }
     return {
       type: 'PLAY_SPELL',
       playerId,
       instanceId: card.instanceId,
       slotIndex: isField ? undefined : stSlot,
-      ...(effect === 'DESTROY_MONSTER' ? foes[0]?.aim : {}),
-      ...(effect === 'BUFF_ATK' && ally ? { targetId: ally.instanceId } : {}),
+      ...(targetSide === 'OPP' ? foes[0]?.aim : {}),
+      ...(targetSide === 'SELF' && ally ? { targetId: ally.instanceId } : {}),
     };
   }
 

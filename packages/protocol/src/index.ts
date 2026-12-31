@@ -54,7 +54,15 @@ export const ClientCommandSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('ACTIVATE_EFFECT'),
     instanceId: z.string().min(1).max(64),
+    effectId: z.string().min(1).max(64).optional(),
+    targetId: z.string().min(1).max(64).optional(),
+    targetZone: z.enum(['BOARD', 'EMZ', 'SPELL_TRAP', 'GRAVEYARD']).optional(),
     targetSlot: z.number().int().min(0).max(MAX_ST_SLOT).optional(),
+  }),
+  z.object({
+    type: z.literal('SELECT_CARDS'),
+    promptId: z.string().min(1).max(64),
+    selectedIds: z.array(z.string().min(1).max(64)).max(5),
   }),
   z.object({
     type: z.literal('CHANGE_POSITION'),
@@ -181,7 +189,7 @@ export function toGameCommand(playerId: string, command: ClientCommand): GameCom
         type: 'ACTIVATE_EFFECT',
         playerId,
         instanceId: command.instanceId,
-        targetSlot: command.targetSlot,
+        targetSlot: command.targetSlot, effectId: command.effectId, targetId: command.targetId, targetZone: command.targetZone,
       };
     case 'CHANGE_POSITION':
       return {
@@ -223,6 +231,8 @@ export function toGameCommand(playerId: string, command: ClientCommand): GameCom
         type: 'END_TURN',
         playerId,
       };
+    case 'SELECT_CARDS':
+      return { type: 'SELECT_CARDS', playerId: playerId, promptId: command.promptId, selectedIds: command.selectedIds };
   }
 }
 
