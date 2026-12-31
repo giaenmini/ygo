@@ -452,7 +452,8 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
     };
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const isMobilePerf = window.matchMedia('(pointer: coarse), (max-height: 520px)').matches;
+      const dpr = isMobilePerf ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       const arenaEl = bg.parentElement;
       const bw = arenaEl ? arenaEl.clientWidth : window.innerWidth;
       const bh = arenaEl ? arenaEl.clientHeight : window.innerHeight;
@@ -474,7 +475,8 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
     if (bg.parentElement) ro.observe(bg.parentElement);
     window.addEventListener('resize', resize);
 
-    const motes: AmbientMote[] = Array.from({ length: reduced ? 0 : 42 }, (_, idx) => ({
+    const isMobileInit = window.matchMedia('(pointer: coarse), (max-height: 520px)').matches;
+    const motes: AmbientMote[] = Array.from({ length: reduced ? 0 : isMobileInit ? 14 : 42 }, (_, idx) => ({
       x: Math.random(),
       y: Math.random(),
       vx: (Math.random() - 0.5) * 0.012,
@@ -510,6 +512,8 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
         last = now;
         return;
       }
+      const busy = fxStateRef.current;
+      if (isMobileInit && now - last < 48 && !busy.sweeps.length) return;
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
       last = now;
       const fx = fxStateRef.current;
@@ -602,7 +606,7 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
     rafId = window.requestAnimationFrame(frame);
 
     const triggerShake = (heavy: boolean) => {
-      if (reduced) return;
+      if (reduced || isMobileInit) return;
       const wings = document.querySelector('.arena-main .field-wings');
       pulseClass(wings, heavy ? 'vfx-shake-lg' : 'vfx-shake-sm', heavy ? 420 : 250);
     };

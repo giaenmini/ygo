@@ -127,10 +127,10 @@ function mount(host: HTMLDivElement) {
     const x = r.x + r.width / 2;
     const y = r.y + r.height * 0.82;
     const size = Math.max(r.width, r.height) * (big ? 4 : 3);
-    if (big) shot(app, tex.light_01, { x, y: r.y + r.height / 2, size: size * 1.3, tint: color, dur: 0.8 }, isDisposed);
+    if (big && !window.matchMedia('(pointer: coarse), (max-height: 520px)').matches) shot(app, tex.light_01, { x, y: r.y + r.height / 2, size: size * 1.3, tint: color, dur: 0.8 }, isDisposed);
     shot(app, tex.magic_01, { x, y, size, tint: color, flat: 0.45, spin: 1.8, dur: 0.75 }, isDisposed);
     shot(app, tex.circle_05, { x, y, size, to: 1.5, tint: color, flat: 0.4, dur: 0.5 }, isDisposed);
-    document.querySelector('.arena-main .field-wings')?.animate(
+    (window.matchMedia('(pointer: coarse), (max-height: 520px)').matches ? null : document.querySelector('.arena-main .field-wings'))?.animate(
       [0, 1, -0.7, 0.4, -0.2, 0].map((k) => ({ translate: '0 ' + k * (big ? 13 : 6) + 'px' })),
       { duration: big ? 440 : 300 }
     );
@@ -145,11 +145,20 @@ function mount(host: HTMLDivElement) {
   };
 
   const ready = app
-    .init({ backgroundAlpha: 0, resizeTo: window, antialias: true, autoDensity: true, resolution: Math.min(window.devicePixelRatio, 2) })
+    .init({ backgroundAlpha: 0, resizeTo: window, antialias: !window.matchMedia('(pointer: coarse), (max-height: 520px)').matches, autoDensity: true, resolution: window.matchMedia('(pointer: coarse), (max-height: 520px)').matches ? 1 : Math.min(window.devicePixelRatio, 2) })
     .then(async () => {
       const tex = await loadTextures();
       if (disposed) return;
       host.appendChild(app.canvas);
+      app.stop();
+      let drawn = false;
+      const renderWhenBusy = () => {
+        const active = app.stage.children.length > 0;
+        if (active || drawn) app.render();
+        drawn = active;
+      };
+      gsap.ticker.add(renderWhenBusy);
+      offs.push(() => gsap.ticker.remove(renderWhenBusy));
       setVfxOverlayReady(true);
       offs.push(
         subscribeArenaBossBurst(({ x, y, size, color }) => {
