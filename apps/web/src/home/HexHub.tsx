@@ -17,34 +17,51 @@ interface HexHubProps {
 
 function BotIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 2.5v3.5" />
-      <circle cx="12" cy="2.3" r="1.1" fill="currentColor" />
-      <rect x="4" y="6.5" width="16" height="12.5" rx="3" fill="currentColor" fillOpacity="0.2" />
-      <circle cx="9.2" cy="12.3" r="1.5" fill="currentColor" />
-      <circle cx="14.8" cy="12.3" r="1.5" fill="currentColor" />
-      <path d="M8.8 16h6.4" />
-      <path d="M1.8 11.5v2.5M22.2 11.5v2.5" />
+    <svg viewBox="0 0 48 48" fill="none" stroke="url(#yk-au-bot)" strokeWidth="2.4" aria-hidden="true">
+      <defs>
+        <linearGradient id="yk-au-bot" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="44">
+          <stop stopColor="#fff1c2" />
+          <stop offset="0.55" stopColor="#d4ae5a" />
+          <stop offset="1" stopColor="#8a6428" />
+        </linearGradient>
+      </defs>
+      <path d="M24 5l13 7 2 14-7 12-8 5-8-5-7-12 2-14z" />
+      <path d="M11 12L4 7l3 15M37 12l7-5-3 15M13 22l9 4-7 3zM35 22l-9 4 7 3zM24 8v12M20 36h8" />
+      <path d="M24 12l3 4-3 4-3-4z" fill="url(#yk-au-bot)" />
     </svg>
   );
 }
 
 function LibraryIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3.8 5.5A2.5 2.5 0 0 1 6.3 3H12v17.2H6.3A2.5 2.5 0 0 0 3.8 22z" fill="currentColor" fillOpacity="0.18" />
-      <path d="M20.2 5.5A2.5 2.5 0 0 0 17.7 3H12v17.2h5.7a2.5 2.5 0 0 1 2.5 1.8z" fill="currentColor" fillOpacity="0.1" />
-      <path d="M7.2 8h2.8M7.2 11.5h2.8M14 8h2.8M14 11.5h2.8" />
+    <svg viewBox="0 0 48 48" fill="none" stroke="url(#yk-au-book)" strokeWidth="2.4" aria-hidden="true">
+      <defs>
+        <linearGradient id="yk-au-book" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="44">
+          <stop stopColor="#fff1c2" />
+          <stop offset="0.55" stopColor="#d4ae5a" />
+          <stop offset="1" stopColor="#8a6428" />
+        </linearGradient>
+      </defs>
+      <path d="M24 20c-6-4-13-4-19-2v21c6-2 13-2 19 2 6-4 13-4 19-2V18c-6-2-13-2-19 2zM24 20v21M9 25l11 1M9 31l11 1M39 25l-11 1M39 31l-11 1" />
+      <path d="M19 4l11-1 2 12-11 1z" />
+      <path d="M25.500 6l2.500 3-2 4-3-3z" fill="url(#yk-au-book)" />
     </svg>
   );
 }
 
 function EventIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 3.8h12v5.2a6 6 0 0 1-12 0V3.8z" fill="currentColor" fillOpacity="0.22" />
-      <path d="M6 6H3.4a2 2 0 0 0 0 4.2H6M18 6h2.6a2 2 0 0 1 0 4.2H18" />
-      <path d="M12 15v4.2M8.2 20.2h7.6" />
+    <svg viewBox="0 0 48 48" fill="none" stroke="url(#yk-au-cup)" strokeWidth="2.4" aria-hidden="true">
+      <defs>
+        <linearGradient id="yk-au-cup" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="44">
+          <stop stopColor="#fff1c2" />
+          <stop offset="0.55" stopColor="#d4ae5a" />
+          <stop offset="1" stopColor="#8a6428" />
+        </linearGradient>
+      </defs>
+      <path d="M14 6h20v11c0 7-4 12-10 12s-10-5-10-12z" fill="url(#yk-au-cup)" fillOpacity="0.28" />
+      <path d="M14 10H6c0 8 4 11 10 12M34 10h8c0 8-4 11-10 12M24 29v8M17 43l3-6h8l3 6zM13 43h22" />
+      <path d="M24 11l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z" fill="url(#yk-au-cup)" stroke="none" />
     </svg>
   );
 }
@@ -108,10 +125,30 @@ export function LobbyActions({ connected, totalCards, onAction }: Omit<HexHubPro
   return (
     <nav className="gh-dock-actions" aria-label="Chế độ khác">
       {items.map((item) => (
-        <button key={item.id} type="button" className="gh-orb" disabled={item.off} onClick={() => onAction(item.id)}>
-          <span className="gh-orb-disc">{item.icon}</span>
-          <span className="gh-orb-label">{item.label}</span>
-          {item.id === 'COLLECTION' && <span className="gh-orb-badge">{totalCards}</span>}
+        <button
+          key={item.id}
+          type="button"
+          className="yk-cell yk-mini"
+          disabled={item.off}
+          onClick={() => {
+            unlockSfx();
+            playSfx('uiClick');
+            onAction(item.id);
+          }}
+        >
+          <span className="yk-cell-rim" />
+          <span className="yk-cell-core">
+            <svg viewBox="0 0 100 86.6" preserveAspectRatio="none" aria-hidden="true">
+              <polygon points={HEX_POINTS} />
+            </svg>
+          </span>
+          <span className="yk-mini-icon">{item.icon}</span>
+          <span className="yk-mini-label">{item.label}</span>
+          {item.id === 'COLLECTION' && (
+            <span className="yk-mini-badge">
+              <span>{totalCards}</span>
+            </span>
+          )}
         </button>
       ))}
     </nav>

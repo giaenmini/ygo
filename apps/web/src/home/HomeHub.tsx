@@ -397,7 +397,8 @@ export function HomeHub() {
                 <image href={getCardArtSrc(activeAceId)} x="10" y="10" width="80" height="94" preserveAspectRatio="xMidYMid slice" clipPath="url(#gh-seal-clip)" />
                 <polygon points="50,12 88,34 88,80 50,102 12,80 12,34" fill="none" stroke="url(#gh-seal-gold)" strokeWidth="2" />
                 <path d="M4 30l8 4M96 30l-8 4M4 84l8-4M96 84l-8-4M50 3v9" stroke="url(#gh-seal-gold)" strokeWidth="2" />
-                <polygon className={connected ? 'gh-seal-gem is-on' : 'gh-seal-gem'} points="50,95 59,104 50,113 41,104" />
+                <polygon className={connected ? 'gh-seal-gem is-on' : 'gh-seal-gem'} points="50,89 62,101 50,113 38,101" />
+                <path className={connected ? 'gh-seal-star is-on' : 'gh-seal-star'} d="M50 94l1.9 4.4 4.8.4-3.6 3.2 1.1 4.7-4.2-2.5-4.2 2.5 1.1-4.7-3.6-3.2 4.8-.4z" />
               </svg>
               <span className="gh-seal-plate">
                 <span className="gh-seal-body">

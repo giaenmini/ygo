@@ -1,10 +1,8 @@
-import { FilterTab, GameBadge } from '../components/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { STARTER_CARDS, validateDeckLists } from '@card-game/game-core';
+import { STARTER_CARDS, getMaxCopiesForCard, validateDeckLists } from '@card-game/game-core';
 import type { CardDefinition } from '@card-game/game-core';
 import {
-  MAX_CARD_COPIES,
   MAX_DECK_SIZE,
   MAX_EXTRA_DECK_SIZE,
   MIN_DECK_SIZE,
@@ -13,8 +11,11 @@ import {
   isExtraDeckDefinition,
   pickAceCardId,
 } from './customDecks';
-import { getAllCardsSorted, getCardArtSrc, getCardFrameKey, groupCardIds } from './homeData';
-import { CardInspector, CardTile } from './SubViews';
+import { getAllCardsSorted, getCardFrameKey, groupCardIds } from './homeData';
+import { CardFrameFace, CardInspector, getCardFrameVariant } from './SubViews';
+import { enterDeckMusic } from '../vfx/bgm';
+import { playSfx, unlockSfx } from '../vfx/sfx';
+import './deck-builder-v2.css';
 
 export interface BuilderSeed {
   existingId?: string;
@@ -188,6 +189,8 @@ export function DeckBuilderView({
     };
   }, [dragState]);
 
+  useEffect(() => enterDeckMusic(), []);
+
   const startCatalogPointerDrag = (
     e: ReactPointerEvent<HTMLButtonElement>,
     card: CardDefinition
@@ -207,6 +210,8 @@ export function DeckBuilderView({
         dragging = true;
         suppressClickRef.current = true;
         setInspected(card);
+        unlockSfx();
+        playSfx('cardPick');
       }
       if (ev.cancelable) ev.preventDefault();
       setDragState({
@@ -225,6 +230,7 @@ export function DeckBuilderView({
       if (dragging) {
         const droppedInDeck = isInsideDeckZone(ev.clientX, ev.clientY);
         setDragState(null);
+        playSfx('cardDrop');
         if (droppedInDeck) {
           addCardById(card);
         }
@@ -250,7 +256,6 @@ export function DeckBuilderView({
   const dragCanAdd = dragState
     ? canAddCardToDeck(dragState.card.id, mainIds, extraIds).ok
     : false;
-  const dragTargetIsExtra = dragState ? isExtraDeckDefinition(dragState.card) : false;
 
   const handleSave = (equip: boolean) => {
     if (!validation.ok) return;
@@ -266,227 +271,108 @@ export function DeckBuilderView({
     );
   };
 
+  const [sort, setSort] = useState<'NAME' | 'ATK' | 'LV'>('NAME');
+  const [limit, setLimit] = useState(60);
+  const [tab, setTab] = useState<'MAIN' | 'EXTRA'>('MAIN');
+  const [confirmClear, setConfirmClear] = useState(false);
+  const stat = (c: CardDefinition) => {
+    const v = c as { attack?: number; defense?: number; level?: number; rank?: number };
+    return { atk: v.attack, def: v.defense, lv: v.level ?? v.rank ?? 0 };
+  };
+  const sorted =
+    sort === 'NAME'
+      ? filteredCatalog
+      : [...filteredCatalog].sort((a, b) =>
+          sort === 'ATK' ? (stat(b).atk ?? -1) - (stat(a).atk ?? -1) : stat(b).lv - stat(a).lv
+        );
+  const add = (card: CardDefinition) => {
+    setTab(isExtraDeckDefinition(card) ? 'EXTRA' : 'MAIN');
+    addCardById(card);
+  };
+  const groups = tab === 'MAIN' ? mainGroups : extraGroups;
+
+  const face = (card: CardDefinition) => <CardFrameFace card={card} />;
+
   return (
-    <div className={`ah-subview db-view ${dragState ? 'is-dragging' : ''}`}>
-      <div className="ah-subview-bar db-topbar">
-        <button type="button" className="ah-btn ah-btn-ghost" onClick={onCancel}>
-          ← Quay lại
-        </button>
-
-        <input
-          type="text"
-          maxLength={32}
-          className="ah-input db-name-input"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Tên bộ bài..."
-          aria-label="Tên bộ bài"
-        />
-
-        <div className="db-counters">
-          <GameBadge>{allCards.length} lá</GameBadge>
-          <span className={`db-counter ${mainOk ? 'is-ok' : 'is-bad'}`}>
-            Main {mainIds.length}/{MIN_DECK_SIZE}–{MAX_DECK_SIZE}
-          </span>
-          <span className={`db-counter ${extraOk ? 'is-ok' : 'is-bad'}`}>
-            Extra {extraIds.length}/{MAX_EXTRA_DECK_SIZE}
-          </span>
+    <div className={`ah-subview dbx ${dragState ? 'is-dragging' : ''}`}>
+      <header className="dbx-top">
+        <button type="button" className="dbx-btn" onClick={onCancel} aria-label="Quay lại">←</button>
+        <input className="dbx-input" maxLength={32} value={name} onChange={(e) => setName(e.target.value)} aria-label="Tên bộ bài" placeholder="Tên bộ bài..." />
+        <div className={`dbx-meter ${mainOk ? 'is-ok' : ''}`}>
+          <span>Main <b>{mainIds.length}</b>/{MIN_DECK_SIZE}–{MAX_DECK_SIZE}</span>
+          <i style={{ width: `${Math.min(100, (mainIds.length / MIN_DECK_SIZE) * 100)}%` }} />
         </div>
-
-        <div className="db-top-actions">
-          <button
-            type="button"
-            className="ah-btn"
-            disabled={mainIds.length === 0 && extraIds.length === 0}
-            onClick={() => {
-              setMainIds([]);
-              setExtraIds([]);
-              setAceId('');
-            }}
-          >
-            Dọn trống
-          </button>
-          <button
-            type="button"
-            className="ah-btn"
-            disabled={!validation.ok}
-            onClick={() => handleSave(false)}
-          >
-            Lưu bộ
-          </button>
-          <button
-            type="button"
-            className="ah-btn ah-btn-brass"
-            disabled={!validation.ok}
-            onClick={() => handleSave(true)}
-          >
-            Lưu &amp; Trang bị
-          </button>
+        <div className={`dbx-meter ${extraOk ? 'is-ok' : ''}`}>
+          <span>Extra <b>{extraIds.length}</b>/{MAX_EXTRA_DECK_SIZE}</span>
+          <i style={{ width: `${Math.min(100, (extraIds.length / MAX_EXTRA_DECK_SIZE) * 100)}%` }} />
         </div>
-      </div>
+        <button type="button" className="dbx-btn" disabled={!validation.ok} onClick={() => handleSave(false)}>Lưu</button>
+        <button type="button" className="dbx-btn is-primary" disabled={!validation.ok} onClick={() => handleSave(true)}>Lưu &amp; dùng</button>
+      </header>
 
-      {!validation.ok && (
-        <div className="db-error-strip">
-          {validation.errors.slice(0, 2).join(' · ')}
+      <nav className="dbx-rail">
+        {BUILDER_FILTERS.map((f) => (
+          <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => { setFilter(f.key); setLimit(60); }}>{f.label}</button>
+        ))}
+      </nav>
+
+      <section className="dbx-gallery">
+        <div className="dbx-tools">
+          <input type="search" className="dbx-input" value={query} onChange={(e) => { setQuery(e.target.value); setLimit(60); }} placeholder="Tìm tên, tộc, hệ..." />
+          <select className="dbx-input" value={sort} onChange={(e) => setSort(e.target.value as 'NAME' | 'ATK' | 'LV')} aria-label="Sắp xếp">
+            <option value="NAME">Mặc định</option>
+            <option value="ATK">ATK cao</option>
+            <option value="LV">Cấp cao</option>
+          </select>
+          <span>{sorted.length} lá</span>
         </div>
-      )}
-
-      <div className="db-layout">
-        <section className="db-pane">
-          <div className="db-pane-head">
-            <span className="db-pane-title">Kho bài ({filteredCatalog.length})</span>
-            <span className="db-pane-hint">Kéo thả hoặc bấm để thêm</span>
-          </div>
-          <div className="db-catalog-tools">
-            <input
-              type="search"
-              className="ah-search db-search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm tên lá bài..."
-            />
-            <FilterTab options={BUILDER_FILTERS} value={filter} onChange={setFilter} />
-          </div>
-          <div className="ah-scroll-pane">
-            <div className="db-grid">
-              {filteredCatalog.map((card) => {
-                const count = copyCounts.get(card.id) ?? 0;
-                const canAdd = canAddCardToDeck(card.id, mainIds, extraIds).ok;
-                const isBeingDragged = dragState?.card.id === card.id;
-                return (
-                  <CardTile
-                    key={card.id}
-                    card={card}
-                    badge={count > 0 ? `${count}/${MAX_CARD_COPIES}` : undefined}
-                    maxed={!canAdd}
-                    selected={inspected?.id === card.id}
-                    dragSource={isBeingDragged}
-                    draggable
-                    onHover={() => {
-                      if (!dragState) setInspected(card);
-                    }}
-                    onPointerDown={(e) => startCatalogPointerDrag(e, card)}
-                    onClick={() => {
-                      if (suppressClickRef.current) return;
-                      addCardById(card);
-                    }}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        <section
-          ref={deckZoneRef}
-          className={`db-pane db-drop-zone ${dragState ? 'is-drop-ready' : ''} ${
-            dragState?.overDeck ? (dragCanAdd ? 'is-drop-over' : 'is-drop-full') : ''
-          }`}
+        <div
+          key={filter + sort + query}
+          className="dbx-grid"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            if (el.scrollTop + el.clientHeight > el.scrollHeight - 300 && limit < sorted.length) setLimit(limit + 60);
+          }}
         >
-          <div className="db-pane-head">
-            <span className="db-pane-title">
-              Main {mainIds.length} · Extra {extraIds.length}
-            </span>
-            <span className="db-pane-hint">
-              Q:{mainStats.monsters} P:{mainStats.spells} B:{mainStats.traps} · Bấm để bớt
-            </span>
-          </div>
-
-          {dragState && (
-            <div className={`db-drop-banner ${dragCanAdd ? 'is-valid' : 'is-invalid'}`}>
-              {dragCanAdd
-                ? `Thả vào đây để thêm "${dragState.card.name}" vào ${
-                    dragTargetIsExtra ? 'Extra Deck' : 'Main Deck'
-                  }`
-                : `"${dragState.card.name}" đã đạt giới hạn`}
-            </div>
-          )}
-
-          <div className="ah-scroll-pane">
-            <div className="ah-group-head">
-              <span>Main Deck</span>
-              <span>{mainIds.length} lá</span>
-            </div>
-            {mainGroups.length === 0 ? (
-              <div className="db-inline-empty">
-                Kéo thả hoặc bấm lá bài để thêm vào Main Deck.
+          {sorted.slice(0, limit).map((card) => {
+            const count = copyCounts.get(card.id) ?? 0;
+            const max = getMaxCopiesForCard(card);
+            const canAdd = canAddCardToDeck(card.id, mainIds, extraIds).ok;
+            return (
+              <div key={card.id} className={`dbx-card cf-frame-${getCardFrameVariant(card)} frame-${getCardFrameKey(card)} ${inspected?.id === card.id ? 'is-selected' : ''} ${max === 0 || count >= max ? 'is-full' : ''}`}>
+                <button
+                  type="button"
+                  className="dbx-face"
+                  title={card.name}
+                  onPointerDown={(e) => startCatalogPointerDrag(e, card)}
+                  onClick={() => {
+                    if (suppressClickRef.current) return;
+                    if (inspected?.id === card.id) add(card);
+                    else setInspected(card);
+                  }}
+                >
+                  {face(card)}
+                </button>
+                <span className="dbx-count">{max === 0 ? 'Cấm dùng' : `${count}/${max}`}</span>
+                <button type="button" className="dbx-plus" disabled={!canAdd} onClick={() => add(card)} aria-label={'Thêm ' + card.name}>+</button>
               </div>
-            ) : (
-              <div className="db-grid">
-                {mainGroups.map(({ definition, count }) => (
-                  <CardTile
-                    key={definition.id}
-                    card={definition}
-                    badge={`×${count}`}
-                    isAce={effectiveAceId === definition.id}
-                    selected={inspected?.id === definition.id}
-                    onHover={() => {
-                      if (!dragState) setInspected(definition);
-                    }}
-                    onClick={() => removeCard(definition)}
-                  />
-                ))}
-              </div>
-            )}
+            );
+          })}
+          {sorted.length === 0 && <p className="dbx-empty">Không có lá nào khớp.</p>}
+        </div>
+      </section>
 
-            <div className="ah-group-head">
-              <span>Extra Deck</span>
-              <span>{extraIds.length} lá</span>
-            </div>
-            {extraGroups.length === 0 ? (
-              <div className="db-inline-empty">
-                Kéo thả quái Fusion / Xyz / Synchro vào đây.
-              </div>
-            ) : (
-              <div className="db-grid">
-                {extraGroups.map(({ definition, count }) => (
-                  <CardTile
-                    key={definition.id}
-                    card={definition}
-                    badge={`×${count}`}
-                    isAce={effectiveAceId === definition.id}
-                    selected={inspected?.id === definition.id}
-                    onHover={() => {
-                      if (!dragState) setInspected(definition);
-                    }}
-                    onClick={() => removeCard(definition)}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-
+      <div className="dbx-detail">
         <CardInspector
           card={inspected}
           footer={
             inspected ? (
-              <div className="db-inspector-actions">
-                <div className="db-inspector-row">
-                  <button
-                    type="button"
-                    className="ah-btn ah-btn-brass"
-                    disabled={!inspectedCanAdd}
-                    onClick={() => addCardById(inspected)}
-                  >
-                    + Thêm
-                  </button>
-                  <button
-                    type="button"
-                    className="ah-btn"
-                    disabled={!inspectedInDeck}
-                    onClick={() => removeCard(inspected)}
-                  >
-                    − Bớt ({inspectedCount})
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  className="ah-btn"
-                  disabled={!inspectedInDeck || isPinnedAce}
-                  onClick={() => setAceId(inspected.id)}
-                >
-                  {isPinnedAce ? '★ Đang là chủ lực' : '★ Đặt chủ lực'}
+              <div className="dbx-actions">
+                <button type="button" className="dbx-btn" disabled={!inspectedInDeck} onClick={() => removeCard(inspected)} aria-label="Bớt">−</button>
+                <b>{inspectedCount}</b>
+                <button type="button" className="dbx-btn is-primary" disabled={!inspectedCanAdd} onClick={() => add(inspected)} aria-label="Thêm">+</button>
+                <button type="button" className="dbx-btn" disabled={!inspectedInDeck || isPinnedAce} onClick={() => setAceId(inspected.id)}>
+                  {isPinnedAce ? '★ Chủ lực' : '☆ Chủ lực'}
                 </button>
               </div>
             ) : null
@@ -494,20 +380,56 @@ export function DeckBuilderView({
         />
       </div>
 
+      <section ref={deckZoneRef} className={`dbx-deck ${dragState?.overDeck ? (dragCanAdd ? 'is-drop-over' : 'is-drop-full') : ''}`}>
+        <div className="dbx-tabs">
+          <button type="button" aria-pressed={tab === 'MAIN'} onClick={() => setTab('MAIN')}>Main <b>{mainIds.length}</b></button>
+          <button type="button" aria-pressed={tab === 'EXTRA'} onClick={() => setTab('EXTRA')}>Extra <b>{extraIds.length}</b></button>
+        </div>
+        <div className="dbx-strip">
+          {groups.map(({ definition, count }) => (
+            <div key={definition.id} className={`dbx-card cf-frame-${getCardFrameVariant(definition)} frame-${getCardFrameKey(definition)} ${inspected?.id === definition.id ? 'is-selected' : ''}`}>
+              <button type="button" className="dbx-face" title={definition.name} onClick={() => setInspected(definition)}>{face(definition)}</button>
+              <span className="dbx-count">{effectiveAceId === definition.id ? '★ ' : ''}×{count}</span>
+              <button type="button" className="dbx-plus is-minus" onClick={() => removeCard(definition)} aria-label={'Bớt ' + definition.name}>−</button>
+            </div>
+          ))}
+          {groups.length === 0 && <p className="dbx-empty">Bấm dấu + trên lá bài để thêm vào {tab === 'MAIN' ? 'Main' : 'Extra'} Deck.</p>}
+        </div>
+        <aside className="dbx-sum">
+          <span>Quái <b>{mainStats.monsters}</b></span>
+          <span>Phép <b>{mainStats.spells}</b></span>
+          <span>Bẫy <b>{mainStats.traps}</b></span>
+          <button
+            type="button"
+            className="dbx-btn is-danger"
+            disabled={mainIds.length === 0 && extraIds.length === 0}
+            onClick={() => {
+              if (!confirmClear) return setConfirmClear(true);
+              setMainIds([]);
+              setExtraIds([]);
+              setAceId('');
+              setConfirmClear(false);
+            }}
+            onBlur={() => setConfirmClear(false)}
+          >
+            {confirmClear ? 'Chắc chứ?' : 'Dọn trống'}
+          </button>
+        </aside>
+        {!validation.ok && <div className="dbx-error">{validation.errors.slice(0, 2).join(' · ')}</div>}
+      </section>
+
       {dragState && (
         <div
-          className={`db-drag-ghost frame-${getCardFrameKey(dragState.card)} ${
-            dragState.overDeck ? (dragCanAdd ? 'is-over' : 'is-full') : ''
+          className={`db-drag-ghost cf-card cf-frame-${getCardFrameVariant(dragState.card)} frame-${getCardFrameKey(dragState.card)}${
+            dragState.overDeck ? (dragCanAdd ? ' is-over' : ' is-full') : ''
           }`}
-          style={{
-            transform: `translate3d(${dragState.x}px, ${dragState.y}px, 0) translate(-50%, -62%)`,
-          }}
+          style={{ transform: `translate3d(${dragState.x}px, ${dragState.y}px, 0) translate(-50%, -62%)` }}
           aria-hidden="true"
         >
-          <div className="ah-tile-art">
-            <img src={getCardArtSrc(dragState.card.id)} alt="" draggable={false} />
-          </div>
-          <span className="ah-tile-name">{dragState.card.name}</span>
+          <CardFrameFace
+            card={dragState.card}
+            overlay={!dragCanAdd ? <span className="cf-drag-full">Đã đủ</span> : undefined}
+          />
         </div>
       )}
     </div>
