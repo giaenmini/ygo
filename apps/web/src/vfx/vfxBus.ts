@@ -194,7 +194,9 @@ function playPacketSfx(
         if (ev.playerId !== myId) playSfx('uiClick');
         break;
       case 'ATTACK_DECLARED':
-        if (!options?.skipAttackSfx) playSfx('attack');
+        if (!options?.skipAttackSfx) {
+          playSfx(!ev.targetId && ev.targetSlot === undefined ? 'directAttack' : 'attack');
+        }
         break;
       case 'CARD_DESTROYED':
         if (!playedDestroy) {

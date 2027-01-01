@@ -21,7 +21,12 @@ export type SfxName =
   | 'turnMine'
   | 'turnOpp'
   | 'victory'
-  | 'defeat';
+  | 'defeat'
+  | 'phaseChange'
+  | 'directAttack'
+  | 'cardPick'
+  | 'cardDrop'
+  | 'playerEnter';
 
 type SfxFileKey =
   | 'shuffle'
@@ -31,7 +36,14 @@ type SfxFileKey =
   | 'attack'
   | 'destroyed'
   | 'damage'
-  | 'button';
+  | 'button'
+  | 'set'
+  | 'nextturn'
+  | 'phase'
+  | 'directattack'
+  | 'cardpick'
+  | 'carddrop'
+  | 'playerenter';
 
 const SFX_FILES: Record<SfxFileKey, string> = {
   shuffle: 'shuffle.wav',
@@ -42,6 +54,13 @@ const SFX_FILES: Record<SfxFileKey, string> = {
   destroyed: 'destroyed.wav',
   damage: 'damage.wav',
   button: 'button.wav',
+  set: 'set.wav',
+  nextturn: 'nextturn.wav',
+  phase: 'phase.wav',
+  directattack: 'directattack.wav',
+  cardpick: 'cardpick.wav',
+  carddrop: 'carddrop.wav',
+  playerenter: 'playerenter.wav',
 };
 
 const SFX_KEY = 'yugi_h5_sfx_v1';
@@ -323,10 +342,7 @@ export function playSfx(name: SfxName): void {
       playSample('draw', 0.58);
       return;
     case 'setCard':
-      withSynth((ctx, out) => {
-        playTone(ctx, out, { freq: 160, toFreq: 68, type: 'triangle', gain: 0.34, dur: 0.08 });
-        playNoise(ctx, out, { freq: 920, toFreq: 420, q: 1.6, filterType: 'lowpass', gain: 0.22, dur: 0.065 });
-      });
+      playSample('set', 0.62);
       return;
     case 'summon':
       playSample('summon', 0.62);
@@ -400,15 +416,25 @@ export function playSfx(name: SfxName): void {
       });
       return;
     case 'turnMine':
-      withSynth((ctx, out) => {
-        playTone(ctx, out, { freq: 196, toFreq: 193, type: 'sine', gain: 0.24, dur: 0.6 });
-        playTone(ctx, out, { freq: 392, toFreq: 386, type: 'triangle', gain: 0.1, dur: 0.46 });
-      });
+      playSample('nextturn', 0.62);
       return;
     case 'turnOpp':
-      withSynth((ctx, out) => {
-        playTone(ctx, out, { freq: 164, toFreq: 120, type: 'triangle', gain: 0.14, dur: 0.22 });
-      });
+      playSample('nextturn', 0.44, 0.94);
+      return;
+    case 'phaseChange':
+      playSample('phase', 0.56);
+      return;
+    case 'directAttack':
+      playSample('directattack', 0.66);
+      return;
+    case 'cardPick':
+      playSample('cardpick', 0.55);
+      return;
+    case 'cardDrop':
+      playSample('carddrop', 0.55);
+      return;
+    case 'playerEnter':
+      playSample('playerenter', 0.62);
       return;
     case 'victory':
       withSynth((ctx, out) => {

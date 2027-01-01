@@ -7,11 +7,15 @@ const LOBBY_SRC = `${import.meta.env.BASE_URL}sounds/ygo.m4a`;
 const DUEL_SRC = `${import.meta.env.BASE_URL}sounds/bgm_duel.mp3`;
 const WIN_SRC = `${import.meta.env.BASE_URL}sounds/duelwin.mp3`;
 const LOSE_SRC = `${import.meta.env.BASE_URL}sounds/duellose.mp3`;
+const DECK_SRC = `${import.meta.env.BASE_URL}sounds/deck.mp3`;
 const LOBBY_VOLUME = 0.28;
 const LOBBY_REST_MS = 12000;
 const LOBBY_FIRST_FADE_MS = 2500;
 const LOBBY_REPLAY_FADE_MS = 2000;
 const LOBBY_EXIT_FADE_MS = 600;
+const DECK_VOLUME = 0.24;
+const DECK_FADE_IN_MS = 900;
+const DECK_FADE_OUT_MS = 500;
 const DUEL_VOLUME = 0.22;
 const DUEL_START_DELAY_MS = 500;
 const DUEL_FADE_IN_MS = 1200;
@@ -64,6 +68,13 @@ let lobbyMounted = false;
 let lobbyHeld = false;
 let lobbyUnlocked = false;
 
+let deck: Howl | null = null;
+let deckId: number | null = null;
+let deckFadingId: number | null = null;
+let deckStopTimer = 0;
+let deckToken = 0;
+let deckMounted = false;
+
 let duel: Howl | null = null;
 let duelId: number | null = null;
 let duelFadingId: number | null = null;
@@ -104,7 +115,7 @@ function ensureLobby(): Howl {
 }
 
 function playLobby(fadeMs: number): void {
-  if (!lobbyMounted || lobbyHeld || !lobbyUnlocked || !enabledState || document.hidden) return;
+  if (!lobbyMounted || lobbyHeld || deckMounted || !lobbyUnlocked || !enabledState || document.hidden) return;
   if (lobbyId !== null) return;
   clearLobbyRest();
   clearLobbyStop();
@@ -116,7 +127,7 @@ function playLobby(fadeMs: number): void {
   howl.volume(0);
   let faded = false;
   const applyFade = (playId: number) => {
-    if (faded || token !== lobbyToken || !lobbyMounted || lobbyHeld || !enabledState || document.hidden) return;
+    if (faded || token !== lobbyToken || !lobbyMounted || lobbyHeld || deckMounted || !enabledState || document.hidden) return;
     faded = true;
     howl.fade(0, LOBBY_VOLUME, fadeMs, playId);
   };
@@ -144,6 +155,80 @@ function silenceLobby(fadeMs: number): void {
   lobbyStopTimer = window.setTimeout(() => {
     lobbyStopTimer = 0;
     howl.stop(id);
+  }, fadeMs + 40);
+}
+
+function clearDeckStop(): void {
+  window.clearTimeout(deckStopTimer);
+  deckStopTimer = 0;
+}
+
+function ensureDeck(): Howl {
+  deck ??= new Howl({
+    src: [DECK_SRC],
+    loop: true,
+    preload: true,
+    volume: 0,
+    mute: !enabledState,
+    onloaderror: (_id, error) => console.error('Không tải được nhạc soạn bài', error),
+    onplayerror: () => {
+      deck?.once('unlock', () => {
+        if (deckMounted && !inMatchActive && enabledState && !document.hidden) {
+          deckId = null;
+          playDeck(DECK_FADE_IN_MS);
+        }
+      });
+    },
+  });
+  return deck;
+}
+
+function playDeck(fadeMs: number): void {
+  if (!deckMounted || inMatchActive || !enabledState || document.hidden) return;
+  if (deckId !== null) return;
+  clearDeckStop();
+  deckFadingId = null;
+  stopResultMusic();
+  silenceLobby(DECK_FADE_OUT_MS);
+  resumeHowler();
+  const howl = ensureDeck();
+  const token = ++deckToken;
+  howl.off('play');
+  howl.stop();
+  howl.mute(false);
+  howl.volume(0);
+  let faded = false;
+  const applyFade = (playId: number) => {
+    if (faded || token !== deckToken || !deckMounted || inMatchActive || !enabledState || document.hidden) return;
+    faded = true;
+    howl.fade(0, DECK_VOLUME, fadeMs, playId);
+  };
+  howl.once('play', (playId) => applyFade(playId));
+  const id = howl.play();
+  deckId = id;
+  if (howl.playing(id)) applyFade(id);
+}
+
+function stopDeck(fadeMs: number): void {
+  deckToken += 1;
+  clearDeckStop();
+  const howl = deck;
+  const targetId = deckId ?? deckFadingId;
+  deckId = null;
+  deckFadingId = null;
+  if (!howl || targetId === null) return;
+  howl.off('play');
+  if (fadeMs <= 0 || !howl.playing(targetId)) {
+    howl.stop(targetId);
+    return;
+  }
+  const currentVol = Number(howl.volume(targetId));
+  howl.fade(Number.isFinite(currentVol) ? currentVol : DECK_VOLUME, 0, fadeMs, targetId);
+  deckFadingId = targetId;
+  deckStopTimer = window.setTimeout(() => {
+    deckStopTimer = 0;
+    if (deckFadingId === targetId) deckFadingId = null;
+    howl.stop(targetId);
   }, fadeMs + 40);
 }
 
@@ -313,6 +398,7 @@ export function enterLobbyMusic(): () => void {
     if (lobbyRest === 0) playLobby(LOBBY_FIRST_FADE_MS);
   };
   const onVisibility = () => {
+    if (deckMounted) return;
     if (lobbyId !== null) {
       if (document.hidden) lobby?.pause(lobbyId);
       else if (enabledState && !lobbyHeld) lobby?.play(lobbyId);
@@ -344,6 +430,39 @@ export function releaseLobbyMusic(): void {
   playLobby(LOBBY_REPLAY_FADE_MS);
 }
 
+export function enterDeckMusic(): () => void {
+  stopResultMusic();
+  deckMounted = true;
+  silenceLobby(DECK_FADE_OUT_MS);
+  const wake = () => {
+    lobbyUnlocked = true;
+    resumeHowler();
+    if (deckId === null) playDeck(DECK_FADE_IN_MS);
+  };
+  const onVisibility = () => {
+    if (deckId !== null) {
+      if (document.hidden) deck?.pause(deckId);
+      else if (enabledState && !inMatchActive) deck?.play(deckId);
+    } else if (!document.hidden) {
+      playDeck(DECK_FADE_IN_MS);
+    }
+  };
+  window.addEventListener('pointerup', wake, true);
+  window.addEventListener('keydown', wake, true);
+  document.addEventListener('visibilitychange', onVisibility);
+  playDeck(DECK_FADE_IN_MS);
+  return () => {
+    window.removeEventListener('pointerup', wake, true);
+    window.removeEventListener('keydown', wake, true);
+    document.removeEventListener('visibilitychange', onVisibility);
+    deckMounted = false;
+    stopDeck(DECK_FADE_OUT_MS);
+    if (lobbyMounted && !lobbyHeld && !inMatchActive && enabledState && !document.hidden && lobbyRest === 0) {
+      playLobby(LOBBY_REPLAY_FADE_MS);
+    }
+  };
+}
+
 export function isBgmEnabled(): boolean {
   return enabledState;
 }
@@ -352,6 +471,7 @@ export function setBgmEnabled(enabled: boolean): void {
   enabledState = enabled;
   saveEnabled(enabled);
   if (lobby) lobby.mute(!enabled);
+  if (deck) deck.mute(!enabled);
   if (duel) duel.mute(!enabled);
   (['WIN', 'LOSE'] as const).forEach((kind) => {
     const howl = resultHowls[kind];
@@ -360,10 +480,12 @@ export function setBgmEnabled(enabled: boolean): void {
   if (enabled) {
     resumeHowler();
     if (inMatchActive) scheduleDuelStart();
-    playLobby(LOBBY_REPLAY_FADE_MS);
+    else if (deckMounted) playDeck(DECK_FADE_IN_MS);
+    else playLobby(LOBBY_REPLAY_FADE_MS);
   } else {
     stopDuel(0);
     stopResultMusic();
+    stopDeck(0);
     silenceLobby(0);
   }
 }
@@ -372,6 +494,7 @@ export function syncBgmPlayback(inMatch: boolean): void {
   inMatchActive = inMatch;
   if (inMatch) {
     stopResultMusic();
+    stopDeck(DUEL_FADE_OUT_MS);
     if (enabledState) {
       ensureDuel();
       scheduleDuelStart();

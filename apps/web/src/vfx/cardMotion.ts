@@ -426,7 +426,7 @@ export function playCardMotion(events: GameEvent[], myId: string, nextSnapshot: 
           : findLpEl(!attackerIsSelf);
 
       if (attackerEl && targetEl) {
-        if (!seenAttack) playSfx('attack');
+        if (!seenAttack) playSfx(!ev.targetId && ev.targetSlot === undefined ? 'directAttack' : 'attack');
         seenAttack = true;
         attackerId = ev.attackerId;
         if (!ev.targetId && ev.targetSlot !== undefined) {
