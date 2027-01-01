@@ -19,7 +19,7 @@ function matchesDefFilter(def: CardDefinition | undefined, filter?: CardFilter):
   if (!matchArray(def.monsterFrame, filter.monsterFrame)) return false;
   if (!matchArray(def.attribute, filter.attribute)) return false;
   if (!matchArray(def.monsterType, filter.monsterType)) return false;
-  if (filter.archetypesAny && !filter.archetypesAny.some((a) => def.archetypes?.includes(a))) return false;
+  if (filter.archetypesAny && !filter.archetypesAny.some((a) => def.archetypes?.some((t) => t.toLowerCase() === a.toLowerCase()))) return false;
   if (filter.nameIncludes && !def.name.toLowerCase().includes(filter.nameIncludes.toLowerCase())) return false;
   if (filter.isTuner !== undefined && Boolean(def.isTuner) !== filter.isTuner) return false;
   if (filter.levelMin !== undefined && (def.level ?? -1) < filter.levelMin) return false;
