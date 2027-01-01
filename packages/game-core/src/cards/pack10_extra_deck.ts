@@ -436,7 +436,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     level: 8,
     attack: 2500,
     defense: 2000,
-    synchroMaterials: { tunerCount: 1, nonTunerMin: 1 },
     continuousMods: [
       {
         kind: 'KEYWORD',
@@ -456,7 +455,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     level: 7,
     attack: 2400,
     defense: 1800,
-    synchroMaterials: { tunerCount: 1, nonTunerMin: 1 },
     effects: [
       {
         id: 'black_rose_nuke',
@@ -480,7 +478,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     attack: 2300,
     defense: 1400,
     limit: 'LIMITED',
-    synchroMaterials: { tunerCount: 1, nonTunerMin: 1 },
     effects: [
       {
         id: 'brionac_bounce',
@@ -513,7 +510,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     attack: 2700,
     defense: 2000,
     limit: 'LIMITED',
-    synchroMaterials: { tunerCount: 1, nonTunerMin: 2 },
     effects: [
       {
         id: 'trishula_banish',
@@ -539,7 +535,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     level: 6,
     attack: 2800,
     defense: 2000,
-    synchroMaterials: { tunerCount: 1, nonTunerMin: 1 },
     effects: [
       {
         id: 'goyo_guardian_draw',
@@ -558,7 +553,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     level: 8,
     attack: 2800,
     defense: 2000,
-    synchroMaterials: { tunerCount: 1, nonTunerMin: 1 },
     effects: [
       {
         id: 'scrap_dragon_pop',
@@ -588,7 +582,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     attack: 3000,
     defense: 2500,
     limit: 'SEMI',
-    synchroMaterials: { tunerCount: 1, nonTunerMin: 1 },
     continuousMods: [
       {
         kind: 'KEYWORD',
@@ -609,7 +602,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     attack: 3000,
     defense: 2400,
     limit: 'LIMITED',
-    synchroMaterials: { tunerCount: 1, nonTunerMin: 1 },
     effects: [
       {
         id: 'baronne_pop',
@@ -637,7 +629,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     level: 7,
     attack: 2500,
     defense: 2000,
-    synchroMaterials: { tunerCount: 1, nonTunerMin: 1 },
     continuousMods: [
       {
         kind: 'KEYWORD',
@@ -657,7 +648,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     level: 5,
     attack: 2200,
     defense: 1200,
-    synchroMaterials: { tunerCount: 1, nonTunerMin: 1 },
     effects: [
       {
         id: 'catastor_pop',
@@ -677,7 +667,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     level: 7,
     attack: 2600,
     defense: 2000,
-    synchroMaterials: { tunerCount: 1, nonTunerMin: 1 },
     effects: [
       {
         id: 'michael_banish',
@@ -711,7 +700,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     level: 9,
     attack: 2500,
     defense: 3000,
-    synchroMaterials: { tunerCount: 1, nonTunerMin: 1 },
     effects: [
       {
         id: 'be_spirit_dragon_tag',
@@ -741,7 +729,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     level: 8,
     attack: 3000,
     defense: 2500,
-    synchroMaterials: { tunerCount: 1, nonTunerMin: 1 },
     effects: [
       {
         id: 'scarlight_burn_wipe',
@@ -772,7 +759,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     level: 7,
     attack: 2100,
     defense: 3000,
-    synchroMaterials: { tunerCount: 1, nonTunerMin: 1 },
     effects: [
       {
         id: 'ancient_fairy_ss',
@@ -802,7 +788,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     level: 7,
     attack: 2500,
     defense: 1500,
-    synchroMaterials: { tunerCount: 1, nonTunerMin: 1 },
     continuousMods: [
       {
         kind: 'KEYWORD',
@@ -822,7 +807,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     level: 7,
     attack: 400,
     defense: 1800,
-    synchroMaterials: { tunerCount: 1, nonTunerMin: 1 },
     effects: [
       {
         id: 'arcanite_magician_boost',
@@ -844,7 +828,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     attack: 2400,
     defense: 1800,
     limit: 'LIMITED',
-    synchroMaterials: { tunerCount: 1, nonTunerMin: 1 },
     effects: [
       {
         id: 'tg_librarian_draw',
@@ -867,7 +850,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     rank: 4,
     attack: 2500,
     defense: 2000,
-    xyzMaterials: { count: 2, level: 4 },
     effects: [
       {
         id: 'utopia_boost',
@@ -891,7 +873,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     rank: 4,
     attack: 2000,
     defense: 1500,
-    xyzMaterials: { count: 2, level: 4 },
     effects: [
       {
         id: 'castel_spin',
@@ -925,7 +906,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     rank: 4,
     attack: 2100,
     defense: 1000,
-    xyzMaterials: { count: 2, level: 4 },
     effects: [
       {
         id: 'honor_ark_remove',
@@ -960,7 +940,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     attack: 1900,
     defense: 0,
     limit: 'LIMITED',
-    xyzMaterials: { count: 2, level: 4 },
     effects: [
       {
         id: 'exciton_nuke',
@@ -985,7 +964,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     rank: 4,
     attack: 1700,
     defense: 1400,
-    xyzMaterials: { count: 2, level: 4 },
     continuousMods: [
       {
         kind: 'STAT_AURA',
@@ -1021,7 +999,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     rank: 4,
     attack: 1500,
     defense: 2400,
-    xyzMaterials: { count: 2, level: 4 },
     effects: [
       {
         id: 'gagaga_cowboy_burn',
@@ -1043,7 +1020,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     rank: 4,
     attack: 2500,
     defense: 2000,
-    xyzMaterials: { count: 2, level: 4 },
     effects: [
       {
         id: 'dark_rebellion_drain',
@@ -1081,7 +1057,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     rank: 4,
     attack: 2000,
     defense: 1200,
-    xyzMaterials: { count: 2, level: 4 },
     effects: [
       {
         id: 'dire_wolf_pop',
@@ -1111,7 +1086,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     rank: 4,
     attack: 1800,
     defense: 800,
-    xyzMaterials: { count: 2, level: 4 },
     effects: [
       {
         id: 'emeral_draw',
@@ -1133,7 +1107,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     rank: 4,
     attack: 2100,
     defense: 2000,
-    xyzMaterials: { count: 2, level: 4 },
     effects: [
       {
         id: 'tornado_dragon_pop_st',
@@ -1160,7 +1133,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     rank: 4,
     attack: 1800,
     defense: 2300,
-    xyzMaterials: { count: 2, level: 4 },
     effects: [
       {
         id: 'tsukuyomi_draw',
@@ -1182,7 +1154,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     rank: 7,
     attack: 2600,
     defense: 2000,
-    xyzMaterials: { count: 2, level: 7 },
     effects: [
       {
         id: 'big_eye_banish',
@@ -1216,7 +1187,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     rank: 7,
     attack: 2800,
     defense: 2400,
-    xyzMaterials: { count: 2, level: 7 },
     continuousMods: [
       {
         kind: 'KEYWORD',
@@ -1257,7 +1227,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     attack: 2100,
     defense: 1600,
     limit: 'LIMITED',
-    xyzMaterials: { count: 2, level: 6 },
     effects: [
       {
         id: 'cdi_remove',
@@ -1293,7 +1262,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     rank: 8,
     attack: 4000,
     defense: 3000,
-    xyzMaterials: { count: 2, level: 8 },
     effects: [
       {
         id: 'prime_photon_boost',
@@ -1318,7 +1286,6 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     attack: 3000,
     defense: 3000,
     limit: 'LIMITED',
-    xyzMaterials: { count: 2, level: 12 },
     effects: [
       {
         id: 'aa_zeus_wipe',

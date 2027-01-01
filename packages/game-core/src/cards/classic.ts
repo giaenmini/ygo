@@ -12,6 +12,7 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     level: 4,
     attack: 1400,
     defense: 1200,
+    desc: 'Kiếm sĩ tinh linh nhanh nhẹn, thuần thục thuật kiếm bí truyền để đánh bại kẻ thù trước khi chúng kịp phản ứng.',
   },
   kuriboh_guard: {
     id: 'kuriboh_guard',
@@ -56,6 +57,7 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     level: 4,
     attack: 1900,
     defense: 1200,
+    desc: 'Chiến binh quái thú hung hãn mang theo chiếc rìu khổng lồ, luôn càn quét mọi vật cản trên chiến trường.',
   },
   dark_magician_girl: {
     id: 'dark_magician_girl',
@@ -84,6 +86,7 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     level: 6,
     attack: 2500,
     defense: 1200,
+    desc: 'Ác ma mang sức mạnh sấm sét từ bóng tối, được xem là một trong những quái thú đáng gờm nhất tộc Fiend.',
   },
   dark_magician: {
     id: 'dark_magician',
@@ -136,6 +139,7 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     level: 4,
     attack: 2000,
     defense: 100,
+    desc: 'Con rồng phủ đầy vảy đá quý alexandrite, tỏa ánh sáng chói lòa có thể áp đảo mọi đối thủ.',
   },
   gemini_elf: {
     id: 'gemini_elf',
@@ -148,6 +152,7 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     level: 4,
     attack: 1900,
     defense: 900,
+    desc: 'Cặp chị em tinh linh tấn công phối hợp ăn ý, không để kẻ địch có cơ hội trở tay.',
   },
   luster_dragon: {
     id: 'luster_dragon',
@@ -159,6 +164,7 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     level: 4,
     attack: 1900,
     defense: 1600,
+    desc: 'Loài rồng mang lớp vảy ngọc lục bảo lấp lánh, dùng vẻ đẹp rực rỡ để mê hoặc kẻ thù trước khi tấn công.',
   },
   blade_knight: {
     id: 'blade_knight',
@@ -205,6 +211,7 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     isTuner: true,
     attack: 1600,
     defense: 200,
+    desc: 'Chiến binh âm luật không ngừng mài giũa để đồng điệu năng lượng cùng các đồng đội trên chiến trường.',
   },
   frostosaurus: {
     id: 'frostosaurus',
@@ -216,6 +223,7 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     level: 6,
     attack: 2600,
     defense: 1700,
+    desc: 'Khủng long tiền sử thích nghi hoàn hảo với vùng băng giá cực hàn, mang thân hình cứng như thép lạnh.',
   },
   red_eyes: {
     id: 'red_eyes',
@@ -263,6 +271,7 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     level: 4,
     attack: 800,
     defense: 2000,
+    desc: 'Tinh linh dịu dàng với sức phòng thủ bền bỉ, dùng phép thuật ánh sáng để che chở đồng minh.',
   },
   flamvell_guard: {
     id: 'flamvell_guard',
@@ -276,6 +285,7 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     isTuner: true,
     attack: 100,
     defense: 2000,
+    desc: 'Chiến binh rồng gác cổng vùng núi lửa, bảo vệ biên giới bằng lá chắn lửa bất diệt.',
   },
   dekoichi: {
     id: 'dekoichi',
@@ -332,6 +342,7 @@ export const CLASSIC_CARDS: Record<string, CardDefinition> = {
     level: 4,
     attack: 1200,
     defense: 2000,
+    desc: 'Pháp sư điều khiển dòng nước, dựng nên bức tường thủy lực vững chắc để chặn đứng đòn tấn công.',
   },
   zaborg_monarch: {
     id: 'zaborg_monarch',
