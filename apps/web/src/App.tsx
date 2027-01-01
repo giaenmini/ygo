@@ -116,17 +116,84 @@ function isFusionMaterial(
   return missing.includes(card.definitionId);
 }
 
-function isXyzMaterial(card: CardInstance, xyz: CardInstance): boolean {
+function isRegularXyzMaterial(card: CardInstance, xyz: CardInstance): boolean {
   const rank = STARTER_CARDS[xyz.definitionId]?.rank;
   return rank !== undefined && !card.isFaceDown && STARTER_CARDS[card.definitionId]?.level === rank;
 }
 
-function canXyz(xyz: CardInstance, snapshot: PlayerSnapshot): boolean {
+function isAltXyzMaterial(card: CardInstance, xyz: CardInstance, snapshot: PlayerSnapshot): boolean {
+  const def = STARTER_CARDS[xyz.definitionId];
+  if (def?.altXyzOverlay !== 'ANY_XYZ_AFTER_BATTLE') return false;
+  if (snapshot.xyzBattledTurn !== snapshot.turnNumber) return false;
+  if (snapshot.self.usedAltXyzIds?.includes(def.id)) return false;
+  return !card.isFaceDown && STARTER_CARDS[card.definitionId]?.monsterFrame === 'XYZ';
+}
 
+function isXyzMaterial(card: CardInstance, xyz: CardInstance, snapshot?: PlayerSnapshot): boolean {
+  return (
+    isRegularXyzMaterial(card, xyz) ||
+    (snapshot !== undefined && isAltXyzMaterial(card, xyz, snapshot))
+  );
+}
+
+function isXyzSet(xyz: CardInstance, ids: string[], snapshot: PlayerSnapshot): boolean {
+  if (ids.length !== 1 && ids.length !== 2) return false;
+  const pool = getControlledMonsters(snapshot, snapshot.self.id);
+  const picked = ids.map((id) => pool.find((m) => m.instanceId === id));
+  if (picked.some((c) => !c)) return false;
+  const cards = picked as CardInstance[];
+  const valid =
+    ids.length === 1
+      ? isAltXyzMaterial(cards[0], xyz, snapshot)
+      : cards.every((c) => isRegularXyzMaterial(c, xyz));
+  return valid && (canUseEmz(snapshot, ids, 0) || canUseEmz(snapshot, ids, 1));
+}
+
+function canPickXyzMaterial(
+  card: CardInstance,
+  xyz: CardInstance,
+  chosen: string[],
+  snapshot: PlayerSnapshot
+): boolean {
+  if (chosen.includes(card.instanceId)) return true;
+  if (chosen.length >= 2) return false;
+  const pool = getControlledMonsters(snapshot, snapshot.self.id);
+  if (chosen.length === 1) {
+    const first = pool.find((m) => m.instanceId === chosen[0]);
+    if (!first || !isRegularXyzMaterial(first, xyz) || !isRegularXyzMaterial(card, xyz)) return false;
+    return (
+      canUseEmz(snapshot, [chosen[0], card.instanceId], 0) ||
+      canUseEmz(snapshot, [chosen[0], card.instanceId], 1)
+    );
+  }
+  if (
+    isAltXyzMaterial(card, xyz, snapshot) &&
+    (canUseEmz(snapshot, [card.instanceId], 0) || canUseEmz(snapshot, [card.instanceId], 1))
+  ) {
+    return true;
+  }
+  if (!isRegularXyzMaterial(card, xyz)) return false;
+  return pool.some(
+    (m) =>
+      m.instanceId !== card.instanceId &&
+      isRegularXyzMaterial(m, xyz) &&
+      (canUseEmz(snapshot, [card.instanceId, m.instanceId], 0) ||
+        canUseEmz(snapshot, [card.instanceId, m.instanceId], 1))
+  );
+}
+
+function canXyz(xyz: CardInstance, snapshot: PlayerSnapshot): boolean {
   if (STARTER_CARDS[xyz.definitionId]?.monsterFrame !== 'XYZ') return false;
-  const pool = getControlledMonsters(snapshot, snapshot.self.id).filter((m) => isXyzMaterial(m, xyz));
-  if (pool.length < 2) return false;
-  const emzMat = pool.find((m) => m.zone === 'EMZ');
+  const pool = getControlledMonsters(snapshot, snapshot.self.id);
+  const hasAlt = pool.some(
+    (m) =>
+      isAltXyzMaterial(m, xyz, snapshot) &&
+      (canUseEmz(snapshot, [m.instanceId], 0) || canUseEmz(snapshot, [m.instanceId], 1))
+  );
+  if (hasAlt) return true;
+  const reg = pool.filter((m) => isRegularXyzMaterial(m, xyz));
+  if (reg.length < 2) return false;
+  const emzMat = reg.find((m) => m.zone === 'EMZ');
   const matIds = emzMat ? [emzMat.instanceId] : [];
   return canUseEmz(snapshot, matIds, 0) || canUseEmz(snapshot, matIds, 1);
 }
@@ -189,6 +256,26 @@ function canActivateEffect(card: CardInstance, snapshot: PlayerSnapshot): boolea
     ign.target.filter?.face === 'FACE_DOWN'
   ) {
     return snapshot.opponent.spellTraps.some((s) => s !== null && isHiddenCard(s));
+  }
+  if (
+    !ign.target &&
+    ign.actions.length > 0 &&
+    ign.actions.every(
+      (a) => a.op === 'DESTROY' && 'selector' in a && a.selector?.ref === 'ALL' && a.selector.side === 'OPP'
+    )
+  ) {
+    const hasOppMon =
+      snapshot.opponent.board.some((c) => c !== null) ||
+      snapshot.emz.some((c) => c?.controllerId === snapshot.opponent.id);
+    const hasOppSt = snapshot.opponent.spellTraps.some((c) => c !== null);
+    const wantsMon = ign.actions.some(
+      (a) => a.op === 'DESTROY' && 'selector' in a && a.selector.ref === 'ALL' && a.selector.zone === 'MONSTERS'
+    );
+    const wantsSt = ign.actions.some(
+      (a) => a.op === 'DESTROY' && 'selector' in a && a.selector.ref === 'ALL' && a.selector.zone === 'SPELL_TRAP'
+    );
+    if ((wantsMon && hasOppMon) || (wantsSt && hasOppSt)) return true;
+    return false;
   }
   return true;
 }
@@ -948,18 +1035,11 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
   const materialChoices: { card: CardInstance; usable: boolean }[] =
     pending.kind === 'XYZ_MATERIAL'
       ? getControlledMonsters(snapshot, snapshot.self.id).flatMap((c) => {
-          if (!isXyzMaterial(c, pending.card)) return [];
-          const picked = pending.materialIds.includes(c.instanceId);
-          const myEmz = snapshot.emz.find((m) => m?.controllerId === snapshot.self.id) ?? null;
-          const mustPickEmz =
-            myEmz !== null &&
-            !pending.materialIds.includes(myEmz.instanceId) &&
-            c.instanceId !== myEmz.instanceId &&
-            pending.materialIds.length === 1;
+          if (!isXyzMaterial(c, pending.card, snapshot)) return [];
           return [
             {
               card: c,
-              usable: picked || (pending.materialIds.length < 2 && !mustPickEmz),
+              usable: canPickXyzMaterial(c, pending.card, pending.materialIds, snapshot),
             },
           ];
         })
@@ -1138,7 +1218,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
 
   const materialsReady = (): boolean => {
     if (pending.kind === 'SUMMON_TRIBUTE') return pending.tributeIds.length === pending.required;
-    if (pending.kind === 'XYZ_MATERIAL') return pending.materialIds.length === 2;
+    if (pending.kind === 'XYZ_MATERIAL') return isXyzSet(pending.card, pending.materialIds, snapshot);
     if (pending.kind === 'SYNCHRO_MATERIAL') return isSynchroSet(pending.card, pending.materialIds, snapshot);
     if (pending.kind === 'FUSION_MATERIAL') {
       const required = STARTER_CARDS[pending.fusion.definitionId]?.fusionMaterials?.length ?? 0;
@@ -1176,11 +1256,12 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
   };
 
   const toggleXyzMaterial = (card: CardInstance) => {
-    if (pending.kind !== 'XYZ_MATERIAL' || !isXyzMaterial(card, pending.card)) return;
+    if (pending.kind !== 'XYZ_MATERIAL') return;
+    if (!canPickXyzMaterial(card, pending.card, pending.materialIds, snapshot)) return;
     const materialIds = pending.materialIds.includes(card.instanceId)
       ? pending.materialIds.filter((id) => id !== card.instanceId)
       : [...pending.materialIds, card.instanceId];
-    if (materialIds.length <= 2) setPending({ ...pending, materialIds });
+    setPending({ ...pending, materialIds });
   };
 
   const toggleSynchroMaterial = (card: CardInstance) => {
@@ -1436,7 +1517,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
       pending.kind === 'XYZ_MATERIAL' &&
       card !== null &&
       isMine &&
-      isXyzMaterial(card, pending.card);
+      isXyzMaterial(card, pending.card, snapshot);
     const canUseFx = isMyTurn && card !== null && isMine && canActivateEffect(card, snapshot);
     const isSynchroCandidate =
       pending.kind === 'SYNCHRO_MATERIAL' &&
@@ -1856,7 +1937,9 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                   card !== null &&
                   isFusionMaterial(card, pending.fusion, pending.materialIds, snapshot);
                 const isXyzCandidate =
-                  pending.kind === 'XYZ_MATERIAL' && card !== null && isXyzMaterial(card, pending.card);
+                  pending.kind === 'XYZ_MATERIAL' &&
+                  card !== null &&
+                  isXyzMaterial(card, pending.card, snapshot);
                 const isSynchroCandidate =
                   pending.kind === 'SYNCHRO_MATERIAL' &&
                   card !== null &&
@@ -2243,6 +2326,12 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
           <h3 className="tribute-title">
             Chọn nguyên liệu cho{' '}
             {STARTER_CARDS[(pending.kind === 'FUSION_MATERIAL' ? pending.fusion : pending.card).definitionId]?.name}
+            {pending.kind === 'XYZ_MATERIAL' &&
+            STARTER_CARDS[pending.card.definitionId]?.altXyzOverlay === 'ANY_XYZ_AFTER_BATTLE' &&
+            snapshot.xyzBattledTurn === snapshot.turnNumber &&
+            !snapshot.self.usedAltXyzIds?.includes(pending.card.definitionId)
+              ? ' (1 quái Xyz hoặc 2 quái cùng cấp)'
+              : ''}
           </h3>
           <div className="tribute-row modal-box">
             {materialChoices.map(({ card, usable }) => (

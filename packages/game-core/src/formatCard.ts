@@ -576,6 +576,9 @@ export function formatCardEffectText(
       parts.push(`Synchro cấp ${def.level}: 1 quái Tuner + quái không phải Tuner.`);
     } else if (def.monsterFrame === 'XYZ' && def.rank !== undefined) {
       parts.push(`Xyz hạng ${def.rank}: 2 quái ngửa cấp ${def.rank}.`);
+      if (def.altXyzOverlay === 'ANY_XYZ_AFTER_BATTLE') {
+        parts.push('Mỗi lượt 1 lần, nếu quái Xyz đã giao chiến trong lượt này, có thể Triệu hồi Xyz đè lên 1 quái Xyz ngửa bạn điều khiển (chuyển toàn bộ nguyên liệu Xyz sang lá này).');
+      }
     } else if (def.isTuner) {
       parts.push('Quái Điều Chỉnh (Tuner).');
     }

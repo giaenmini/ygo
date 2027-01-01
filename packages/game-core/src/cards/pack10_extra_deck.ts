@@ -1286,6 +1286,7 @@ export const PACK_10_EXTRA_DECK: Record<string, CardDefinition> = {
     attack: 3000,
     defense: 3000,
     limit: 'LIMITED',
+    altXyzOverlay: 'ANY_XYZ_AFTER_BATTLE',
     effects: [
       {
         id: 'aa_zeus_wipe',

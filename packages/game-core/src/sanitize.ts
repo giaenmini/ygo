@@ -92,6 +92,15 @@ export function sanitizeStateForPlayer(state: GameState, viewerId: PlayerId): Pl
     },
   };
 
+  const usedAltXyzIds = Object.entries(self.optUsed ?? {})
+    .filter(([k, turn]) => k.startsWith('alt_xyz:') && turn === state.turnNumber)
+    .map(([k]) => k.slice('alt_xyz:'.length));
+  if (usedAltXyzIds.length > 0) {
+    snapshot.self.usedAltXyzIds = usedAltXyzIds;
+  }
+  if (state.xyzBattledTurn !== undefined) {
+    snapshot.xyzBattledTurn = state.xyzBattledTurn;
+  }
   const maskedPrompt = maskPendingPrompt(state.pendingPrompt, viewerId);
   if (maskedPrompt) {
     snapshot.pendingPrompt = maskedPrompt;

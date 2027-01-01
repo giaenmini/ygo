@@ -50,6 +50,7 @@ export interface CardDefinition {
   limit?: LimitStatus;
   effects?: CardEffectDef[];
   continuousMods?: ContinuousMod[];
+  altXyzOverlay?: 'ANY_XYZ_AFTER_BATTLE';
 }
 
 export interface CardInstance {
@@ -121,6 +122,7 @@ export interface GameState {
   order: [PlayerId, PlayerId];
   pendingPrompt?: InternalPendingPrompt | null;
   promptSeq?: number;
+  xyzBattledTurn?: number;
 }
 
 export interface PlayerSnapshot {
@@ -144,6 +146,7 @@ export interface PlayerSnapshot {
     fieldSpell: CardInstance | null;
     graveyard: CardInstance[];
     banished?: CardInstance[];
+    usedAltXyzIds?: string[];
   };
   opponent: {
     id: PlayerId;
@@ -160,6 +163,7 @@ export interface PlayerSnapshot {
     banished?: CardInstance[];
   };
   pendingPrompt?: PublicPendingPrompt | null;
+  xyzBattledTurn?: number;
 }
 
 export type GameCommand =

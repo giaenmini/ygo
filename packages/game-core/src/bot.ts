@@ -342,34 +342,99 @@ export function chooseBotCommand(state: GameState, playerId: string): Command {
     }
   }
 
-  // Synchro: 1 Tuner + 1 non-Tuner trên sân mình, chỉ gọi quái mạnh hơn nguyên liệu
   const field = myMonsters.flatMap((c) => (c && !c.isFaceDown ? [c] : []));
   const synchros = me.extraDeck
     .filter((c) => STARTER_CARDS[c.definitionId]?.monsterFrame === 'SYNCHRO')
     .sort((a, b) => b.currentAttack - a.currentAttack);
   for (const synchro of synchros) {
-    const level = STARTER_CARDS[synchro.definitionId]?.level;
+    const targetLevel = STARTER_CARDS[synchro.definitionId]?.level;
+    if (targetLevel === undefined) continue;
     for (const tuner of field) {
       const tunerDef = STARTER_CARDS[tuner.definitionId];
-      if (!tunerDef?.isTuner) continue;
-      const other = field.find((c) => {
+      if (!tunerDef?.isTuner || tunerDef.rank !== undefined || tunerDef.level === undefined) continue;
+      if (tuner.currentAttack >= synchro.currentAttack) continue;
+      const remaining = targetLevel - tunerDef.level;
+      if (remaining <= 0) continue;
+      const nonTuners = field.filter((c) => {
+        if (c.instanceId === tuner.instanceId) return false;
         const def = STARTER_CARDS[c.definitionId];
-        if (!def || def.isTuner || def.level === undefined) return false;
-        return (tunerDef.level ?? 0) + def.level === level && c.currentAttack < synchro.currentAttack;
+        return Boolean(
+          def &&
+            !def.isTuner &&
+            def.rank === undefined &&
+            def.level !== undefined &&
+            c.currentAttack < synchro.currentAttack
+        );
       });
-      if (!other) continue;
-      const materialIds = [tuner.instanceId, other.instanceId];
-      const freed = (i: number) => materialIds.includes(state.emz[i]?.instanceId ?? '');
-      if (state.emz.some((c, i) => c?.controllerId === playerId && !freed(i))) continue;
+      const findNonTunerCombo = (targetCount: number): typeof nonTuners | null => {
+        const picked: typeof nonTuners = [];
+        const dfs = (start: number, sum: number): boolean => {
+          if (picked.length === targetCount) return sum === remaining;
+          if (sum >= remaining) return false;
+          for (let i = start; i < nonTuners.length; i += 1) {
+            const candidate = nonTuners[i];
+            const lvl = STARTER_CARDS[candidate.definitionId]?.level ?? 0;
+            picked.push(candidate);
+            if (dfs(i + 1, sum + lvl)) return true;
+            picked.pop();
+          }
+          return false;
+        };
+        return dfs(0, 0) ? picked : null;
+      };
+      for (let count = 1; count <= Math.min(4, nonTuners.length); count += 1) {
+        const combo = findNonTunerCombo(count);
+        if (!combo) continue;
+        const materialIds = [tuner.instanceId, ...combo.map((c) => c.instanceId)];
+        const freed = (i: number) => materialIds.includes(state.emz[i]?.instanceId ?? '');
+        if (state.emz.some((c, i) => c?.controllerId === playerId && !freed(i))) continue;
+        const slot = [0, 1].find((i) => !state.emz[i] || freed(i));
+        if (slot === undefined) continue;
+        return {
+          type: 'SYNCHRO_SUMMON',
+          playerId,
+          instanceId: synchro.instanceId,
+          materialIds,
+          emzIndex: slot,
+          position: 'ATK',
+        };
+      }
+    }
+  }
+
+  if (state.xyzBattledTurn === state.turnNumber) {
+    const altXyzs = me.extraDeck
+      .filter((x) => {
+        const def = STARTER_CARDS[x.definitionId];
+        if (def?.monsterFrame !== 'XYZ' || def.altXyzOverlay !== 'ANY_XYZ_AFTER_BATTLE') return false;
+        return me.optUsed?.[`alt_xyz:${def.id}`] !== state.turnNumber;
+      })
+      .sort((a, b) => b.currentAttack - a.currentAttack);
+    for (const xyz of altXyzs) {
+      const def = STARTER_CARDS[xyz.definitionId]!;
+      const host = myMonsters
+        .filter((m): m is NonNullable<typeof m> => {
+          if (!m || m.isFaceDown) return false;
+          if (STARTER_CARDS[m.definitionId]?.monsterFrame !== 'XYZ') return false;
+          if (m.definitionId === def.id) return false;
+          if (state.phase === 'MAIN1' && !m.hasAttacked) return false;
+          const freed = (i: number) => state.emz[i]?.instanceId === m.instanceId;
+          if (state.emz.some((c, i) => c?.controllerId === playerId && !freed(i))) return false;
+          return [0, 1].some((i) => !state.emz[i] || freed(i));
+        })
+        .sort((a, b) => b.overlays.length - a.overlays.length)[0];
+      if (!host) continue;
+      if (host.overlays.length + 1 < 2 && (def.attack ?? 0) <= host.currentAttack) continue;
+      const freed = (i: number) => state.emz[i]?.instanceId === host.instanceId;
       const slot = [0, 1].find((i) => !state.emz[i] || freed(i));
       if (slot === undefined) continue;
       return {
-        type: 'SYNCHRO_SUMMON',
+        type: 'XYZ_SUMMON',
         playerId,
-        instanceId: synchro.instanceId,
-        materialIds,
+        instanceId: xyz.instanceId,
+        materialIds: [host.instanceId],
         emzIndex: slot,
-        position: 'ATK',
+        position: (def.defense ?? 0) > (def.attack ?? 0) ? 'DEF' : 'ATK',
       };
     }
   }
