@@ -737,16 +737,32 @@ export function dispatchCommand(
     }
 
     const { materialIds, emzIndex, position } = command;
-    if (materialIds.length !== XYZ_MATERIAL_COUNT) {
-      throw new Error(`Requires exactly ${XYZ_MATERIAL_COUNT} Xyz materials`);
-    }
     if (new Set(materialIds).size !== materialIds.length) {
       throw new Error('Duplicate Xyz material');
+    }
+    const isAltOverlay =
+      materialIds.length === 1 && def.altXyzOverlay === 'ANY_XYZ_AFTER_BATTLE';
+    if (isAltOverlay) {
+      if (state.xyzBattledTurn !== state.turnNumber) {
+        throw new Error('An Xyz monster must have battled this turn');
+      }
+      if (player.optUsed?.[`alt_xyz:${def.id}`] === state.turnNumber) {
+        throw new Error('Alternate Xyz Summon already used this turn');
+      }
+    } else if (materialIds.length !== XYZ_MATERIAL_COUNT) {
+      throw new Error(`Requires exactly ${XYZ_MATERIAL_COUNT} Xyz materials`);
     }
     const materials = materialIds.map((id) => {
       const ref = findControlledMonsterRef(state, player.id, id);
       const card = ref ? getCardAtRef(state, ref) : null;
-      if (!ref || !card || card.isFaceDown || catalog[card.definitionId]?.level !== def.rank) {
+      const valid =
+        ref &&
+        card &&
+        !card.isFaceDown &&
+        (isAltOverlay
+          ? catalog[card.definitionId]?.monsterFrame === 'XYZ'
+          : catalog[card.definitionId]?.level === def.rank);
+      if (!valid) {
         throw new Error('Invalid Xyz material');
       }
       return { card, ref };
@@ -761,19 +777,44 @@ export function dispatchCommand(
       throw new Error('You already control a monster in an Extra Monster Zone');
     }
 
+    const resetOverlay = (ov: CardInstance) => {
+      ov.zone = 'EMZ';
+      ov.slotIndex = undefined;
+      ov.position = undefined;
+      ov.isFaceDown = false;
+      ov.setTurn = undefined;
+      ov.summonedTurn = undefined;
+      ov.hasAttacked = false;
+      ov.hasChangedPosition = false;
+      ov.atkModifier = 0;
+      ov.defModifier = 0;
+      ov.tempAtkModifier = 0;
+      ov.tempDefModifier = 0;
+      ov.equippedToId = undefined;
+      ov.effectUsedTurn = undefined;
+      delete ov.usedEffects;
+      ov.currentAttack = catalog[ov.definitionId]?.attack ?? 0;
+      ov.currentDefense = catalog[ov.definitionId]?.defense ?? 0;
+    };
+
     for (const { card, ref } of materials) {
       if (ref.zone === 'EMZ') {
         state.emz[ref.index] = null;
       } else {
         player.board[ref.index] = null;
       }
-      card.slotIndex = undefined;
-      card.position = undefined;
-      card.atkModifier = 0;
-      card.defModifier = 0;
-      card.currentAttack = catalog[card.definitionId]?.attack ?? 0;
-      card.currentDefense = catalog[card.definitionId]?.defense ?? 0;
+      const nested = card.overlays.splice(0, card.overlays.length);
+      for (const ov of nested) {
+        resetOverlay(ov);
+        xyz.overlays.push(ov);
+      }
+      resetOverlay(card);
       xyz.overlays.push(card);
+    }
+
+    if (isAltOverlay) {
+      player.optUsed ??= {};
+      player.optUsed[`alt_xyz:${def.id}`] = state.turnNumber;
     }
 
     player.extraDeck.splice(extraIdx, 1);
@@ -1164,6 +1205,7 @@ export function dispatchCommand(
       return { state, events };
     }
 
+    let targetCard: CardInstance | null = null;
     const enemyRefs = listControlledMonsterRefs(state, opp.id);
     if (enemyRefs.length === 0) {
       opp.hp -= attacker.currentAttack;
@@ -1177,6 +1219,7 @@ export function dispatchCommand(
       const targetRef = findEnemyMonsterRef(state, opp.id, command.targetId, command.targetSlot);
       if (!targetRef) throw new Error('Must target an enemy monster');
       const target = getCardAtRef(state, targetRef)!;
+      targetCard = target;
 
       if (target.isFaceDown) {
         target.isFaceDown = false;
@@ -1208,6 +1251,13 @@ export function dispatchCommand(
           events.push({ type: 'DAMAGE_DEALT', targetPlayerId: player.id, amount: diff, source: 'BATTLE' });
         }
       }
+    }
+
+    if (
+      catalog[attacker.definitionId]?.monsterFrame === 'XYZ' ||
+      (targetCard !== null && catalog[targetCard.definitionId]?.monsterFrame === 'XYZ')
+    ) {
+      state.xyzBattledTurn = state.turnNumber;
     }
 
     recalculateBoardStats(state, catalog);

@@ -40,7 +40,7 @@ export const ClientCommandSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('XYZ_SUMMON'),
     instanceId: z.string().min(1).max(64),
-    materialIds: z.array(z.string().min(1).max(64)).length(2),
+    materialIds: z.array(z.string().min(1).max(64)).min(1).max(2),
     emzIndex: z.number().int().min(0).max(1),
     position: MonsterPositionSchema,
   }),

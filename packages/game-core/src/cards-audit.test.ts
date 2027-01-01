@@ -359,7 +359,17 @@ describe('Card Pool Audit', () => {
         } else {
           const matchingMain = mainLevelCounts.get(rank) ?? 0;
           if (matchingMain === 0) {
-            warnings.push(`${id} (Rank ${rank}, needs 2x Lv${rank}): 0 Main Deck monsters at Lv${rank}`);
+            const hasAltRoute =
+              asStr(card.altXyzOverlay) === 'ANY_XYZ_AFTER_BATTLE' &&
+              Object.entries(MERGED_POOL).some(
+                ([otherId, other]) =>
+                  otherId !== id &&
+                  asStr(other.monsterFrame) === 'XYZ' &&
+                  (mainLevelCounts.get(asNum(other.rank) ?? -1) ?? 0) > 0
+              );
+            if (!hasAltRoute) {
+              warnings.push(`${id} (Rank ${rank}, needs 2x Lv${rank}): 0 Main Deck monsters at Lv${rank}`);
+            }
           }
         }
       }
