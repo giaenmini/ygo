@@ -44,7 +44,7 @@ export function matchesFilter(
   if (filter.monsterType && !includesOneOrMany(filter.monsterType, def.monsterType)) return false;
   if (
     filter.archetypesAny &&
-    !filter.archetypesAny.some((tag) => def.archetypes?.includes(tag))
+    !filter.archetypesAny.some((tag) => def.archetypes?.some((t) => t.toLowerCase() === tag.toLowerCase()))
   ) {
     return false;
   }

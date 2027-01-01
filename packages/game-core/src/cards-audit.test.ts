@@ -484,4 +484,23 @@ describe('Card Pool Audit', () => {
     }
     expect(issues, `Render errors (${issues.length}):\n${issues.join('\n')}`).toEqual([]);
   });
+
+  it('has consistent archetype casing across all cards', () => {
+    const seen = new Map<string, Set<string>>();
+    for (const [, card] of Object.entries(MERGED_POOL)) {
+      const archList = asArr(card.archetypes);
+      if (!archList) continue;
+      for (const raw of archList) {
+        if (typeof raw !== 'string') continue;
+        const key = raw.toLowerCase();
+        const set = seen.get(key) ?? new Set<string>();
+        set.add(raw);
+        seen.set(key, set);
+      }
+    }
+    const conflicts = Array.from(seen.entries())
+      .filter(([, variants]) => variants.size > 1)
+      .map(([key, variants]) => `'${key}': ${Array.from(variants).sort().join(' vs ')}`);
+    expect(conflicts, `Archetype casing conflicts:\n${conflicts.join('\n')}`).toEqual([]);
+  });
 });
