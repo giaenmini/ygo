@@ -1,0 +1,47 @@
+.mr-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  background: #111827;
+  border: 1px solid rgba(194, 160, 97, 0.45);
+  font-family: var(--yk-ui, Barlow, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.mr-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #d7deeb;
+  letter-spacing: 0.02em;
+}
+
+.mr-values {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mr-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  background: #0d1422;
+  border: 1px solid rgba(174, 185, 208, 0.24);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mr-pill.is-gold {
+  border-color: rgba(194, 160, 97, 0.56);
+  color: #f0dfa9;
+}
+
+.mr-pill.is-diamond {
+  border-color: rgba(137, 184, 212, 0.52);
+  color: #cce3f2;
+}

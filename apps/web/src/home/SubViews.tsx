@@ -1,3 +1,5 @@
+import { useEconomy } from './economyStore';
+import { DailyEventsSection } from './DailyEventsSection';
 import './card-frame.css';
 import { useEffect, useMemo, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
@@ -636,6 +638,8 @@ export function EventsView({
   onStartMatch: () => void;
   onBack: () => void;
 }) {
+  const economy = useEconomy();
+  const deckCap = MAX_CUSTOM_DECKS + economy.bonusDeckSlots;
   const stats = useMemo(() => getPoolStats(), []);
 
   return (
@@ -651,6 +655,7 @@ export function EventsView({
       </div>
 
       <div className="ah-events-scroll">
+        <DailyEventsSection />
         <div className="ah-event-hero">
           <div className="ah-event-art">
             <img src={getCardArtSrc('red_dragon_archfiend')} alt="Red Dragon Archfiend" />
@@ -711,7 +716,7 @@ export function EventsView({
             <span className="ah-timeline-num">03 · DECK BUILDER</span>
             <h4>Tự Ghép 40–60 Lá</h4>
             <p className="ah-muted">
-              Lưu đến {MAX_CUSTOM_DECKS} bộ tự ghép và kiểm tra hợp lệ trực tiếp trên server.
+              Lưu đến {deckCap} bộ tự ghép và kiểm tra hợp lệ trực tiếp trên server.
             </p>
           </article>
         </div>

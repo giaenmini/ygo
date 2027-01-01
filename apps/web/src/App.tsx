@@ -21,6 +21,9 @@ import { getCardArtUrl } from './lib/cardArt';
 import { useGameStore } from './store';
 import { resolveCustomAceId } from './home/customDecks';
 import { getDeckInfo } from './home/homeData';
+import { resolveArenaSkinTheme } from './home/arenaSkins';
+import { MatchRewardChip } from './home/MatchRewardChip';
+import { useProfile } from './home/profileStore';
 import type { LogEntry } from './store';
 import { BattleFx, LpValue } from './BattleFx';
 import { ArenaStage } from './vfx/ArenaStage';
@@ -1011,6 +1014,17 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
   const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
   const [bgmOn, setBgmOn] = useState(() => isBgmEnabled());
   const openingDrawDone = useGameStore((s) => s.openingDrawDone);
+  const profile = useProfile();
+  const arenaSkin = resolveArenaSkinTheme(profile.activeSkinId);
+  const arenaSkinStyle = {
+    '--arena-skin-bg': arenaSkin.bg,
+    '--arena-skin-line': arenaSkin.line,
+    '--arena-skin-slot': arenaSkin.slot,
+    '--arena-skin-surface': arenaSkin.surface,
+    '--arena-skin-emz': arenaSkin.emz,
+    '--arena-skin-center': arenaSkin.centerLine,
+    '--arena-skin-accent': arenaSkin.accent,
+  } as CSSProperties;
 
   const myDeck = customDecks.find((d) => d.id === activeCustomDeckId);
   const myAceId = myDeck ? resolveCustomAceId(myDeck) : getDeckInfo(deckId).aceId;
@@ -1621,7 +1635,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
   return (
     <div className="arena-layout">
       <BattleFx snapshot={snapshot} />
-      <div className="arena-main">
+      <div className="arena-main" data-arena-skin={arenaSkin.id} style={arenaSkinStyle}>
         <ArenaStage snapshot={snapshot} />
         <header className="hud-bar hud-top">
           <div className="hud-identity">
@@ -2507,6 +2521,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             <h2>{snapshot.winnerId === snapshot.self.id ? 'CHIẾN THẮNG' : 'THẤT BẠI'}</h2>
             <p className="muted-text">{formatWinReason(snapshot.winReason)}</p>
             <p className="result-lp">LP {snapshot.self.hp} : {snapshot.opponent.hp}</p>
+            <MatchRewardChip />
             <button
               type="button"
               className="btn btn-primary"

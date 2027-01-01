@@ -33,11 +33,18 @@ import {
   WaitingRoomOverlay,
 } from './HomeModals';
 import { CollectionView, DecksView, EventsView } from './SubViews';
+import { CurrencyBar } from './CurrencyBar';
+import { useEconomy } from './economyStore';
+import { useClaimableEventsCount } from './DailyEventsSection';
+import { ProfileView } from './ProfileView';
+import { ShopView } from './ShopView';
+import { getFrameConfig } from './profileRegistry';
+import { useProfile } from './profileStore';
 import './home.css';
 import './deck-builder.css';
 import './game-hub.css';
 
-type HubPage = 'HOME' | 'DECKS' | 'BUILDER' | 'COLLECTION' | 'EVENTS';
+type HubPage = 'HOME' | 'DECKS' | 'BUILDER' | 'COLLECTION' | 'EVENTS' | 'PROFILE' | 'SHOP';
 type HubModal = 'NONE' | 'PRIVATE' | 'BOT' | 'RULES' | 'SETTINGS' | 'HISTORY';
 
 function initialsOf(name: string): string {
@@ -132,11 +139,18 @@ export function HomeHub() {
     ? customDecks.find((d) => d.id === activeCustomDeckId) ?? null
     : null;
   const activeDeckName = activeCustomDeck ? activeCustomDeck.name : presetDeck.name;
+  const economy = useEconomy();
+  const deckCap = MAX_CUSTOM_DECKS + economy.bonusDeckSlots;
+  const claimableEvents = useClaimableEventsCount();
+  const profile = useProfile();
+  const profileFrame = getFrameConfig(profile.frameId);
+  const sealStroke = profile.frameId === 'brass' ? 'url(#gh-seal-gold)' : profileFrame.border;
   const [savedName, setSavedName] = useState('');
   const activeMainCount = activeCustomDeck ? activeCustomDeck.mainIds.length : presetDeck.mainIds.length;
   const activeExtraCount = activeCustomDeck ? activeCustomDeck.extraIds.length : presetDeck.extraIds.length;
   const activeDeckCount = `${activeMainCount} + ${activeExtraCount} Extra`;
   const activeAceId = activeCustomDeck ? resolveCustomAceId(activeCustomDeck) : presetDeck.aceId;
+  const sealAvatarId = profile.avatarCardId || activeAceId;
   const totalCards = Object.keys(STARTER_CARDS).length;
 
   useEffect(() => {
@@ -203,7 +217,7 @@ export function HomeHub() {
   };
 
   const openNewBuilder = () => {
-    if (customDecks.length < MAX_CUSTOM_DECKS) {
+    if (customDecks.length < deckCap) {
       setBuilderSeed({
         name: 'Bộ bài mới',
         aceId: '',
@@ -235,6 +249,9 @@ export function HomeHub() {
         return;
       case 'EVENTS':
         setPage('EVENTS');
+        return;
+      case 'SHOP':
+        setPage('SHOP');
         return;
     }
   };
@@ -381,7 +398,7 @@ export function HomeHub() {
 
         <header className="gh-topbar">
           <div className="gh-hud-left">
-            <button type="button" className="gh-seal" onClick={() => setModal('SETTINGS')} title="Đổi tên hiển thị & cài đặt">
+            <button type="button" className="gh-seal" onClick={() => setPage('PROFILE')} title="Mở hồ sơ Duelist">
               <svg className="gh-seal-crest" viewBox="0 0 100 114" aria-hidden="true">
                 <defs>
                   <clipPath id="gh-seal-clip">
@@ -393,9 +410,9 @@ export function HomeHub() {
                     <stop offset="1" stopColor="#f2d388" />
                   </linearGradient>
                 </defs>
-                <polygon points="50,3 96,30 96,84 50,111 4,84 4,30" fill="#0e1628" stroke="url(#gh-seal-gold)" strokeWidth="4" />
-                <image href={getCardArtSrc(activeAceId)} x="10" y="10" width="80" height="94" preserveAspectRatio="xMidYMid slice" clipPath="url(#gh-seal-clip)" />
-                <polygon points="50,12 88,34 88,80 50,102 12,80 12,34" fill="none" stroke="url(#gh-seal-gold)" strokeWidth="2" />
+                <polygon points="50,3 96,30 96,84 50,111 4,84 4,30" fill="#0e1628" stroke={sealStroke} strokeWidth="4" />
+                <image href={getCardArtSrc(sealAvatarId)} x="10" y="10" width="80" height="94" preserveAspectRatio="xMidYMid slice" clipPath="url(#gh-seal-clip)" />
+                <polygon points="50,12 88,34 88,80 50,102 12,80 12,34" fill="none" stroke={sealStroke} strokeWidth="2" />
                 <path d="M4 30l8 4M96 30l-8 4M4 84l8-4M96 84l-8-4M50 3v9" stroke="url(#gh-seal-gold)" strokeWidth="2" />
                 <polygon className={connected ? 'gh-seal-gem is-on' : 'gh-seal-gem'} points="50,89 62,101 50,113 38,101" />
                 <path className={connected ? 'gh-seal-star is-on' : 'gh-seal-star'} d="M50 94l1.9 4.4 4.8.4-3.6 3.2 1.1 4.7-4.2-2.5-4.2 2.5 1.1-4.7-3.6-3.2 4.8-.4z" />
@@ -418,6 +435,7 @@ export function HomeHub() {
           </div>
 
           <div className="gh-hud-right">
+            <CurrencyBar variant="lobby" onOpenShop={() => setPage('SHOP')} />
             <div className="gh-stat-pills">
               <span className={`gh-pill gh-pill-status ${connected ? 'is-on' : 'is-off'}`}>
                 <span className={`gh-dot ${connected ? 'is-on' : ''}`} />
@@ -488,12 +506,19 @@ export function HomeHub() {
         <div className="ah-brand">
           <button
             type="button"
-            className="ah-profile-btn"
-            onClick={() => setModal('SETTINGS')}
-            title="Đổi tên hiển thị"
+            className={`ah-profile-btn ${page === 'PROFILE' ? 'is-active' : ''}`}
+            onClick={() => setPage('PROFILE')}
+            title="Mở hồ sơ Duelist"
           >
-            <span className="ah-avatar">
-              <span>{initialsOf(playerName)}</span>
+            <span
+              className="ah-avatar pf-mini-avatar"
+              style={{ '--pf-mini-border': profileFrame.border } as React.CSSProperties}
+            >
+              {sealAvatarId ? (
+                <img src={getCardArtSrc(sealAvatarId)} alt="" />
+              ) : (
+                <span>{initialsOf(playerName)}</span>
+              )}
             </span>
             <span className="ah-profile-meta">
               <strong>{playerName || 'Duelist'}</strong>
@@ -530,6 +555,14 @@ export function HomeHub() {
             onClick={() => setPage('EVENTS')}
           >
             Sự kiện
+            {claimableEvents > 0 && <span className="ev-nav-badge">{claimableEvents}</span>}
+          </button>
+          <button
+            type="button"
+            className={`ah-nav-link ${page === 'SHOP' ? 'is-active' : ''}`}
+            onClick={() => setPage('SHOP')}
+          >
+            Cửa hàng
           </button>
           <button
             type="button"
@@ -539,6 +572,7 @@ export function HomeHub() {
             Luật
           </button>
         </nav>
+        <CurrencyBar variant="compact" onOpenShop={() => setPage('SHOP')} />
 
         <div className="ah-top-right">
           <span className={`ah-status ${connected ? 'is-on' : 'is-off'}`}>
@@ -612,6 +646,31 @@ export function HomeHub() {
               setBuilderSeed(null);
               setPage('DECKS');
             }}
+          />
+        )}
+
+        {page === 'PROFILE' && (
+          <ProfileView
+            playerName={playerName}
+            activeDeckId={deckId}
+            activeCustomDeckId={activeCustomDeckId}
+            customDecks={customDecks}
+            onBack={() => setPage('HOME')}
+            onOpenDecks={() => setPage('DECKS')}
+            onOpenSettings={() => setModal('SETTINGS')}
+            onStartBot={() => {
+              setPage('HOME');
+              setModal('BOT');
+            }}
+          />
+        )}
+
+        {page === 'SHOP' && (
+          <ShopView
+            customDeckCount={customDecks.length}
+            onBack={() => setPage('HOME')}
+            onOpenProfile={() => setPage('PROFILE')}
+            onOpenDecks={() => setPage('DECKS')}
           />
         )}
 

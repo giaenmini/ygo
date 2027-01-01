@@ -25,6 +25,13 @@ import {
   toCustomDeckPayload,
 } from './home/customDecks';
 import type { CustomDeck } from './home/customDecks';
+import { getEconomySnapshot } from './home/economyStore';
+import {
+  beginMatchTracking,
+  ensureMatchTrackingOnReconnect,
+  markPendingMatchMode,
+  trackMatchStateUpdate,
+} from './home/matchTracker';
 
 type ConnectionStatus = 'DISCONNECTED' | 'CONNECTING' | 'CONNECTED';
 type LobbyPhase = 'LOBBY' | 'QUEUED' | 'WAITING_ROOM' | 'IN_MATCH';
@@ -313,6 +320,18 @@ export const useGameStore = create<GameStore>((set, get) => {
           openingDrawDone: isReducedMotion(),
           openingDrawSeq: get().openingDrawSeq + 1,
         });
+        const startState = get();
+        beginMatchTracking({
+          roomCode: msg.roomCode,
+          playerId: msg.playerId,
+          opponentName: msg.opponentName,
+          events: msg.events,
+          snapshot: msg.snapshot,
+          deckId: startState.deckId,
+          activeCustomDeck: startState.activeCustomDeckId
+            ? startState.customDecks.find((d) => d.id === startState.activeCustomDeckId) ?? null
+            : null,
+        });
       } else if (msg.type === 'RECONNECTED') {
         const stored = readSession();
         if (stored) {
@@ -331,6 +350,17 @@ export const useGameStore = create<GameStore>((set, get) => {
           logs: [{ id: logSeq, text: 'Đã khôi phục kết nối vào trận đấu' }],
           errorMessage: null,
           openingDrawDone: true,
+        });
+        const reState = get();
+        ensureMatchTrackingOnReconnect({
+          roomCode: msg.roomCode,
+          playerId: msg.playerId,
+          opponentName: msg.opponentName,
+          snapshot: msg.snapshot,
+          deckId: reState.deckId,
+          activeCustomDeck: reState.activeCustomDeckId
+            ? reState.customDecks.find((d) => d.id === reState.activeCustomDeckId) ?? null
+            : null,
         });
       } else if (msg.type === 'STATE_UPDATE') {
         const current = get();
@@ -366,6 +396,12 @@ export const useGameStore = create<GameStore>((set, get) => {
           turnDeadline: msg.turnDeadline,
           snapshot: msg.snapshot,
           logs: [...added.reverse(), ...current.logs].slice(0, 60),
+        });
+        trackMatchStateUpdate({
+          playerId: myId,
+          opponentName: current.opponentName,
+          events: msg.events,
+          snapshot: msg.snapshot,
         });
       } else if (msg.type === 'OPPONENT_CONNECTION') {
         set({
@@ -471,8 +507,9 @@ export const useGameStore = create<GameStore>((set, get) => {
       }
       const current = get().customDecks;
       const idx = current.findIndex((d) => d.id === deck.id);
-      if (idx < 0 && current.length >= MAX_CUSTOM_DECKS) {
-        showError(`Đã đạt giới hạn ${MAX_CUSTOM_DECKS} bộ tự ghép`);
+      const deckCap = MAX_CUSTOM_DECKS + getEconomySnapshot().bonusDeckSlots;
+      if (idx < 0 && current.length >= deckCap) {
+        showError(`Đã đạt giới hạn ${deckCap} bộ tự ghép`);
         return false;
       }
       const next =
@@ -518,6 +555,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     connect: () => openSocket(),
 
     joinQueue: () => {
+      markPendingMatchMode('pvp');
       const name = get().playerName.trim() || 'Duelist';
       sendRaw({ type: 'JOIN_QUEUE', playerName: name, ...buildDeckArgs() });
     },
@@ -527,16 +565,19 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
 
     startBot: (botDeckId = 'RANDOM') => {
+      markPendingMatchMode('bot');
       const name = get().playerName.trim() || 'Duelist';
       sendRaw({ type: 'START_BOT', playerName: name, ...buildDeckArgs(), botDeckId });
     },
 
     createRoom: () => {
+      markPendingMatchMode('pvp');
       const name = get().playerName.trim() || 'Duelist';
       sendRaw({ type: 'CREATE_ROOM', playerName: name, ...buildDeckArgs() });
     },
 
     joinRoom: (code) => {
+      markPendingMatchMode('pvp');
       const trimmed = code.trim().toUpperCase();
       if (!trimmed) {
         showError('Nhập mã phòng trước khi vào');

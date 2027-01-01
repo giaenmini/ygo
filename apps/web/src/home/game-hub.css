@@ -1050,3 +1050,10 @@ button.gh-pill:hover {
   .gh-seal-body { min-width: 140px; padding-block: 5px; }
   .gh-seal-meta { display: none; }
 }
+
+/* shop-dock-gap */
+@media (max-width: 900px) {
+  .gh-dock-actions {
+    gap: clamp(8px, 1.6vw, 18px);
+  }
+}

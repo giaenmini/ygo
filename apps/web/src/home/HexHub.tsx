@@ -6,7 +6,8 @@ export type HexActionId =
   | 'BOT'
   | 'PRIVATE'
   | 'COLLECTION'
-  | 'EVENTS';
+  | 'EVENTS'
+  | 'SHOP';
 
 interface HexHubProps {
   connected: boolean;
@@ -66,6 +67,25 @@ function EventIcon() {
   );
 }
 
+function ShopIcon() {
+  return (
+    <svg viewBox="0 0 48 48" fill="none" stroke="url(#yk-au-shop)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <defs>
+        <linearGradient id="yk-au-shop" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="44">
+          <stop stopColor="#fff1c2" />
+          <stop offset="0.55" stopColor="#d4ae5a" />
+          <stop offset="1" stopColor="#8a6428" />
+        </linearGradient>
+      </defs>
+      <path d="M12 7h24l5 11a4.25 3 0 0 1 -8.5 0a4.25 3 0 0 1 -8.5 0a4.25 3 0 0 1 -8.5 0a4.25 3 0 0 1 -8.5 0z" fill="url(#yk-au-shop)" fillOpacity="0.28" />
+      <path d="M18 7l-2.5 11M24 7v11M30 7l2.5 11" />
+      <path d="M10 20.5V40M38 20.5V40M6 40h36" />
+      <path d="M16 40V26h16v14" />
+      <path d="M24 29l3.5 4-3.5 4-3.5-4z" fill="url(#yk-au-shop)" stroke="none" />
+    </svg>
+  );
+}
+
 const HEX_POINTS = '25,1 75,1 99,43.3 75,85.6 25,85.6 1,43.3';
 
 function HexCell({ slot, title, note, disabled, onClick, children }: { slot: string; title: string; note: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
@@ -121,6 +141,7 @@ export function LobbyActions({ connected, totalCards, onAction }: Omit<HexHubPro
     { id: 'BOT', label: 'Đấu Bot', icon: <BotIcon />, off: !connected },
     { id: 'COLLECTION', label: 'Thư Viện', icon: <LibraryIcon />, off: false },
     { id: 'EVENTS', label: 'Sự Kiện', icon: <EventIcon />, off: false },
+    { id: 'SHOP', label: 'Cửa Hàng', icon: <ShopIcon />, off: false },
   ] as const;
   return (
     <nav className="gh-dock-actions" aria-label="Chế độ khác">
