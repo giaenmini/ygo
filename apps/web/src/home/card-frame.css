@@ -1,0 +1,624 @@
+.cf-frame-normal {
+  --cf-a: #d2b16e;
+  --cf-b: #a88443;
+  --cf-rim: #ead3a2;
+  --cf-rim-soft: #bfa269;
+  --cf-ink: #1c1407;
+  --cf-sub-bg: rgba(28, 20, 7, 0.14);
+  --cf-art-rim: #e6cc93;
+  --cf-stat-tag: #5d4319;
+}
+
+.cf-frame-effect {
+  --cf-a: #cb804b;
+  --cf-b: #9b562b;
+  --cf-rim: #e8c09c;
+  --cf-rim-soft: #be865b;
+  --cf-ink: #1d1007;
+  --cf-sub-bg: rgba(29, 16, 7, 0.16);
+  --cf-art-rim: #e3bb93;
+  --cf-stat-tag: #6a3312;
+}
+
+.cf-frame-fusion {
+  --cf-a: #8f67b3;
+  --cf-b: #613f82;
+  --cf-rim: #d3bce8;
+  --cf-rim-soft: #9d7dc0;
+  --cf-ink: #faf5ee;
+  --cf-sub-bg: rgba(15, 9, 24, 0.28);
+  --cf-art-rim: #d9c5ec;
+  --cf-stat-tag: #4d2c70;
+}
+
+.cf-frame-synchro {
+  --cf-a: #e4e1d8;
+  --cf-b: #b9b4a7;
+  --cf-rim: #f4f1ea;
+  --cf-rim-soft: #cac5b8;
+  --cf-ink: #1d1c19;
+  --cf-sub-bg: rgba(29, 28, 25, 0.1);
+  --cf-art-rim: #d7d2c5;
+  --cf-stat-tag: #44423b;
+}
+
+.cf-frame-xyz {
+  --cf-a: #313542;
+  --cf-b: #171922;
+  --cf-rim: #c9b47e;
+  --cf-rim-soft: #7f7357;
+  --cf-ink: #f5f0e3;
+  --cf-sub-bg: rgba(255, 255, 255, 0.08);
+  --cf-art-rim: #cbb680;
+  --cf-stat-tag: #2c2f3b;
+}
+
+.cf-frame-spell {
+  --cf-a: #2d8f7f;
+  --cf-b: #1c6256;
+  --cf-rim: #a9ddd3;
+  --cf-rim-soft: #5ea89b;
+  --cf-ink: #f2fbf9;
+  --cf-sub-bg: rgba(9, 32, 28, 0.28);
+  --cf-art-rim: #b4dfd7;
+  --cf-stat-tag: #145247;
+}
+
+.cf-frame-field {
+  --cf-a: #38835d;
+  --cf-b: #23583d;
+  --cf-rim: #b6dfc7;
+  --cf-rim-soft: #6ba887;
+  --cf-ink: #f2fbf5;
+  --cf-sub-bg: rgba(9, 30, 19, 0.28);
+  --cf-art-rim: #bde0cb;
+  --cf-stat-tag: #184d33;
+}
+
+.cf-frame-trap {
+  --cf-a: #a64a78;
+  --cf-b: #742d51;
+  --cf-rim: #e2b5cb;
+  --cf-rim-soft: #b67293;
+  --cf-ink: #fcf3f7;
+  --cf-sub-bg: rgba(34, 9, 22, 0.28);
+  --cf-art-rim: #e3bad0;
+  --cf-stat-tag: #6e1f47;
+}
+
+#root .ah-subview .ah-card-grid,
+#root .ah-subview:has(.ah-lib-layout) .ah-scroll-pane .ah-card-grid,
+#root .ah-subview:has(.ah-decks-layout) .ah-card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 9px;
+  padding: 4px 6px 14px 2px;
+}
+
+#root .dbx {
+  --card: 124px;
+}
+
+#root .ah-subview .ah-card-tile.cf-card,
+#root .ah-subview:has(.ah-lib-layout) .ah-card-tile.cf-card[class*="cf-frame-"],
+#root .ah-subview:has(.ah-decks-layout) .ah-card-tile.cf-card[class*="cf-frame-"],
+#root .dbx .dbx-card .dbx-face,
+#root .db-drag-ghost.cf-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  padding: 4px;
+  gap: 3px;
+  border: 1.5px solid var(--cf-rim-soft, #bfa269);
+  border-radius: 6px;
+  clip-path: none;
+  overflow: visible;
+  background: linear-gradient(180deg, var(--cf-a, #c99a55) 0%, var(--cf-b, #9c743a) 100%);
+  color: var(--cf-ink, #1b1206);
+  text-align: left;
+  font-family: var(--yk-ui, inherit);
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.34),
+    0 4px 10px rgba(0, 0, 0, 0.36);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+
+#root .ah-subview .ah-card-tile.cf-card.cf-frame-xyz,
+#root .ah-subview:has(.ah-lib-layout) .ah-card-tile.cf-card.cf-frame-xyz,
+#root .ah-subview:has(.ah-decks-layout) .ah-card-tile.cf-card.cf-frame-xyz,
+#root .dbx .dbx-card.cf-frame-xyz .dbx-face,
+#root .db-drag-ghost.cf-card.cf-frame-xyz {
+  background:
+    radial-gradient(circle at 22% 18%, rgba(255, 240, 200, 0.08) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 78% 72%, rgba(255, 240, 200, 0.07) 0 1px, transparent 1.5px),
+    linear-gradient(180deg, var(--cf-a) 0%, var(--cf-b) 100%);
+}
+
+#root .ah-subview .ah-card-tile.cf-card.is-ace,
+#root .ah-subview:has(.ah-lib-layout) .ah-card-tile.cf-card[class*="cf-frame-"].is-ace,
+#root .ah-subview:has(.ah-decks-layout) .ah-card-tile.cf-card[class*="cf-frame-"].is-ace {
+  border-color: #f0cf72;
+}
+
+#root .ah-subview .ah-card-tile.cf-card:hover,
+#root .ah-subview:has(.ah-lib-layout) .ah-card-tile.cf-card[class*="cf-frame-"]:hover,
+#root .ah-subview:has(.ah-decks-layout) .ah-card-tile.cf-card[class*="cf-frame-"]:hover,
+#root .dbx .dbx-card:hover .dbx-face {
+  content-visibility: visible;
+  transform: translateY(-3px);
+  border-color: var(--cf-rim);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.32),
+    0 9px 18px rgba(0, 0, 0, 0.48);
+}
+
+#root .ah-subview .ah-card-tile.cf-card.is-selected,
+#root .ah-subview:has(.ah-lib-layout) .ah-card-tile.cf-card[class*="cf-frame-"].is-selected,
+#root .ah-subview:has(.ah-decks-layout) .ah-card-tile.cf-card[class*="cf-frame-"].is-selected,
+#root .dbx .dbx-card.is-selected .dbx-face {
+  content-visibility: visible;
+  border-color: var(--yk-focus, #f0cf72);
+  box-shadow:
+    0 0 0 1.5px var(--yk-focus, #f0cf72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 10px 20px rgba(0, 0, 0, 0.56);
+}
+
+#root .ah-subview .ah-card-tile.cf-card.is-maxed,
+#root .ah-subview:has(.ah-lib-layout) .ah-card-tile.cf-card[class*="cf-frame-"].is-maxed,
+#root .ah-subview:has(.ah-decks-layout) .ah-card-tile.cf-card[class*="cf-frame-"].is-maxed {
+  opacity: 1;
+  filter: grayscale(0.82) brightness(0.66);
+}
+
+#root .db-drag-ghost.cf-card {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 90;
+  width: 124px;
+  margin: 0;
+  pointer-events: none;
+  cursor: default;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.62);
+}
+
+#root .db-drag-ghost.cf-card.is-over {
+  border-color: #93dfb7;
+  box-shadow: 0 0 0 1.5px #93dfb7, 0 14px 28px rgba(0, 0, 0, 0.62);
+}
+
+#root .db-drag-ghost.cf-card.is-full {
+  border-color: #e05a54;
+  box-shadow: 0 0 0 1.5px #e05a54, 0 14px 28px rgba(0, 0, 0, 0.62);
+}
+
+.cf-drag-full {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  padding: 2px 4px;
+  border-radius: 2px;
+  border: 1px solid #e05a54;
+  background: rgba(58, 29, 36, 0.92);
+  color: #f6b8bf;
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 800;
+}
+
+#root .dbx .dbx-grid .dbx-card {
+  aspect-ratio: auto;
+}
+
+#root .dbx .dbx-grid .dbx-face {
+  height: auto;
+}
+
+#root .dbx .dbx-strip .dbx-card {
+  height: 100%;
+  aspect-ratio: 0.7;
+}
+
+#root .dbx .dbx-strip .dbx-face {
+  height: 100%;
+}
+
+.cf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  min-height: 18px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--cf-sub-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.14);
+}
+
+.cf-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--cf-ink);
+}
+
+.cf-emblem {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--cf-ink);
+}
+
+.cf-emblem svg {
+  width: 9px;
+  height: 9px;
+}
+
+.cf-sub {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  height: 13px;
+  padding: 0 2px;
+}
+
+.cf-sub.is-rank {
+  justify-content: flex-start;
+}
+
+.cf-stars {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.cf-star {
+  position: relative;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f7b454 0%, #c9581a 68%, #7d2d0c 100%);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.55);
+}
+
+.cf-star::before {
+  content: '';
+  position: absolute;
+  inset: 1.5px;
+  background: #fff2b8;
+  clip-path: polygon(
+    50% 6%,
+    63% 35%,
+    95% 38%,
+    71% 59%,
+    78% 91%,
+    50% 74%,
+    22% 91%,
+    29% 59%,
+    5% 38%,
+    37% 35%
+  );
+}
+
+.cf-sub.is-rank .cf-star {
+  background: radial-gradient(circle at 35% 30%, #3a3d49 0%, #14161e 78%);
+  box-shadow: 0 0 0 0.6px rgba(212, 185, 114, 0.85);
+}
+
+.cf-sub.is-rank .cf-star::before {
+  background: #f2cf6c;
+}
+
+.cf-sub.is-tuner .cf-star {
+  box-shadow: 0 0 0 0.7px #2a9d86;
+}
+
+.cf-sub.is-dense .cf-stars {
+  gap: 0.5px;
+}
+
+.cf-sub.is-dense .cf-star {
+  width: 7.5px;
+  height: 7.5px;
+}
+
+.cf-tuner-tag {
+  margin-right: auto;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: rgba(15, 28, 25, 0.78);
+  color: #b7efe2;
+  font-size: 7.5px;
+  font-weight: 800;
+  line-height: 11px;
+  letter-spacing: 0.04em;
+}
+
+.cf-sub-label {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cf-ink);
+  opacity: 0.9;
+}
+
+.cf-compact-lv {
+  display: none;
+  font-size: 9px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--cf-ink);
+}
+
+.cf-art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1.5px solid var(--cf-art-rim);
+  border-radius: 2px;
+  background: #0c1018;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.72),
+    0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+#root .dbx .dbx-strip .cf-art {
+  flex: 1 1 auto;
+  aspect-ratio: auto;
+}
+
+.cf-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+#root .ah-card-tile.cf-card .db-ace-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: rgba(11, 16, 27, 0.86);
+  border: 1px solid #d7b25f;
+  color: #f3d279;
+  font-size: 9px;
+  line-height: 14px;
+}
+
+#root .ah-card-tile.cf-card .ah-tile-qty {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 0 5px;
+  border-radius: 2px;
+  background: rgba(11, 16, 27, 0.9);
+  border: 1px solid rgba(240, 207, 114, 0.55);
+  color: #f5efe0;
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 15px;
+}
+
+.cf-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid rgba(112, 84, 34, 0.72);
+  border-radius: 2px;
+  background: linear-gradient(180deg, #f5ecd6 0%, #e6d7b4 100%);
+  color: #1b1206;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-stat-pair {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cf-stat-pair small {
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.cf-stat-pair.is-atk small {
+  color: #9c1f16;
+}
+
+.cf-stat-pair.is-def small {
+  color: #14468f;
+}
+
+.cf-stat-pair strong {
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  color: #1b1206;
+}
+
+.cf-stat-sep {
+  flex: none;
+  width: 1px;
+  height: 11px;
+  background: rgba(112, 84, 34, 0.38);
+}
+
+.cf-stat-kind {
+  width: 100%;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cf-stat-tag);
+}
+
+#root .dbx .dbx-card .dbx-count {
+  left: 7px;
+  bottom: 31px;
+  padding: 1px 5px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(10, 14, 24, 0.88);
+  color: #f4efe0;
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+#root .dbx .dbx-card .dbx-plus {
+  right: 6px;
+  bottom: 29px;
+  width: 26px;
+  height: 26px;
+  border-radius: 3px;
+  clip-path: none;
+  border: 1px solid rgba(255, 240, 200, 0.35);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  font-size: 18px;
+}
+
+#root .dbx .dbx-card .dbx-plus.is-minus {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+#root .ah-inspector-art.cf-insp-art {
+  border: 2px solid var(--cf-rim-soft, #bfa269);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+#root .ah-inspector-stats.cf-insp-stats > div:first-child span {
+  color: #df7d70;
+}
+
+#root .ah-inspector-stats.cf-insp-stats > div:last-child span {
+  color: #7fb0ea;
+}
+
+#root .ah-inspector-stats.cf-insp-stats strong {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-height: 520px) {
+  #root .ah-subview .ah-card-grid,
+  #root .ah-subview:has(.ah-lib-layout) .ah-scroll-pane .ah-card-grid,
+  #root .ah-subview:has(.ah-decks-layout) .ah-card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+    gap: 5px;
+  }
+
+  #root .dbx {
+    --card: 86px;
+  }
+
+  #root .ah-subview .ah-card-tile.cf-card,
+  #root .ah-subview:has(.ah-lib-layout) .ah-card-tile.cf-card[class*="cf-frame-"],
+  #root .ah-subview:has(.ah-decks-layout) .ah-card-tile.cf-card[class*="cf-frame-"],
+  #root .dbx .dbx-card .dbx-face {
+    padding: 3px;
+    gap: 2px;
+    border-radius: 5px;
+  }
+
+  #root .ah-subview .cf-head,
+  #root .dbx .cf-head {
+    min-height: 14px;
+    padding: 0 2px;
+  }
+
+  #root .ah-subview .cf-name,
+  #root .dbx .cf-name {
+    font-size: 8.5px;
+  }
+
+  #root .ah-subview .cf-sub,
+  #root .dbx .cf-sub {
+    height: 11px;
+    justify-content: flex-start;
+  }
+
+  #root .ah-subview .cf-stars,
+  #root .ah-subview .cf-tuner-tag,
+  #root .ah-subview .cf-sub-label,
+  #root .dbx .cf-stars,
+  #root .dbx .cf-tuner-tag,
+  #root .dbx .cf-sub-label {
+    display: none;
+  }
+
+  #root .ah-subview .cf-compact-lv,
+  #root .dbx .cf-compact-lv {
+    display: inline;
+  }
+
+  #root .ah-subview .cf-stats,
+  #root .dbx .cf-stats {
+    height: 16px;
+    padding: 0 3px;
+  }
+
+  #root .ah-subview .cf-stat-pair small,
+  #root .dbx .cf-stat-pair small {
+    display: none;
+  }
+
+  #root .ah-subview .cf-stat-pair strong,
+  #root .dbx .cf-stat-pair strong {
+    font-size: 9px;
+  }
+
+  #root .ah-subview .cf-stat-kind,
+  #root .dbx .cf-stat-kind {
+    font-size: 7.5px;
+  }
+
+  #root .dbx .dbx-card .dbx-count {
+    left: 5px;
+    bottom: 24px;
+    font-size: 8.5px;
+    padding: 0 3px;
+  }
+
+  #root .dbx .dbx-card .dbx-plus {
+    right: 4px;
+    bottom: 22px;
+    width: 22px;
+    height: 22px;
+    font-size: 15px;
+  }
+}
