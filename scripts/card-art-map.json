@@ -1,56 +1,1964 @@
 {
-  "celtic_guardian": { "name": "Celtic Guardian" },
-  "kuriboh_guard": { "name": "Kuriboh" },
-  "white_stone": { "name": "The White Stone of Legend" },
-  "vorse_raider": { "name": "Vorse Raider" },
-  "dark_magician_girl": { "name": "Dark Magician Girl" },
-  "summoned_skull": { "name": "Summoned Skull" },
-  "dark_magician": { "name": "Dark Magician" },
-  "blue_eyes": { "name": "Blue-Eyes White Dragon" },
-  "alexandrite_dragon": { "name": "Alexandrite Dragon" },
-  "gemini_elf": { "name": "Gemini Elf" },
-  "luster_dragon": { "name": "Luster Dragon" },
-  "blade_knight": { "name": "Blade Knight" },
-  "solar_flare_dragon": { "name": "Solar Flare Dragon" },
-  "tune_warrior": { "name": "Tune Warrior" },
-  "frostosaurus": { "name": "Frostosaurus" },
-  "red_eyes": { "name": "Red-Eyes Black Dragon" },
-  "buster_blader": { "name": "Buster Blader" },
-  "mystical_elf": { "name": "Mystical Elf" },
-  "flamvell_guard": { "name": "Flamvell Guard" },
-  "dekoichi": { "name": "Dekoichi the Battlechanted Locomotive" },
-  "skelengel": { "name": "Skelengel" },
-  "cannon_soldier": { "name": "Cannon Soldier" },
-  "aqua_madoor": { "name": "Aqua Madoor" },
-  "zaborg_monarch": { "name": "Zaborg the Thunder Monarch" },
-  "kuraz_monarch": { "name": "Kuraz the Light Monarch" },
-  "magician_of_black_chaos": { "name": "Magician of Black Chaos" },
-  "pot_of_greed": { "name": "Pot of Greed" },
-  "axe_of_despair": { "name": "Axe of Despair" },
-  "fissure": { "name": "Fissure" },
-  "monster_reborn": { "name": "Monster Reborn" },
-  "dark_hole": { "name": "Dark Hole" },
-  "yami": { "name": "Yami" },
-  "polymerization": { "name": "Polymerization" },
-  "ookazi": { "name": "Ookazi" },
-  "dian_keto": { "name": "Dian Keto the Cure Master" },
-  "upstart_goblin": { "name": "Upstart Goblin" },
-  "smashing_ground": { "name": "Smashing Ground" },
-  "molten_destruction": { "name": "Molten Destruction" },
-  "twin_magicians": { "name": "The Dark Magicians" },
-  "skull_raider": { "name": "Skull Knight" },
-  "forest_guardian": { "name": "Celtic Guard of Noble Arms" },
-  "black_skull_dragon": { "name": "Black Skull Dragon" },
-  "twin_headed_dragon": { "name": "Twin-Headed Thunder Dragon" },
-  "rune_breaker": { "name": "Breaker the Magical Warrior" },
-  "spring_sprite": { "name": "Sylvan Princessprite" },
-  "sword_breaker": { "name": "Sword Breaker" },
-  "stone_knight": { "name": "Sentry Soldier of Stone" },
-  "azure_stone_dragon": { "name": "Azure-Eyes Silver Dragon" },
-  "red_dragon_archfiend": { "name": "Red Dragon Archfiend" },
-  "mirror_force": { "name": "Mirror Force" },
-  "trap_hole": { "name": "Trap Hole" },
-  "bottomless_trap_hole": { "name": "Bottomless Trap Hole" },
-  "acid_trap_hole": { "name": "Acid Trap Hole" },
-  "drowning_mirror_force": { "name": "Drowning Mirror Force" }
+  "celtic_guardian": {
+    "name": "Celtic Guardian"
+  },
+  "kuriboh_guard": {
+    "name": "Kuriboh"
+  },
+  "white_stone": {
+    "name": "The White Stone of Legend"
+  },
+  "vorse_raider": {
+    "name": "Vorse Raider"
+  },
+  "dark_magician_girl": {
+    "name": "Dark Magician Girl"
+  },
+  "summoned_skull": {
+    "name": "Summoned Skull"
+  },
+  "dark_magician": {
+    "name": "Dark Magician"
+  },
+  "blue_eyes": {
+    "name": "Blue-Eyes White Dragon"
+  },
+  "alexandrite_dragon": {
+    "name": "Alexandrite Dragon"
+  },
+  "gemini_elf": {
+    "name": "Gemini Elf"
+  },
+  "luster_dragon": {
+    "name": "Luster Dragon"
+  },
+  "blade_knight": {
+    "name": "Blade Knight"
+  },
+  "solar_flare_dragon": {
+    "name": "Solar Flare Dragon"
+  },
+  "tune_warrior": {
+    "name": "Tune Warrior"
+  },
+  "frostosaurus": {
+    "name": "Frostosaurus"
+  },
+  "red_eyes": {
+    "name": "Red-Eyes Black Dragon"
+  },
+  "buster_blader": {
+    "name": "Buster Blader"
+  },
+  "mystical_elf": {
+    "name": "Mystical Elf"
+  },
+  "flamvell_guard": {
+    "name": "Flamvell Guard"
+  },
+  "dekoichi": {
+    "name": "Dekoichi the Battlechanted Locomotive"
+  },
+  "skelengel": {
+    "name": "Skelengel"
+  },
+  "cannon_soldier": {
+    "name": "Cannon Soldier"
+  },
+  "aqua_madoor": {
+    "name": "Aqua Madoor"
+  },
+  "zaborg_monarch": {
+    "name": "Zaborg the Thunder Monarch"
+  },
+  "kuraz_monarch": {
+    "name": "Kuraz the Light Monarch"
+  },
+  "magician_of_black_chaos": {
+    "name": "Magician of Black Chaos"
+  },
+  "pot_of_greed": {
+    "name": "Pot of Greed"
+  },
+  "axe_of_despair": {
+    "name": "Axe of Despair"
+  },
+  "fissure": {
+    "name": "Fissure"
+  },
+  "monster_reborn": {
+    "name": "Monster Reborn"
+  },
+  "dark_hole": {
+    "name": "Dark Hole"
+  },
+  "yami": {
+    "name": "Yami"
+  },
+  "polymerization": {
+    "name": "Polymerization"
+  },
+  "ookazi": {
+    "name": "Ookazi"
+  },
+  "dian_keto": {
+    "name": "Dian Keto the Cure Master"
+  },
+  "upstart_goblin": {
+    "name": "Upstart Goblin"
+  },
+  "smashing_ground": {
+    "name": "Smashing Ground"
+  },
+  "molten_destruction": {
+    "name": "Molten Destruction"
+  },
+  "twin_magicians": {
+    "name": "The Dark Magicians"
+  },
+  "skull_raider": {
+    "name": "Skull Knight"
+  },
+  "forest_guardian": {
+    "name": "Celtic Guard of Noble Arms"
+  },
+  "black_skull_dragon": {
+    "name": "Black Skull Dragon"
+  },
+  "twin_headed_dragon": {
+    "name": "Twin-Headed Thunder Dragon"
+  },
+  "rune_breaker": {
+    "name": "Breaker the Magical Warrior"
+  },
+  "spring_sprite": {
+    "name": "Sylvan Princessprite"
+  },
+  "sword_breaker": {
+    "name": "Sword Breaker"
+  },
+  "stone_knight": {
+    "name": "Sentry Soldier of Stone"
+  },
+  "azure_stone_dragon": {
+    "name": "Azure-Eyes Silver Dragon"
+  },
+  "red_dragon_archfiend": {
+    "name": "Red Dragon Archfiend"
+  },
+  "mirror_force": {
+    "name": "Mirror Force"
+  },
+  "trap_hole": {
+    "name": "Trap Hole"
+  },
+  "bottomless_trap_hole": {
+    "name": "Bottomless Trap Hole"
+  },
+  "acid_trap_hole": {
+    "name": "Acid Trap Hole"
+  },
+  "drowning_mirror_force": {
+    "name": "Drowning Mirror Force"
+  },
+  "tuning": {
+    "name": "Tuning",
+    "ygoId": 96363153
+  },
+  "reinforcement_of_the_army": {
+    "name": "Reinforcement of the Army",
+    "ygoId": 32807846
+  },
+  "charge_of_the_light_brigade": {
+    "name": "Charge of the Light Brigade",
+    "ygoId": 94886282
+  },
+  "trade_in": {
+    "name": "Trade-In",
+    "ygoId": 38120068
+  },
+  "cards_of_consonance": {
+    "name": "Cards of Consonance",
+    "ygoId": 39701395
+  },
+  "solar_recharge": {
+    "name": "Solar Recharge",
+    "ygoId": 691925
+  },
+  "dark_world_dealings": {
+    "name": "Dark World Dealings",
+    "ygoId": 74117290
+  },
+  "allure_of_darkness": {
+    "name": "Allure of Darkness",
+    "ygoId": 1475311
+  },
+  "fossil_dig": {
+    "name": "Fossil Dig",
+    "ygoId": 47325505
+  },
+  "fire_formation_tenki": {
+    "name": "Fire Formation - Tenki",
+    "ygoId": 57103969
+  },
+  "melody_of_awakening_dragon": {
+    "name": "The Melody of Awakening Dragon",
+    "ygoId": 48800175
+  },
+  "one_for_one": {
+    "name": "One for One",
+    "ygoId": 2295440
+  },
+  "cosmic_cyclone": {
+    "name": "Cosmic Cyclone",
+    "ygoId": 8267140
+  },
+  "night_beam": {
+    "name": "Night Beam",
+    "ygoId": 89882100
+  },
+  "dark_core": {
+    "name": "Dark Core",
+    "ygoId": 70231910
+  },
+  "tribute_to_the_doomed": {
+    "name": "Tribute to the Doomed",
+    "ygoId": 79759861
+  },
+  "hammer_shot": {
+    "name": "Hammer Shot",
+    "ygoId": 26412047
+  },
+  "soul_taker": {
+    "name": "Soul Taker",
+    "ygoId": 81510157
+  },
+  "shield_crush": {
+    "name": "Shield Crush",
+    "ygoId": 30683373
+  },
+  "book_of_eclipse": {
+    "name": "Book of Eclipse",
+    "ygoId": 35480699
+  },
+  "hey_trunade": {
+    "name": "Hey, Trunade!",
+    "ygoId": 64697431
+  },
+  "twister": {
+    "name": "Twister",
+    "ygoId": 45939841
+  },
+  "stop_defense": {
+    "name": "Stop Defense",
+    "ygoId": 63102017
+  },
+  "block_attack": {
+    "name": "Block Attack",
+    "ygoId": 25880422
+  },
+  "goblin_thief": {
+    "name": "Goblin Thief",
+    "ygoId": 45311864
+  },
+  "tremendous_fire": {
+    "name": "Tremendous Fire",
+    "ygoId": 46918794
+  },
+  "dian_keto_the_cure_master": {
+    "name": "Dian Keto the Cure Master",
+    "ygoId": 84257640
+  },
+  "soul_release": {
+    "name": "Soul Release",
+    "ygoId": 5758500
+  },
+  "banner_of_courage": {
+    "name": "Banner of Courage",
+    "ygoId": 10012614
+  },
+  "solidarity": {
+    "name": "Solidarity",
+    "ygoId": 86780027
+  },
+  "burden_of_the_mighty": {
+    "name": "Burden of the Mighty",
+    "ygoId": 44947065
+  },
+  "mound_of_the_bound_creator": {
+    "name": "Mound of the Bound Creator",
+    "ygoId": 269012
+  },
+  "magical_citadel_of_endymion": {
+    "name": "Magical Citadel of Endymion",
+    "ygoId": 39910367
+  },
+  "floodgate_trap_hole": {
+    "name": "Floodgate Trap Hole",
+    "ygoId": 69599136
+  },
+  "void_trap_hole": {
+    "name": "Void Trap Hole",
+    "ygoId": 1005587
+  },
+  "traphole_of_spikes": {
+    "name": "Trap Hole of Spikes",
+    "ygoId": 75902998
+  },
+  "network_trap_hole": {
+    "name": "Network Trap Hole",
+    "ygoId": 84640866
+  },
+  "time_space_trap_hole": {
+    "name": "Time-Space Trap Hole",
+    "ygoId": 2055403
+  },
+  "blazing_mirror_force": {
+    "name": "Blazing Mirror Force",
+    "ygoId": 75249652
+  },
+  "storming_mirror_force": {
+    "name": "Storming Mirror Force",
+    "ygoId": 5650082
+  },
+  "quaking_mirror_force": {
+    "name": "Quaking Mirror Force",
+    "ygoId": 40838625
+  },
+  "card_trooper": {
+    "name": "Card Trooper",
+    "ygoId": 85087012
+  },
+  "armageddon_knight": {
+    "name": "Armageddon Knight",
+    "ygoId": 28985331
+  },
+  "goblindbergh": {
+    "name": "Goblindbergh",
+    "ygoId": 25259669
+  },
+  "elemental_hero_stratos": {
+    "name": "Elemental HERO Stratos",
+    "ygoId": 40044918
+  },
+  "snipe_hunter": {
+    "name": "Snipe Hunter",
+    "ygoId": 84290642
+  },
+  "summoner_monk": {
+    "name": "Summoner Monk",
+    "ygoId": 423585
+  },
+  "mathematician": {
+    "name": "Mathematician",
+    "ygoId": 41386308
+  },
+  "chaos_sorcerer": {
+    "name": "Chaos Sorcerer",
+    "ygoId": 9596126
+  },
+  "blue_eyes_alternative_dragon": {
+    "name": "Blue-Eyes Alternative White Dragon",
+    "ygoId": 38517737
+  },
+  "dragon_spirit_of_white": {
+    "name": "Dragon Spirit of White",
+    "ygoId": 45467446
+  },
+  "the_white_stone_of_ancients": {
+    "name": "The White Stone of Ancients",
+    "ygoId": 71039903
+  },
+  "sage_with_eyes_of_blue": {
+    "name": "Sage with Eyes of Blue",
+    "ygoId": 8240199
+  },
+  "maiden_with_eyes_of_blue": {
+    "name": "Maiden with Eyes of Blue",
+    "ygoId": 88241506
+  },
+  "kaibaman": {
+    "name": "Kaibaman",
+    "ygoId": 34627841
+  },
+  "paladin_of_white_dragon": {
+    "name": "Paladin of White Dragon",
+    "ygoId": 73398797
+  },
+  "blue_eyes_solid_dragon": {
+    "name": "Blue-Eyes Solid Dragon",
+    "ygoId": 57043986
+  },
+  "deep_eyes_white_dragon": {
+    "name": "Deep-Eyes White Dragon",
+    "ygoId": 22804410
+  },
+  "galaxy_eyes_photon_dragon": {
+    "name": "Galaxy-Eyes Photon Dragon",
+    "ygoId": 93717133
+  },
+  "red_eyes_black_flare_dragon": {
+    "name": "Red-Eyes Black Flare Dragon",
+    "ygoId": 30079770
+  },
+  "the_black_stone_of_legend": {
+    "name": "The Black Stone of Legend",
+    "ygoId": 66574418
+  },
+  "red_eyes_darkness_metal_dragon": {
+    "name": "Red-Eyes Darkness Metal Dragon",
+    "ygoId": 88264978
+  },
+  "red_eyes_wyvern": {
+    "name": "Red-Eyes Wyvern",
+    "ygoId": 67300516
+  },
+  "red_eyes_baby_dragon": {
+    "name": "Red-Eyes Baby Dragon",
+    "ygoId": 58257569
+  },
+  "red_eyes_retro_dragon": {
+    "name": "Red-Eyes Retro Dragon",
+    "ygoId": 53485634
+  },
+  "red_eyes_alternative_dragon": {
+    "name": "Red-Eyes Alternative Black Dragon",
+    "ygoId": 18491580
+  },
+  "dark_armed_dragon": {
+    "name": "Dark Armed Dragon",
+    "ygoId": 65192027
+  },
+  "armed_dragon_lv5": {
+    "name": "Armed Dragon LV5",
+    "ygoId": 46384672
+  },
+  "armed_dragon_lv7": {
+    "name": "Armed Dragon LV7",
+    "ygoId": 73879377
+  },
+  "hyozanryu": {
+    "name": "Hyozanryu",
+    "ygoId": 62397231
+  },
+  "tri_horned_dragon": {
+    "name": "Tri-Horned Dragon",
+    "ygoId": 39111158
+  },
+  "seiyaryu": {
+    "name": "Seiyaryu",
+    "ygoId": 6740720
+  },
+  "tyrant_dragon": {
+    "name": "Tyrant Dragon",
+    "ygoId": 94568601
+  },
+  "horus_black_flame_lv6": {
+    "name": "Horus the Black Flame Dragon LV6",
+    "ygoId": 11224103
+  },
+  "horus_black_flame_lv8": {
+    "name": "Horus the Black Flame Dragon LV8",
+    "ygoId": 48229808
+  },
+  "mirage_dragon": {
+    "name": "Mirage Dragon",
+    "ygoId": 15960641
+  },
+  "spear_dragon": {
+    "name": "Spear Dragon",
+    "ygoId": 31553716
+  },
+  "delta_flyer": {
+    "name": "Delta Flyer",
+    "ygoId": 57568840
+  },
+  "debris_dragon": {
+    "name": "Debris Dragon",
+    "ygoId": 14943837
+  },
+  "dread_dragon": {
+    "name": "Dread Dragon",
+    "ygoId": 51925772
+  },
+  "masked_dragon": {
+    "name": "Masked Dragon",
+    "ygoId": 39191307
+  },
+  "silvers_cry": {
+    "name": "Silver's Cry",
+    "ygoId": 87025064
+  },
+  "return_of_the_dragon_lords": {
+    "name": "Return of the Dragon Lords",
+    "ygoId": 6853254
+  },
+  "cards_of_the_red_stone": {
+    "name": "Cards of the Red Stone",
+    "ygoId": 32566831
+  },
+  "stamping_destruction": {
+    "name": "Stamping Destruction",
+    "ygoId": 81385346
+  },
+  "burst_stream_of_destruction": {
+    "name": "Burst Stream of Destruction",
+    "ygoId": 17655904
+  },
+  "inferno_fire_blast": {
+    "name": "Inferno Fire Blast",
+    "ygoId": 52684508
+  },
+  "ruins_of_the_divine_dragon_lords": {
+    "name": "Ruins of the Divine Dragon Lords",
+    "ygoId": 69868555
+  },
+  "mountain": {
+    "name": "Mountain",
+    "ygoId": 50913601
+  },
+  "dragon_ravine": {
+    "name": "Dragon Ravine",
+    "ygoId": 62265044
+  },
+  "red_eyes_insight": {
+    "name": "Red-Eyes Insight",
+    "ygoId": 92353449
+  },
+  "champions_vigilance": {
+    "name": "Champion's Vigilance",
+    "ygoId": 82382815
+  },
+  "return_of_the_red_eyes": {
+    "name": "Return of the Red-Eyes",
+    "ygoId": 39387565
+  },
+  "red_eyes_spirit": {
+    "name": "Red-Eyes Spirit",
+    "ygoId": 44397496
+  },
+  "the_ultimate_creature_of_destruction": {
+    "name": "The Ultimate Creature of Destruction",
+    "ygoId": 56920308
+  },
+  "dragons_rebirth": {
+    "name": "Dragon's Rebirth",
+    "ygoId": 20638610
+  },
+  "dragon_capture_jar": {
+    "name": "Dragon Capture Jar",
+    "ygoId": 50045299
+  },
+  "burst_breath": {
+    "name": "Burst Breath",
+    "ygoId": 80163754
+  },
+  "dragons_rage": {
+    "name": "Dragon's Rage",
+    "ygoId": 54178050
+  },
+  "magicians_rod": {
+    "name": "Magician's Rod",
+    "ygoId": 7084129
+  },
+  "magicians_souls": {
+    "name": "Magicians' Souls",
+    "ygoId": 97631303
+  },
+  "apprentice_illusion_magician": {
+    "name": "Apprentice Illusion Magician",
+    "ygoId": 30603688
+  },
+  "magician_of_dark_illusion": {
+    "name": "Magician of Dark Illusion",
+    "ygoId": 35191415
+  },
+  "palladium_oracle_mahad": {
+    "name": "Palladium Oracle Mahad",
+    "ygoId": 71703785
+  },
+  "dark_magician_of_chaos": {
+    "name": "Dark Magician of Chaos",
+    "ygoId": 40737112
+  },
+  "lemon_magician_girl": {
+    "name": "Lemon Magician Girl",
+    "ygoId": 34318086
+  },
+  "apple_magician_girl": {
+    "name": "Apple Magician Girl",
+    "ygoId": 56132807
+  },
+  "chocolate_magician_girl": {
+    "name": "Chocolate Magician Girl",
+    "ygoId": 7198399
+  },
+  "berry_magician_girl": {
+    "name": "Berry Magician Girl",
+    "ygoId": 20747792
+  },
+  "silent_magician_lv4": {
+    "name": "Silent Magician LV4",
+    "ygoId": 73665146
+  },
+  "silent_magician_lv8": {
+    "name": "Silent Magician LV8",
+    "ygoId": 72443568
+  },
+  "mighty_master_of_magic": {
+    "name": "Endymion, the Mighty Master of Magic",
+    "ygoId": 3611830
+  },
+  "royal_magical_library": {
+    "name": "Royal Magical Library",
+    "ygoId": 70791313
+  },
+  "dark_sage": {
+    "name": "Dark Sage",
+    "ygoId": 92377303
+  },
+  "sorcerer_of_dark_magic": {
+    "name": "Sorcerer of Dark Magic",
+    "ygoId": 88619463
+  },
+  "skilled_dark_magician": {
+    "name": "Skilled Dark Magician",
+    "ygoId": 73752131
+  },
+  "defender_the_magical_knight": {
+    "name": "Defender, the Magical Knight",
+    "ygoId": 2525268
+  },
+  "arcane_apprentice": {
+    "name": "Arcane Apprentice",
+    "ygoId": 40048324
+  },
+  "chaos_command_magician": {
+    "name": "Chaos Command Magician",
+    "ygoId": 72630549
+  },
+  "breaker_the_magical_warrior": {
+    "name": "Breaker the Magical Warrior",
+    "ygoId": 71413901
+  },
+  "effect_veiler": {
+    "name": "Effect Veiler",
+    "ygoId": 97268402
+  },
+  "nights_end_sorcerer": {
+    "name": "Night's End Sorcerer",
+    "ygoId": 36107810
+  },
+  "spellbook_magician_of_prophecy": {
+    "name": "Spellbook Magician of Prophecy",
+    "ygoId": 14824019
+  },
+  "high_priestess_of_prophecy": {
+    "name": "High Priestess of Prophecy",
+    "ygoId": 86585274
+  },
+  "magical_exemplar": {
+    "name": "Magical Exemplar",
+    "ygoId": 6061630
+  },
+  "apprentice_magician": {
+    "name": "Apprentice Magician",
+    "ygoId": 9156135
+  },
+  "old_vindictive_magician": {
+    "name": "Old Vindictive Magician",
+    "ygoId": 45141844
+  },
+  "kycoo_the_ghost_destroyer": {
+    "name": "Kycoo the Ghost Destroyer",
+    "ygoId": 88240808
+  },
+  "jowgen_the_spiritualist": {
+    "name": "Jowgen the Spiritualist",
+    "ygoId": 41855169
+  },
+  "neo_the_magic_swordsman": {
+    "name": "Neo the Magic Swordsman",
+    "ygoId": 50930991
+  },
+  "rogue_doll": {
+    "name": "Rogue Doll",
+    "ygoId": 91939608
+  },
+  "dark_magical_circle": {
+    "name": "Dark Magical Circle",
+    "ygoId": 47222536
+  },
+  "dark_magic_attack": {
+    "name": "Dark Magic Attack",
+    "ygoId": 2314238
+  },
+  "thousand_knives": {
+    "name": "Thousand Knives",
+    "ygoId": 63391643
+  },
+  "illusion_magic": {
+    "name": "Illusion Magic",
+    "ygoId": 73616671
+  },
+  "spellbook_of_secrets": {
+    "name": "Spellbook of Secrets",
+    "ygoId": 89739383
+  },
+  "spellbook_of_knowledge": {
+    "name": "Spellbook of Knowledge",
+    "ygoId": 23314220
+  },
+  "spellbook_of_power": {
+    "name": "Spellbook of Power",
+    "ygoId": 25123082
+  },
+  "spellbook_of_fate": {
+    "name": "Spellbook of Fate",
+    "ygoId": 97997309
+  },
+  "secret_village_of_the_spellcasters": {
+    "name": "Secret Village of the Spellcasters",
+    "ygoId": 68462976
+  },
+  "magical_dimension": {
+    "name": "Magical Dimension",
+    "ygoId": 28553439
+  },
+  "magician_navigation": {
+    "name": "Magician Navigation",
+    "ygoId": 7922915
+  },
+  "eternal_soul": {
+    "name": "Eternal Soul",
+    "ygoId": 48680970
+  },
+  "magicians_circle": {
+    "name": "Magician's Circle",
+    "ygoId": 50755
+  },
+  "dark_horizon": {
+    "name": "Dark Horizon",
+    "ygoId": 16964437
+  },
+  "gagagashield": {
+    "name": "Gagagashield",
+    "ygoId": 18446701
+  },
+  "dark_renewal": {
+    "name": "Dark Renewal",
+    "ygoId": 9287078
+  },
+  "spellbinding_circle": {
+    "name": "Spellbinding Circle",
+    "ygoId": 18807109
+  },
+  "magic_cylinder": {
+    "name": "Magic Cylinder",
+    "ygoId": 62279055
+  },
+  "elemental_hero_neos": {
+    "name": "Elemental HERO Neos",
+    "ygoId": 89943723
+  },
+  "elemental_hero_avian": {
+    "name": "Elemental HERO Avian",
+    "ygoId": 21844576
+  },
+  "elemental_hero_burstinatrix": {
+    "name": "Elemental HERO Burstinatrix",
+    "ygoId": 58932615
+  },
+  "elemental_hero_sparkman": {
+    "name": "Elemental HERO Sparkman",
+    "ygoId": 20721928
+  },
+  "elemental_hero_clayman": {
+    "name": "Elemental HERO Clayman",
+    "ygoId": 84327329
+  },
+  "elemental_hero_bubbleman": {
+    "name": "Elemental HERO Bubbleman",
+    "ygoId": 79979666
+  },
+  "elemental_hero_shadow_mist": {
+    "name": "Elemental HERO Shadow Mist",
+    "ygoId": 50720316
+  },
+  "elemental_hero_honest_neos": {
+    "name": "Elemental HERO Honest Neos",
+    "ygoId": 14124483
+  },
+  "elemental_hero_solid_soldier": {
+    "name": "Elemental HERO Solid Soldier",
+    "ygoId": 45195443
+  },
+  "elemental_hero_ocean": {
+    "name": "Elemental HERO Ocean",
+    "ygoId": 37195861
+  },
+  "caius_the_shadow_monarch": {
+    "name": "Caius the Shadow Monarch",
+    "ygoId": 9748752
+  },
+  "raiza_the_storm_monarch": {
+    "name": "Raiza the Storm Monarch",
+    "ygoId": 73125233
+  },
+  "mobius_the_frost_monarch": {
+    "name": "Mobius the Frost Monarch",
+    "ygoId": 4929256
+  },
+  "thestalos_the_firestorm_monarch": {
+    "name": "Thestalos the Firestorm Monarch",
+    "ygoId": 26205777
+  },
+  "granmarg_the_rock_monarch": {
+    "name": "Granmarg the Rock Monarch",
+    "ygoId": 60229110
+  },
+  "erebus_the_underworld_monarch": {
+    "name": "Erebus the Underworld Monarch",
+    "ygoId": 23064604
+  },
+  "aether_the_heavenly_monarch": {
+    "name": "Ehther the Heavenly Monarch",
+    "ygoId": 96570609
+  },
+  "gilford_the_lightning": {
+    "name": "Gilford the Lightning",
+    "ygoId": 36354007
+  },
+  "freed_the_matchless_general": {
+    "name": "Freed the Matchless General",
+    "ygoId": 49681811
+  },
+  "black_luster_soldier_envoy": {
+    "name": "Black Luster Soldier - Envoy of the Beginning",
+    "ygoId": 72989439
+  },
+  "marauding_captain": {
+    "name": "Marauding Captain",
+    "ygoId": 2460565
+  },
+  "d_d_warrior_lady": {
+    "name": "D.D. Warrior Lady",
+    "ygoId": 7572887
+  },
+  "exiled_force": {
+    "name": "Exiled Force",
+    "ygoId": 74131780
+  },
+  "don_zaloog": {
+    "name": "Don Zaloog",
+    "ygoId": 76922029
+  },
+  "command_knight": {
+    "name": "Command Knight",
+    "ygoId": 10375182
+  },
+  "junk_synchron": {
+    "name": "Junk Synchron",
+    "ygoId": 63977008
+  },
+  "doppelwarrior": {
+    "name": "Doppelwarrior",
+    "ygoId": 53855409
+  },
+  "rose_warrior_of_revenge": {
+    "name": "Rose, Warrior of Revenge",
+    "ygoId": 1557341
+  },
+  "goblin_attack_force": {
+    "name": "Goblin Attack Force",
+    "ygoId": 78658564
+  },
+  "gearfried_the_iron_knight": {
+    "name": "Gearfried the Iron Knight",
+    "ygoId": 423705
+  },
+  "big_shield_gardna": {
+    "name": "Big Shield Gardna",
+    "ygoId": 65240384
+  },
+  "gaia_the_fierce_knight": {
+    "name": "Gaia The Fierce Knight",
+    "ygoId": 6368038
+  },
+  "the_warrior_returning_alive": {
+    "name": "The Warrior Returning Alive",
+    "ygoId": 95281259
+  },
+  "e_emergency_call": {
+    "name": "E - Emergency Call",
+    "ygoId": 213326
+  },
+  "a_hero_lives": {
+    "name": "A Hero Lives",
+    "ygoId": 8949584
+  },
+  "skyscraper": {
+    "name": "Skyscraper",
+    "ygoId": 63035430
+  },
+  "sogen": {
+    "name": "Sogen",
+    "ygoId": 86318356
+  },
+  "domain_of_the_true_monarchs": {
+    "name": "Domain of the True Monarchs",
+    "ygoId": 84171830
+  },
+  "pantheism_of_the_monarchs": {
+    "name": "Pantheism of the Monarchs",
+    "ygoId": 22842126
+  },
+  "tenacity_of_the_monarchs": {
+    "name": "Tenacity of the Monarchs",
+    "ygoId": 33609262
+  },
+  "march_of_the_monarchs": {
+    "name": "March of the Monarchs",
+    "ygoId": 19870120
+  },
+  "united_we_stand": {
+    "name": "United We Stand",
+    "ygoId": 56747793
+  },
+  "reinforce_truth": {
+    "name": "Reinforce Truth",
+    "ygoId": 10118318
+  },
+  "hero_signal": {
+    "name": "Hero Signal",
+    "ygoId": 22020907
+  },
+  "call_of_the_haunted": {
+    "name": "Call of the Haunted",
+    "ygoId": 97077563
+  },
+  "the_monarchs_erupt": {
+    "name": "The Monarchs Erupt",
+    "ygoId": 48716527
+  },
+  "escalation_of_the_monarchs": {
+    "name": "Escalation of the Monarchs",
+    "ygoId": 18235309
+  },
+  "sakuretsu_armor": {
+    "name": "Sakuretsu Armor",
+    "ygoId": 56120475
+  },
+  "dimensional_prison": {
+    "name": "Dimensional Prison",
+    "ygoId": 70342110
+  },
+  "compulsory_evacuation_device": {
+    "name": "Compulsory Evacuation Device",
+    "ygoId": 94192409
+  },
+  "archfiend_emperor": {
+    "name": "Archfiend Emperor, the First Lord of Horror",
+    "ygoId": 28423537
+  },
+  "archfiend_heiress": {
+    "name": "Archfiend Heiress",
+    "ygoId": 66540884
+  },
+  "archfiend_cavalry": {
+    "name": "Archfiend Cavalry",
+    "ygoId": 92039899
+  },
+  "archfiend_commander": {
+    "name": "Archfiend Commander",
+    "ygoId": 68371799
+  },
+  "terrorking_archfiend": {
+    "name": "Terrorking Archfiend",
+    "ygoId": 35975813
+  },
+  "skull_archfiend_of_lightning": {
+    "name": "Skull Archfiend of Lightning",
+    "ygoId": 61370518
+  },
+  "dark_ruler_ha_des": {
+    "name": "Dark Ruler Ha Des",
+    "ygoId": 53982768
+  },
+  "dark_necrofear": {
+    "name": "Dark Necrofear",
+    "ygoId": 31829185
+  },
+  "trance_archfiend": {
+    "name": "Trance Archfiend",
+    "ygoId": 94283662
+  },
+  "la_jinn_the_mystical_genie": {
+    "name": "La Jinn the Mystical Genie of the Lamp",
+    "ygoId": 97590747
+  },
+  "kuriboh": {
+    "name": "Kuriboh",
+    "ygoId": 40640057
+  },
+  "winged_kuriboh": {
+    "name": "Winged Kuriboh",
+    "ygoId": 57116033
+  },
+  "kuribohrn": {
+    "name": "Kuribohrn",
+    "ygoId": 78355370
+  },
+  "sphere_kuriboh": {
+    "name": "Sphere Kuriboh",
+    "ygoId": 33245030
+  },
+  "dark_resonator": {
+    "name": "Dark Resonator",
+    "ygoId": 97021916
+  },
+  "red_resonator": {
+    "name": "Red Resonator",
+    "ygoId": 40975574
+  },
+  "crimson_resonator": {
+    "name": "Crimson Resonator",
+    "ygoId": 34761841
+  },
+  "grapha_dragon_lord": {
+    "name": "Grapha, Dragon Lord of Dark World",
+    "ygoId": 34230233
+  },
+  "snoww_unlight_of_dark_world": {
+    "name": "Snoww, Unlight of Dark World",
+    "ygoId": 60228941
+  },
+  "broww_huntsman_of_dark_world": {
+    "name": "Broww, Huntsman of Dark World",
+    "ygoId": 79126789
+  },
+  "tour_guide_underworld": {
+    "name": "Tour Guide From the Underworld",
+    "ygoId": 10802915
+  },
+  "sangan": {
+    "name": "Sangan",
+    "ygoId": 26202165
+  },
+  "witch_of_the_black_forest": {
+    "name": "Witch of the Black Forest",
+    "ygoId": 78010363
+  },
+  "plaguespreader_zombie": {
+    "name": "Plaguespreader Zombie",
+    "ygoId": 33420078
+  },
+  "mezuki": {
+    "name": "Mezuki",
+    "ygoId": 92826944
+  },
+  "gozuki": {
+    "name": "Gozuki",
+    "ygoId": 52467217
+  },
+  "uni_zombie": {
+    "name": "Uni-Zombie",
+    "ygoId": 49959355
+  },
+  "vampire_lord": {
+    "name": "Vampire Lord",
+    "ygoId": 53839837
+  },
+  "doomking_balerdroch": {
+    "name": "Doomking Balerdroch",
+    "ygoId": 39185163
+  },
+  "stygian_street_patrol": {
+    "name": "Stygian Street Patrol",
+    "ygoId": 13521194
+  },
+  "dark_grepher": {
+    "name": "Dark Grepher",
+    "ygoId": 14536035
+  },
+  "gorz_the_emissary_of_darkness": {
+    "name": "Gorz the Emissary of Darkness",
+    "ygoId": 44330098
+  },
+  "the_gates_of_dark_world": {
+    "name": "The Gates of Dark World",
+    "ygoId": 33017655
+  },
+  "pandemonium": {
+    "name": "Pandemonium",
+    "ygoId": 94585852
+  },
+  "zombie_world": {
+    "name": "Zombie World",
+    "ygoId": 4064256
+  },
+  "resonator_call": {
+    "name": "Resonator Call",
+    "ygoId": 23008320
+  },
+  "book_of_life": {
+    "name": "Book of Life",
+    "ygoId": 2204140
+  },
+  "ddr_different_dimension": {
+    "name": "D.D.R. - Different Dimension Reincarnation",
+    "ygoId": 9622164
+  },
+  "creeping_darkness": {
+    "name": "Creeping Darkness",
+    "ygoId": 78811937
+  },
+  "dark_eruption": {
+    "name": "Dark Eruption",
+    "ygoId": 674561
+  },
+  "dragged_down_into_the_grave": {
+    "name": "Dragged Down into the Grave",
+    "ygoId": 16435215
+  },
+  "dark_world_lightning": {
+    "name": "Dark World Lightning",
+    "ygoId": 93554166
+  },
+  "archfiends_roar": {
+    "name": "Archfiend's Roar",
+    "ygoId": 56246017
+  },
+  "escape_from_the_dark_dimension": {
+    "name": "Escape from the Dark Dimension",
+    "ygoId": 31550470
+  },
+  "fiendish_chain": {
+    "name": "Fiendish Chain",
+    "ygoId": 50078509
+  },
+  "deck_devastation_virus": {
+    "name": "Deck Devastation Virus",
+    "ygoId": 35027493
+  },
+  "eradicator_epidemic_virus": {
+    "name": "Eradicator Epidemic Virus",
+    "ygoId": 54974237
+  },
+  "crush_card_virus": {
+    "name": "Crush Card Virus",
+    "ygoId": 57728570
+  },
+  "karma_cut": {
+    "name": "Karma Cut",
+    "ygoId": 71587526
+  },
+  "phantom_knights_fog_blade": {
+    "name": "Phantom Knights' Fog Blade",
+    "ygoId": 25542642
+  },
+  "cyber_dragon": {
+    "name": "Cyber Dragon",
+    "ygoId": 70095154
+  },
+  "cyber_dragon_core": {
+    "name": "Cyber Dragon Core",
+    "ygoId": 23893227
+  },
+  "cyber_dragon_herz": {
+    "name": "Cyber Dragon Herz",
+    "ygoId": 56364287
+  },
+  "cyber_dragon_nachster": {
+    "name": "Cyber Dragon Nachster",
+    "ygoId": 1142880
+  },
+  "cyber_dragon_drei": {
+    "name": "Cyber Dragon Drei",
+    "ygoId": 59281922
+  },
+  "cyber_dragon_vier": {
+    "name": "Cyber Dragon Vier",
+    "ygoId": 29975188
+  },
+  "cyber_dragon_zwei": {
+    "name": "Cyber Dragon Zwei",
+    "ygoId": 5373478
+  },
+  "cyber_eltanin": {
+    "name": "Cyber Eltanin",
+    "ygoId": 33093439
+  },
+  "proto_cyber_dragon": {
+    "name": "Proto-Cyber Dragon",
+    "ygoId": 26439287
+  },
+  "cyber_phoenix": {
+    "name": "Cyber Phoenix",
+    "ygoId": 3370104
+  },
+  "ancient_gear_golem": {
+    "name": "Ancient Gear Golem",
+    "ygoId": 83104731
+  },
+  "ancient_gear_reactor_dragon": {
+    "name": "Ancient Gear Reactor Dragon",
+    "ygoId": 44874522
+  },
+  "ancient_gear_wyvern": {
+    "name": "Ancient Gear Wyvern",
+    "ygoId": 17663375
+  },
+  "ancient_gear_knight": {
+    "name": "Ancient Gear Knight",
+    "ygoId": 39303359
+  },
+  "green_gadget": {
+    "name": "Green Gadget",
+    "ygoId": 41172955
+  },
+  "red_gadget": {
+    "name": "Red Gadget",
+    "ygoId": 86445415
+  },
+  "yellow_gadget": {
+    "name": "Yellow Gadget",
+    "ygoId": 13839120
+  },
+  "gold_gadget": {
+    "name": "Gold Gadget",
+    "ygoId": 55010259
+  },
+  "machina_fortress": {
+    "name": "Machina Fortress",
+    "ygoId": 5556499
+  },
+  "machina_gearframe": {
+    "name": "Machina Gearframe",
+    "ygoId": 42940404
+  },
+  "jinzo": {
+    "name": "Jinzo",
+    "ygoId": 77585513
+  },
+  "mechanicalchaser": {
+    "name": "Mechanicalchaser",
+    "ygoId": 7359741
+  },
+  "barrel_dragon": {
+    "name": "Barrel Dragon",
+    "ygoId": 81480461
+  },
+  "blowback_dragon": {
+    "name": "Blowback Dragon",
+    "ygoId": 25551951
+  },
+  "jet_synchron": {
+    "name": "Jet Synchron",
+    "ygoId": 9742784
+  },
+  "genex_controller": {
+    "name": "Genex Controller",
+    "ygoId": 68505803
+  },
+  "volcanic_rocket": {
+    "name": "Volcanic Rocket",
+    "ygoId": 76459806
+  },
+  "volcanic_shell": {
+    "name": "Volcanic Shell",
+    "ygoId": 33365932
+  },
+  "volcanic_scattershot": {
+    "name": "Volcanic Scattershot",
+    "ygoId": 69750546
+  },
+  "fire_king_high_avatar_garunix": {
+    "name": "Fire King High Avatar Garunix",
+    "ygoId": 23015896
+  },
+  "ufo_turtle": {
+    "name": "UFO Turtle",
+    "ygoId": 60806437
+  },
+  "raging_flame_sprite": {
+    "name": "Raging Flame Sprite",
+    "ygoId": 90810762
+  },
+  "limiter_removal": {
+    "name": "Limiter Removal",
+    "ygoId": 23171610
+  },
+  "machine_duplication": {
+    "name": "Machine Duplication",
+    "ygoId": 63995093
+  },
+  "cyber_emergency": {
+    "name": "Cyber Emergency",
+    "ygoId": 60600126
+  },
+  "cyber_repair_plant": {
+    "name": "Cyber Repair Plant",
+    "ygoId": 86686671
+  },
+  "geartown": {
+    "name": "Geartown",
+    "ygoId": 37694547
+  },
+  "blaze_accelerator": {
+    "name": "Blaze Accelerator",
+    "ygoId": 69537999
+  },
+  "onslaught_of_the_fire_kings": {
+    "name": "Onslaught of the Fire Kings",
+    "ygoId": 22993208
+  },
+  "rekindling": {
+    "name": "Rekindling",
+    "ygoId": 74845897
+  },
+  "iron_call": {
+    "name": "Iron Call",
+    "ygoId": 64662453
+  },
+  "ancient_gear_fortress": {
+    "name": "Ancient Gear Fortress",
+    "ygoId": 70147689
+  },
+  "cyber_network": {
+    "name": "Cyber Network",
+    "ygoId": 12670770
+  },
+  "cybernetic_overflow": {
+    "name": "Cybernetic Overflow",
+    "ygoId": 82428674
+  },
+  "machina_overdrive": {
+    "name": "Machina Overdrive",
+    "ygoId": 59741415
+  },
+  "stronghold_the_moving_fortress": {
+    "name": "Stronghold the Moving Fortress",
+    "ygoId": 13955608
+  },
+  "blaze_accelerator_reload": {
+    "name": "Blaze Accelerator Reload",
+    "ygoId": 52198054
+  },
+  "backfire": {
+    "name": "Backfire",
+    "ygoId": 82705573
+  },
+  "spiritual_fire_art_kurenai": {
+    "name": "Spiritual Fire Art - Kurenai",
+    "ygoId": 42945701
+  },
+  "rare_metal_morph": {
+    "name": "Rare Metalmorph",
+    "ygoId": 12503902
+  },
+  "master_hyperion": {
+    "name": "Master Hyperion",
+    "ygoId": 55794644
+  },
+  "the_agent_of_mystery_earth": {
+    "name": "The Agent of Mystery - Earth",
+    "ygoId": 91188343
+  },
+  "the_agent_of_creation_venus": {
+    "name": "The Agent of Creation - Venus",
+    "ygoId": 64734921
+  },
+  "mystical_shine_ball": {
+    "name": "Mystical Shine Ball",
+    "ygoId": 39552864
+  },
+  "the_agent_of_miracles_jupiter": {
+    "name": "The Agent of Miracles - Jupiter",
+    "ygoId": 28573958
+  },
+  "the_agent_of_entropy_uranus": {
+    "name": "The Agent of Entropy - Uranus",
+    "ygoId": 97750534
+  },
+  "archlord_kristya": {
+    "name": "Archlord Kristya",
+    "ygoId": 59509952
+  },
+  "tethys_goddess_of_light": {
+    "name": "Tethys, Goddess of Light",
+    "ygoId": 87148330
+  },
+  "athena": {
+    "name": "Athena",
+    "ygoId": 48964966
+  },
+  "judgment_dragon": {
+    "name": "Judgment Dragon",
+    "ygoId": 57774843
+  },
+  "raiden_hand_of_the_lightsworn": {
+    "name": "Raiden, Hand of the Lightsworn",
+    "ygoId": 77558536
+  },
+  "lumina_lightsworn_summoner": {
+    "name": "Lumina, Lightsworn Summoner",
+    "ygoId": 95503687
+  },
+  "lyla_lightsworn_sorceress": {
+    "name": "Lyla, Lightsworn Sorceress",
+    "ygoId": 22624373
+  },
+  "wulf_lightsworn_beast": {
+    "name": "Wulf, Lightsworn Beast",
+    "ygoId": 58996430
+  },
+  "minerva_lightsworn_maiden": {
+    "name": "Minerva, Lightsworn Maiden",
+    "ygoId": 40164421
+  },
+  "celestia_lightsworn_angel": {
+    "name": "Celestia, Lightsworn Angel",
+    "ygoId": 94381039
+  },
+  "felis_lightsworn_archer": {
+    "name": "Felis, Lightsworn Archer",
+    "ygoId": 73176465
+  },
+  "garoth_lightsworn_warrior": {
+    "name": "Garoth, Lightsworn Warrior",
+    "ygoId": 59019082
+  },
+  "ehren_lightsworn_monk": {
+    "name": "Ehren, Lightsworn Monk",
+    "ygoId": 44178886
+  },
+  "bountiful_artemis": {
+    "name": "Bountiful Artemis",
+    "ygoId": 32296881
+  },
+  "meltiel_sage_of_the_sky": {
+    "name": "Meltiel, Sage of the Sky",
+    "ygoId": 49905576
+  },
+  "harvest_angel_of_wisdom": {
+    "name": "Harvest Angel of Wisdom",
+    "ygoId": 85399281
+  },
+  "shining_angel": {
+    "name": "Shining Angel",
+    "ygoId": 95956346
+  },
+  "nova_summoner": {
+    "name": "Nova Summoner",
+    "ygoId": 48783998
+  },
+  "airknight_parshath": {
+    "name": "Airknight Parshath",
+    "ygoId": 18036057
+  },
+  "herald_of_orange_light": {
+    "name": "Herald of Orange Light",
+    "ygoId": 17266660
+  },
+  "thunder_king_rai_oh": {
+    "name": "Thunder King Rai-Oh",
+    "ygoId": 71564252
+  },
+  "mahunder": {
+    "name": "Mahunder",
+    "ygoId": 21524779
+  },
+  "pahunder": {
+    "name": "Pahunder",
+    "ygoId": 84530620
+  },
+  "batteryman_aa": {
+    "name": "Batteryman AA",
+    "ygoId": 63142001
+  },
+  "watthopper": {
+    "name": "Watthopper",
+    "ygoId": 61380658
+  },
+  "the_sanctuary_in_the_sky": {
+    "name": "The Sanctuary in the Sky",
+    "ygoId": 56433456
+  },
+  "valhalla_hall_of_the_fallen": {
+    "name": "Valhalla, Hall of the Fallen",
+    "ygoId": 1353770
+  },
+  "celestial_transformation": {
+    "name": "Celestial Transformation",
+    "ygoId": 28890974
+  },
+  "cards_from_the_sky": {
+    "name": "Cards from the Sky",
+    "ygoId": 54977057
+  },
+  "the_fountain_in_the_sky": {
+    "name": "The Fountain in the Sky",
+    "ygoId": 92223641
+  },
+  "light_of_intervention": {
+    "name": "Light of Intervention",
+    "ygoId": 62867251
+  },
+  "realm_of_light": {
+    "name": "Realm of Light",
+    "ygoId": 36099620
+  },
+  "luminous_spark": {
+    "name": "Luminous Spark",
+    "ygoId": 81777047
+  },
+  "recycling_batteries": {
+    "name": "Recycling Batteries",
+    "ygoId": 99995595
+  },
+  "court_of_justice": {
+    "name": "Court of Justice",
+    "ygoId": 24449083
+  },
+  "divine_punishment": {
+    "name": "Divine Punishment",
+    "ygoId": 81066751
+  },
+  "rebirth_of_parshath": {
+    "name": "Rebirth of Parshath",
+    "ygoId": 42444868
+  },
+  "miraculous_descent": {
+    "name": "Miraculous Descent",
+    "ygoId": 80551130
+  },
+  "beckoning_light": {
+    "name": "Beckoning Light",
+    "ygoId": 16255442
+  },
+  "lightsworn_barrier": {
+    "name": "Lightsworn Barrier",
+    "ygoId": 22201234
+  },
+  "glorious_illusion": {
+    "name": "Glorious Illusion",
+    "ygoId": 61962135
+  },
+  "light_of_redemption": {
+    "name": "Light of Redemption",
+    "ygoId": 2362787
+  },
+  "drastic_drop_off": {
+    "name": "Drastic Drop Off",
+    "ygoId": 4440873
+  },
+  "ultimate_conductor_tyranno": {
+    "name": "Ultimate Conductor Tyranno",
+    "ygoId": 18940556
+  },
+  "souleating_oviraptor": {
+    "name": "Souleating Oviraptor",
+    "ygoId": 44335251
+  },
+  "babycerasaurus": {
+    "name": "Babycerasaurus",
+    "ygoId": 36042004
+  },
+  "miscellaneousaurus": {
+    "name": "Miscellaneousaurus",
+    "ygoId": 38572779
+  },
+  "giant_rex": {
+    "name": "Giant Rex",
+    "ygoId": 80280944
+  },
+  "fossil_dyna_pachycephalo": {
+    "name": "Fossil Dyna Pachycephalo",
+    "ygoId": 42009836
+  },
+  "koaki_meiru_guardian": {
+    "name": "Koa'ki Meiru Guardian",
+    "ygoId": 45041488
+  },
+  "giant_rat": {
+    "name": "Giant Rat",
+    "ygoId": 97017120
+  },
+  "lonefire_blossom": {
+    "name": "Lonefire Blossom",
+    "ygoId": 48686504
+  },
+  "glow_up_bulb": {
+    "name": "Glow-Up Bulb",
+    "ygoId": 67441435
+  },
+  "mermail_abyssmegalo": {
+    "name": "Mermail Abyssmegalo",
+    "ygoId": 21954587
+  },
+  "atlantean_dragoons": {
+    "name": "Atlantean Dragoons",
+    "ygoId": 74311226
+  },
+  "atlantean_heavy_infantry": {
+    "name": "Atlantean Heavy Infantry",
+    "ygoId": 37104630
+  },
+  "atlantean_marksman": {
+    "name": "Atlantean Marksman",
+    "ygoId": 706925
+  },
+  "deep_sea_diva": {
+    "name": "Deep Sea Diva",
+    "ygoId": 78868119
+  },
+  "mother_grizzly": {
+    "name": "Mother Grizzly",
+    "ygoId": 57839750
+  },
+  "swap_frog": {
+    "name": "Swap Frog",
+    "ygoId": 9126351
+  },
+  "treeborn_frog": {
+    "name": "Treeborn Frog",
+    "ygoId": 12538374
+  },
+  "leavia_dragon_daedalus": {
+    "name": "Levia-Dragon - Daedalus",
+    "ygoId": 37721209
+  },
+  "snowman_eater": {
+    "name": "Snowman Eater",
+    "ygoId": 91133740
+  },
+  "harpie_channeler": {
+    "name": "Harpie Channeler",
+    "ygoId": 90238142
+  },
+  "harpie_harpist": {
+    "name": "Harpie Harpist",
+    "ygoId": 56585883
+  },
+  "harpie_queen": {
+    "name": "Harpie Queen",
+    "ygoId": 75064463
+  },
+  "harpie_lady_1": {
+    "name": "Harpie Lady 1",
+    "ygoId": 91932350
+  },
+  "harpie_dancer": {
+    "name": "Harpie Dancer",
+    "ygoId": 68815132
+  },
+  "harpies_pet_dragon": {
+    "name": "Harpie's Pet Dragon",
+    "ygoId": 52040216
+  },
+  "dragunity_dux": {
+    "name": "Dragunity Dux",
+    "ygoId": 28183605
+  },
+  "dragunity_phalanx": {
+    "name": "Dragunity Phalanx",
+    "ygoId": 59755122
+  },
+  "mist_valley_apex_avian": {
+    "name": "Mist Valley Apex Avian",
+    "ygoId": 29587993
+  },
+  "flying_kamakiri_1": {
+    "name": "Flying Kamakiri #1",
+    "ygoId": 84834865
+  },
+  "blackwing_gale_the_whirlwind": {
+    "name": "Blackwing - Gale the Whirlwind",
+    "ygoId": 2009101
+  },
+  "blackwing_kalut_the_moon_shadow": {
+    "name": "Blackwing - Kalut the Moon Shadow",
+    "ygoId": 85215458
+  },
+  "double_evolution_pill": {
+    "name": "Double Evolution Pill",
+    "ygoId": 38179121
+  },
+  "lost_world": {
+    "name": "Lost World",
+    "ygoId": 17228908
+  },
+  "gaia_power": {
+    "name": "Gaia Power",
+    "ygoId": 56594520
+  },
+  "umi": {
+    "name": "Umi",
+    "ygoId": 22702055
+  },
+  "a_legendary_ocean": {
+    "name": "A Legendary Ocean",
+    "ygoId": 295517
+  },
+  "salvage": {
+    "name": "Salvage",
+    "ygoId": 96947648
+  },
+  "moray_of_greed": {
+    "name": "Moray of Greed",
+    "ygoId": 22123627
+  },
+  "harpies_hunting_ground": {
+    "name": "Harpies' Hunting Ground",
+    "ygoId": 75782277
+  },
+  "elegant_egotist": {
+    "name": "Elegant Egotist",
+    "ygoId": 90219263
+  },
+  "rising_air_current": {
+    "name": "Rising Air Current",
+    "ygoId": 45778932
+  },
+  "hysteric_party": {
+    "name": "Hysteric Party",
+    "ygoId": 77778835
+  },
+  "icarus_attack": {
+    "name": "Icarus Attack",
+    "ygoId": 53567095
+  },
+  "survival_instinct": {
+    "name": "Survival Instinct",
+    "ygoId": 58419204
+  },
+  "spiritual_earth_art_kurogane": {
+    "name": "Spiritual Earth Art - Kurogane",
+    "ygoId": 70156997
+  },
+  "spiritual_water_art_aoi": {
+    "name": "Spiritual Water Art - Aoi",
+    "ygoId": 6540606
+  },
+  "spiritual_wind_art_miyabi": {
+    "name": "Spiritual Wind Art - Miyabi",
+    "ygoId": 79333300
+  },
+  "torrential_reborn": {
+    "name": "Torrential Reborn",
+    "ygoId": 7092142
+  },
+  "wall_of_thorns": {
+    "name": "Wall of Thorns",
+    "ygoId": 2779999
+  },
+  "blue_eyes_ultimate_dragon": {
+    "name": "Blue-Eyes Ultimate Dragon",
+    "ygoId": 23995346
+  },
+  "neo_blue_eyes_ultimate_dragon": {
+    "name": "Neo Blue-Eyes Ultimate Dragon",
+    "ygoId": 56532353
+  },
+  "blue_eyes_twin_burst_dragon": {
+    "name": "Blue-Eyes Twin Burst Dragon",
+    "ygoId": 2129638
+  },
+  "cyber_twin_dragon": {
+    "name": "Cyber Twin Dragon",
+    "ygoId": 74157028
+  },
+  "cyber_end_dragon": {
+    "name": "Cyber End Dragon",
+    "ygoId": 1546123
+  },
+  "chimeratech_overdragon": {
+    "name": "Chimeratech Overdragon",
+    "ygoId": 64599569
+  },
+  "dark_paladin": {
+    "name": "Dark Paladin",
+    "ygoId": 98502113
+  },
+  "dark_magician_the_dragon_knight": {
+    "name": "Dark Magician the Dragon Knight",
+    "ygoId": 41721210
+  },
+  "elemental_hero_flame_wingman": {
+    "name": "Elemental HERO Flame Wingman",
+    "ygoId": 35809262
+  },
+  "elemental_hero_shining_flare_wingman": {
+    "name": "Elemental HERO Shining Flare Wingman",
+    "ygoId": 25366484
+  },
+  "elemental_hero_absolute_zero": {
+    "name": "Elemental HERO Absolute Zero",
+    "ygoId": 40854197
+  },
+  "elemental_hero_the_shining": {
+    "name": "Elemental HERO The Shining",
+    "ygoId": 22061412
+  },
+  "ultimate_ancient_gear_golem": {
+    "name": "Ultimate Ancient Gear Golem",
+    "ygoId": 12652643
+  },
+  "five_headed_dragon": {
+    "name": "Five-Headed Dragon",
+    "ygoId": 99267150
+  },
+  "red_eyes_slash_dragon": {
+    "name": "Red-Eyes Slash Dragon",
+    "ygoId": 21140872
+  },
+  "meteor_black_dragon": {
+    "name": "Meteor Black Dragon",
+    "ygoId": 90660762
+  },
+  "gaia_the_dragon_champion": {
+    "name": "Gaia the Dragon Champion",
+    "ygoId": 66889139
+  },
+  "stardust_dragon": {
+    "name": "Stardust Dragon",
+    "ygoId": 44508094
+  },
+  "black_rose_dragon": {
+    "name": "Black Rose Dragon",
+    "ygoId": 73580471
+  },
+  "brionac_dragon_of_the_ice_barrier": {
+    "name": "Brionac, Dragon of the Ice Barrier",
+    "ygoId": 50321796
+  },
+  "trishula_dragon_of_the_ice_barrier": {
+    "name": "Trishula, Dragon of the Ice Barrier",
+    "ygoId": 52687916
+  },
+  "goyo_guardian": {
+    "name": "Goyo Guardian",
+    "ygoId": 7391448
+  },
+  "scrap_dragon": {
+    "name": "Scrap Dragon",
+    "ygoId": 76774528
+  },
+  "crystal_wing_synchro_dragon": {
+    "name": "Crystal Wing Synchro Dragon",
+    "ygoId": 50954680
+  },
+  "baronne_de_fleur": {
+    "name": "Baronne de Fleur",
+    "ygoId": 84815190
+  },
+  "clear_wing_synchro_dragon": {
+    "name": "Clear Wing Synchro Dragon",
+    "ygoId": 82044280
+  },
+  "ally_of_justice_catastor": {
+    "name": "Ally of Justice Catastor",
+    "ygoId": 26593852
+  },
+  "michael_the_arch_lightsworn": {
+    "name": "Michael, the Arch-Lightsworn",
+    "ygoId": 4779823
+  },
+  "blue_eyes_spirit_dragon": {
+    "name": "Blue-Eyes Spirit Dragon",
+    "ygoId": 59822133
+  },
+  "scarlight_red_dragon_archfiend": {
+    "name": "Scarlight Red Dragon Archfiend",
+    "ygoId": 80666118
+  },
+  "ancient_fairy_dragon": {
+    "name": "Ancient Fairy Dragon",
+    "ygoId": 25862681
+  },
+  "blackwing_armor_master": {
+    "name": "Blackwing Armor Master",
+    "ygoId": 69031175
+  },
+  "arcanite_magician": {
+    "name": "Arcanite Magician",
+    "ygoId": 31924889
+  },
+  "t_g_hyper_librarian": {
+    "name": "T.G. Hyper Librarian",
+    "ygoId": 90953320
+  },
+  "number_39_utopia": {
+    "name": "Number 39: Utopia",
+    "ygoId": 84013237
+  },
+  "castel_the_skyblaster_musketeer": {
+    "name": "Castel, the Skyblaster Musketeer",
+    "ygoId": 82633039
+  },
+  "number_101_silent_honor_ark": {
+    "name": "Number 101: Silent Honor ARK",
+    "ygoId": 48739166
+  },
+  "evilswarm_exciton_knight": {
+    "name": "Evilswarm Exciton Knight",
+    "ygoId": 46772449
+  },
+  "abyss_dweller": {
+    "name": "Abyss Dweller",
+    "ygoId": 21044178
+  },
+  "gagaga_cowboy": {
+    "name": "Gagaga Cowboy",
+    "ygoId": 12014404
+  },
+  "dark_rebellion_xyz_dragon": {
+    "name": "Dark Rebellion Xyz Dragon",
+    "ygoId": 16195942
+  },
+  "diamond_dire_wolf": {
+    "name": "Diamond Dire Wolf",
+    "ygoId": 95169481
+  },
+  "daigusto_emeral": {
+    "name": "Daigusto Emeral",
+    "ygoId": 581014
+  },
+  "tornado_dragon": {
+    "name": "Tornado Dragon",
+    "ygoId": 6983839
+  },
+  "bujintei_tsukuyomi": {
+    "name": "Bujintei Tsukuyomi",
+    "ygoId": 73289035
+  },
+  "number_11_big_eye": {
+    "name": "Number 11: Big Eye",
+    "ygoId": 80117527
+  },
+  "red_eyes_flare_metal_dragon": {
+    "name": "Red-Eyes Flare Metal Dragon",
+    "ygoId": 44405066
+  },
+  "cyber_dragon_infinity": {
+    "name": "Cyber Dragon Infinity",
+    "ygoId": 10443957
+  },
+  "number_62_galaxy_eyes_prime": {
+    "name": "Number 62: Galaxy-Eyes Prime Photon Dragon",
+    "ygoId": 31801517
+  },
+  "divine_arsenal_aa_zeus": {
+    "name": "Divine Arsenal AA-ZEUS - Sky Thunder",
+    "ygoId": 90448279
+  },
+  "the_splendid_venus": {
+    "name": "Splendid Venus",
+    "ygoId": 5645210
+  },
+  "gauntlet_arena": {
+    "name": "Savage Colosseum",
+    "ygoId": 32391631
+  }
 }
