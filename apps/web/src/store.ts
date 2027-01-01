@@ -2,6 +2,7 @@ import { pushFx } from './fxQueue';
 import { emitArenaVfx } from './vfx/vfxBus';
 import { ATTACK_IMPACT_MS, clearCardMotion, playCardMotion } from './vfx/cardMotion';
 import { stopResultMusic } from './vfx/bgm';
+import { playSfx } from './vfx/sfx';
 import { clearSfxTimers } from './vfx/sfx';
 import { create } from 'zustand';
 import { STARTER_CARDS } from '@card-game/game-core';
@@ -282,8 +283,12 @@ export const useGameStore = create<GameStore>((set, get) => {
           errorMessage: null,
         });
       } else if (msg.type === 'MATCH_STARTED') {
+        const prevPhase = get().phase;
         stopResultMusic();
         clearCardMotion();
+        if (prevPhase !== 'IN_MATCH') {
+          playSfx('playerEnter');
+        }
         saveSession({
           roomCode: msg.roomCode,
           playerId: msg.playerId,
@@ -330,6 +335,16 @@ export const useGameStore = create<GameStore>((set, get) => {
       } else if (msg.type === 'STATE_UPDATE') {
         const current = get();
         const myId = current.playerId ?? msg.snapshot.self.id;
+        const hasTurnChanged = msg.events.some((ev) => ev.type === 'TURN_CHANGED');
+        if (
+          current.snapshot &&
+          !msg.snapshot.winnerId &&
+          !hasTurnChanged &&
+          current.snapshot.turnNumber === msg.snapshot.turnNumber &&
+          current.snapshot.phase !== msg.snapshot.phase
+        ) {
+          playSfx('phaseChange');
+        }
         const hasAttack = playCardMotion(msg.events, myId, msg.snapshot);
         pushFx(msg.events, myId);
         if (hasAttack) {

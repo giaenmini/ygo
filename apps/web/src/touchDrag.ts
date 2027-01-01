@@ -8,6 +8,7 @@ import {
   getCardLevelLabel,
   getCardStarCount,
 } from './home/homeData';
+import { playSfx, unlockSfx } from './vfx/sfx';
 
 const CARD = '.hand-tray [data-iid], .arena-main .board-slot [data-iid], .arena-main .emz-slot [data-iid]';
 const INSPECT_CARD = `${CARD}, .arena-main .st-slot [data-iid]`;
@@ -457,6 +458,8 @@ export function installTouchDrag() {
           return;
         }
         select(drag.el);
+        unlockSfx();
+        playSfx('cardPick');
         const ghost = drag.el.cloneNode(true) as HTMLElement;
         ghost.removeAttribute('data-iid');
         ghost.classList.add('drag-ghost');
@@ -568,6 +571,7 @@ export function installTouchDrag() {
     swallowClickUntil = performance.now() + 400;
     const hit = document.elementFromPoint(e.clientX, e.clientY);
     if (fromHand) {
+      playSfx('cardDrop');
       if (!hit?.closest('.hand-tray')) {
         const dropSlot = hit?.closest<HTMLElement>('.board-slot.slot-summon');
         const validEmpty = dropSlot && !dropSlot.querySelector('[data-iid]') ? dropSlot : null;

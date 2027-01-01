@@ -1,4 +1,5 @@
 import { HomeHub } from './home/HomeHub';
+import { GameButton, GameToast, ConfirmModal } from './components/ui';
 import {useEffect, useState, useRef} from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
@@ -1005,6 +1006,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
   const [timeLeft, setTimeLeft] = useState(0);
   const [listModal, setListModal] = useState<{ title: string; cards: CardInstance[]; emptyText: string } | null>(null);
   const [inspectedCard, setInspectedCard] = useState<CardInstance | null>(null);
+  const [askLeave, setAskLeave] = useState(false);
   const [showLogModal, setShowLogModal] = useState(false);
   const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
   const [bgmOn, setBgmOn] = useState(() => isBgmEnabled());
@@ -1688,9 +1690,9 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             >
               {bgmOn ? 'NHẠC: BẬT' : 'NHẠC: TẮT'}
             </button>
-            <button type="button" className="mini-btn" onClick={resetToLobby}>
-              Thoát
-            </button></div></details>
+            <GameButton variant="danger" onClick={() => (snapshot.winnerId ? resetToLobby() : setAskLeave(true))}>
+              {snapshot.winnerId ? 'Thoát' : 'Đầu hàng'}
+            </GameButton></div></details>
           </div>
         </header>
 
@@ -2472,13 +2474,28 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
         />
       )}
 
+      {askLeave && !snapshot.winnerId && (
+        <ConfirmModal
+          title="Đầu hàng?"
+          message="Bạn sẽ rời trận và không thể quay lại. Sau 60 giây đối thủ được xử thắng."
+          stats={[['Lượt', snapshot.turnNumber], ['LP của bạn', snapshot.self.hp], ['LP đối thủ', snapshot.opponent.hp]]}
+          cancelLabel="Ở lại"
+          confirmLabel="Đầu hàng"
+          onCancel={() => setAskLeave(false)}
+          onConfirm={resetToLobby}
+        />
+      )}
+      {isMyTurn && !snapshot.winnerId && timeLeft > 0 && timeLeft < 10 && (
+        <GameToast tone="warning" title="Sắp hết giờ" text={'Còn ' + timeLeft + ' giây'} />
+      )}
       {showLogModal && (
         <LogModal
           logs={logs}
           onClose={() => setShowLogModal(false)}
           onExit={() => {
             setShowLogModal(false);
-            resetToLobby();
+            if (snapshot.winnerId) resetToLobby();
+            else setAskLeave(true);
           }}
         />
       )}

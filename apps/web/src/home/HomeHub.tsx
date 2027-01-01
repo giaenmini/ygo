@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { STARTER_CARDS } from '@card-game/game-core';
 import { useGameStore } from '../store';
+import { IconCircleButton, GameToast } from '../components/ui';
 import { isSfxEnabled, playSfx, setSfxEnabled, unlockSfx } from '../vfx/sfx';
 import {
   enterLobbyMusic,
@@ -10,7 +11,7 @@ import {
   releaseLobbyMusic,
   setBgmEnabled,
 } from '../vfx/bgm';
-import { AceHeroBackdrop, HeroNameplate } from './AceShowcase';
+import { AceHeroBackdrop } from './AceShowcase';
 import {
   CUSTOM_DECKS_STORAGE_KEY,
   MAX_CUSTOM_DECKS,
@@ -21,7 +22,7 @@ import { DeckBuilderView } from './DeckBuilderView';
 import type { BuilderSeed } from './DeckBuilderView';
 import { HexHub, LobbyActions } from './HexHub';
 import type { HexActionId } from './HexHub';
-import { HOME_DECKS, getCardArtSrc, getDeckInfo } from './homeData';
+import { getCardArtSrc, getDeckInfo } from './homeData';
 import {
   BotModal,
   HistoryModal,
@@ -93,24 +94,6 @@ function SettingsIcon() {
   );
 }
 
-function CardMiniIcon() {
-  return (
-    <svg className="gh-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <rect x="5" y="3" width="14" height="18" rx="1.8" />
-      <path d="M8.5 8h7M8.5 12h7" />
-    </svg>
-  );
-}
-
-function StackMiniIcon() {
-  return (
-    <svg className="gh-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-      <polygon points="12,3 21,8 12,13 3,8" />
-      <polyline points="3,13 12,18 21,13" />
-    </svg>
-  );
-}
-
 export function HomeHub() {
   const {
     connection,
@@ -149,6 +132,7 @@ export function HomeHub() {
     ? customDecks.find((d) => d.id === activeCustomDeckId) ?? null
     : null;
   const activeDeckName = activeCustomDeck ? activeCustomDeck.name : presetDeck.name;
+  const [savedName, setSavedName] = useState('');
   const activeMainCount = activeCustomDeck ? activeCustomDeck.mainIds.length : presetDeck.mainIds.length;
   const activeExtraCount = activeCustomDeck ? activeCustomDeck.extraIds.length : presetDeck.extraIds.length;
   const activeDeckCount = `${activeMainCount} + ${activeExtraCount} Extra`;
@@ -413,7 +397,8 @@ export function HomeHub() {
                 <image href={getCardArtSrc(activeAceId)} x="10" y="10" width="80" height="94" preserveAspectRatio="xMidYMid slice" clipPath="url(#gh-seal-clip)" />
                 <polygon points="50,12 88,34 88,80 50,102 12,80 12,34" fill="none" stroke="url(#gh-seal-gold)" strokeWidth="2" />
                 <path d="M4 30l8 4M96 30l-8 4M4 84l8-4M96 84l-8-4M50 3v9" stroke="url(#gh-seal-gold)" strokeWidth="2" />
-                <polygon className={connected ? 'gh-seal-gem is-on' : 'gh-seal-gem'} points="50,95 59,104 50,113 41,104" />
+                <polygon className={connected ? 'gh-seal-gem is-on' : 'gh-seal-gem'} points="50,89 62,101 50,113 38,101" />
+                <path className={connected ? 'gh-seal-star is-on' : 'gh-seal-star'} d="M50 94l1.9 4.4 4.8.4-3.6 3.2 1.1 4.7-4.2-2.5-4.2 2.5 1.1-4.7-3.6-3.2 4.8-.4z" />
               </svg>
               <span className="gh-seal-plate">
                 <span className="gh-seal-body">
@@ -438,70 +423,40 @@ export function HomeHub() {
                 <span className={`gh-dot ${connected ? 'is-on' : ''}`} />
                 {statusText}
               </span>
-              <button
-                type="button"
-                className="gh-pill"
-                onClick={() => setPage('COLLECTION')}
-              >
-                <CardMiniIcon />
-                <span>{totalCards} Lá</span>
-              </button>
-              <button
-                type="button"
-                className="gh-pill"
-                onClick={() => setPage('DECKS')}
-              >
-                <StackMiniIcon />
-                <span>{activeMainCount} + {activeExtraCount}</span>
-              </button>
             </div>
 
             <div className="gh-icon-row">
-              <button
-                type="button"
-                className="gh-circle-btn"
+              <IconCircleButton
                 onClick={() => setModal('RULES')}
-              >
-                <span className="gh-circle-disc"><BookIcon /></span>
-                <span className="gh-circle-label">Luật</span>
-              </button>
+                icon={<BookIcon />}
+                label="Luật"
+              />
 
-              <button
-                type="button"
-                className="gh-circle-btn"
+              <IconCircleButton
                 onClick={() => setModal('HISTORY')}
-              >
-                <span className="gh-circle-disc"><HistoryIcon /></span>
-                <span className="gh-circle-label">Lịch sử</span>
-              </button>
+                icon={<HistoryIcon />}
+                label="Lịch sử"
+              />
 
-              <button
-                type="button"
-                className={`gh-circle-btn ${soundOn ? '' : 'is-muted'}`}
+              <IconCircleButton
+                className={`${soundOn ? '' : 'is-muted'}`}
                 onClick={toggleSound}
                 aria-pressed={!soundOn}
-              >
-                <span className="gh-circle-disc"><SoundIcon muted={!soundOn} /></span>
-                <span className="gh-circle-label">{soundOn ? 'Âm Bật' : 'Âm Tắt'}</span>
-              </button>
+                icon={<SoundIcon muted={!soundOn} />}
+                label={soundOn ? 'Âm Bật' : 'Âm Tắt'}
+              />
 
-              <button
-                type="button"
-                className="gh-circle-btn"
+              <IconCircleButton
                 onClick={toggleFullscreen}
-              >
-                <span className="gh-circle-disc"><FullscreenIcon /></span>
-                <span className="gh-circle-label">Toàn màn</span>
-              </button>
+                icon={<FullscreenIcon />}
+                label="Toàn màn hình"
+              />
 
-              <button
-                type="button"
-                className="gh-circle-btn"
+              <IconCircleButton
                 onClick={() => setModal('SETTINGS')}
-              >
-                <span className="gh-circle-disc"><SettingsIcon /></span>
-                <span className="gh-circle-label">Cài đặt</span>
-              </button>
+                icon={<SettingsIcon />}
+                label="Cài đặt"
+              />
             </div>
           </div>
         </header>
@@ -511,67 +466,14 @@ export function HomeHub() {
         <HexHub
           connected={connected}
           activeDeckCount={activeMainCount + activeExtraCount}
+          mainCount={activeMainCount}
           totalCards={totalCards}
           onAction={handleHexAction}
         />
 
         <LobbyActions connected={connected} totalCards={totalCards} onAction={handleHexAction} />
-
-        <div className="gh-deck-dock" aria-label="Đổi nhanh bộ bài">
-          <HeroNameplate deckId={deckId} activeCustomDeck={activeCustomDeck} />
-
-          <div className="gh-deck-medallions">
-            {HOME_DECKS.map((opt) => {
-              const isActive = !activeCustomDeck && opt.id === deckId;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  className={`gh-medallion ${isActive ? 'is-active' : ''}`}
-                  aria-pressed={isActive}
-                  onClick={() => setDeckId(opt.id)}
-                >
-                  <span className="gh-medallion-ring">
-                    <img src={getCardArtSrc(opt.aceId)} alt={opt.name} draggable={false} />
-                  </span>
-                  <span className="gh-medallion-label">{opt.name}</span>
-                </button>
-              );
-            })}
-
-            {activeCustomDeck && (
-              <button
-                type="button"
-                className="gh-medallion is-active"
-                aria-pressed="true"
-                onClick={() => setPage('DECKS')}
-              >
-                <span className="gh-medallion-ring">
-                  <img
-                    src={getCardArtSrc(resolveCustomAceId(activeCustomDeck))}
-                    alt={activeCustomDeck.name}
-                    draggable={false}
-                  />
-                </span>
-                <span className="gh-medallion-label">{activeCustomDeck.name}</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              className="gh-medallion"
-              onClick={openNewBuilder}
-              title="Tự ghép bộ bài mới"
-            >
-              <span className="gh-medallion-ring">
-                <span className="gh-medallion-plus">+</span>
-              </span>
-              <span className="gh-medallion-label">Tự ghép</span>
-            </button>
-          </div>
-        </div>
-
-        {modals}
+        {savedName && <GameToast title="Đã lưu bộ bài" text={savedName} />}
+      {modals}
       </div>
     );
   }
@@ -700,6 +602,8 @@ export function HomeHub() {
                 data.existingId
               );
               if (saveCustomDeck(saved, equip)) {
+                setSavedName(data.name || 'Bộ bài');
+                window.setTimeout(() => setSavedName(''), 2200);
                 setBuilderSeed(null);
                 setPage('DECKS');
               }
@@ -744,6 +648,7 @@ export function HomeHub() {
         </div>
       </footer>
 
+      {savedName && <GameToast title="Đã lưu bộ bài" text={savedName} />}
       {modals}
     </div>
   );

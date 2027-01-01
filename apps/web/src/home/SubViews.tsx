@@ -1,3 +1,4 @@
+import './card-frame.css';
 import { useEffect, useMemo, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import type { CardDefinition } from '@card-game/game-core';
@@ -53,10 +54,12 @@ export function CardTile({
   onPointerDown?: (e: ReactPointerEvent<HTMLButtonElement>) => void;
 }) {
   const frame = getCardFrameKey(card);
+  const variant = getCardFrameVariant(card);
   return (
     <button
       type="button"
-      className={`ah-card-tile frame-${frame}${draggable ? ' db-draggable' : ''}${
+      title={`${card.name} (${getShortKind(card)} · ${getCardLevelLabel(card)})`}
+      className={`ah-card-tile cf-card cf-frame-${variant} frame-${frame}${draggable ? ' db-draggable' : ''}${
         selected ? ' is-selected' : ''
       }${maxed ? ' is-maxed' : ''}${isAce ? ' is-ace' : ''}${
         dragSource ? ' is-drag-source' : ''
@@ -65,35 +68,144 @@ export function CardTile({
       onPointerDown={onPointerDown}
       onClick={onClick}
     >
-      <div className="ah-tile-top">
-        <span className="ah-tile-tag">{getShortKind(card)}</span>
-        <span>{getCardLevelLabel(card)}</span>
-      </div>
-
-      <div className="ah-tile-art">
-        <img
-          src={getCardArtSrc(card.id)}
-          alt={card.name}
-          loading="lazy"
-          draggable={false}
-        />
-        {isAce && <span className="db-ace-badge">★</span>}
-        {badge && <span className="ah-tile-qty">{badge}</span>}
-      </div>
-
-      <span className="ah-tile-name">{card.name}</span>
-
-      <div className="ah-tile-stats">
-        {card.kind === 'MONSTER' ? (
+      <CardFrameFace
+        card={card}
+        overlay={
           <>
-            <span>ATK <strong>{card.attack}</strong></span>
-            <span>{card.defense}</span>
+            {isAce && <span className="db-ace-badge">★</span>}
+            {badge && <span className="ah-tile-qty">{badge}</span>}
+          </>
+        }
+      />
+    </button>
+  );
+}
+
+export type CardFrameVariant =
+  | 'normal'
+  | 'effect'
+  | 'fusion'
+  | 'synchro'
+  | 'xyz'
+  | 'spell'
+  | 'field'
+  | 'trap';
+
+export function getCardFrameVariant(card: CardDefinition): CardFrameVariant {
+  if (card.kind === 'SPELL') return card.spellKind === 'FIELD' ? 'field' : 'spell';
+  if (card.kind === 'TRAP') return 'trap';
+  if (card.monsterFrame === 'FUSION') return 'fusion';
+  if (card.monsterFrame === 'SYNCHRO') return 'synchro';
+  if (card.monsterFrame === 'XYZ') return 'xyz';
+  if (card.monsterFrame === 'EFFECT') return 'effect';
+  return 'normal';
+}
+
+function CardFrameEmblem({ kind, isField }: { kind: CardDefinition['kind']; isField: boolean }) {
+  if (kind === 'TRAP') {
+    return (
+      <span className="cf-emblem" aria-hidden="true">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7">
+          <path d="M8 2.4l5.4 10H2.6L8 2.4z" />
+          <circle cx="8" cy="9.2" r="1.4" fill="currentColor" stroke="none" />
+        </svg>
+      </span>
+    );
+  }
+  if (isField) {
+    return (
+      <span className="cf-emblem" aria-hidden="true">
+        <svg viewBox="0 0 16 16" fill="currentColor">
+          <path d="M8 1.5l1.9 4.6L14.5 8l-4.6 1.9L8 14.5l-1.9-4.6L1.5 8l4.6-1.9L8 1.5z" />
+        </svg>
+      </span>
+    );
+  }
+  return (
+    <span className="cf-emblem" aria-hidden="true">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <circle cx="8" cy="8" r="5.2" />
+        <path d="M8 3.6l1 3.4 3.4 1-3.4 1-1 3.4-1-3.4L3.6 8 7 7l1-3.4z" fill="currentColor" stroke="none" />
+      </svg>
+    </span>
+  );
+}
+
+export function CardFrameFace({
+  card,
+  overlay,
+}: {
+  card: CardDefinition;
+  overlay?: ReactNode;
+}) {
+  const isMonster = card.kind === 'MONSTER';
+  const isField = card.kind === 'SPELL' && card.spellKind === 'FIELD';
+  const isRank = card.rank !== undefined;
+  const starCount = Math.max(1, Math.min(12, card.rank ?? card.level ?? 4));
+  const compactText = isMonster
+    ? isRank
+      ? `R${card.rank}`
+      : `${card.isTuner ? 'T·' : ''}★${card.level ?? 4}`
+    : isField
+      ? 'ĐỊA'
+      : card.kind === 'SPELL'
+        ? 'PHÉP'
+        : 'BẪY';
+
+  return (
+    <>
+      <span className="cf-head">
+        <span className="cf-name">{card.name}</span>
+        {!isMonster && <CardFrameEmblem kind={card.kind} isField={isField} />}
+      </span>
+
+      <span
+        className={`cf-sub${isRank ? ' is-rank' : ''}${card.isTuner ? ' is-tuner' : ''}${
+          starCount >= 9 ? ' is-dense' : ''
+        }`}
+      >
+        {isMonster ? (
+          <>
+            {card.isTuner && <span className="cf-tuner-tag">TUNER</span>}
+            <span className="cf-stars" aria-hidden="true">
+              {Array.from({ length: starCount }).map((_, idx) => (
+                <span key={idx} className="cf-star" />
+              ))}
+            </span>
           </>
         ) : (
-          <span>{card.kind === 'SPELL' ? 'PHÉP' : 'BẪY'}</span>
+          <span className="cf-sub-label">
+            {isField ? 'Môi trường' : card.kind === 'SPELL' ? 'Ma pháp' : 'Cạm bẫy'}
+          </span>
         )}
-      </div>
-    </button>
+        <span className="cf-compact-lv">{compactText}</span>
+      </span>
+
+      <span className="cf-art">
+        <img src={getCardArtSrc(card.id)} alt={card.name} loading="lazy" draggable={false} />
+        {overlay}
+      </span>
+
+      <span className="cf-stats">
+        {isMonster ? (
+          <>
+            <span className="cf-stat-pair is-atk">
+              <small>ATK</small>
+              <strong>{card.attack ?? 0}</strong>
+            </span>
+            <span className="cf-stat-sep" aria-hidden="true" />
+            <span className="cf-stat-pair is-def">
+              <small>DEF</small>
+              <strong>{card.defense ?? 0}</strong>
+            </span>
+          </>
+        ) : (
+          <span className="cf-stat-kind">
+            {isField ? 'Địa hình' : card.kind === 'SPELL' ? 'Phép' : 'Bẫy'}
+          </span>
+        )}
+      </span>
+    </>
   );
 }
 
@@ -114,7 +226,7 @@ export function CardInspector({
 
   return (
     <aside className="ah-inspector">
-      <div className={`ah-inspector-art frame-${getCardFrameKey(card)}`}>
+      <div className={`ah-inspector-art cf-insp-art cf-frame-${getCardFrameVariant(card)} frame-${getCardFrameKey(card)}`}>
         <img src={getCardArtSrc(card.id)} alt={card.name} />
       </div>
       <div className="ah-inspector-meta">
@@ -123,7 +235,7 @@ export function CardInspector({
       </div>
       <h3 className="ah-inspector-name">{card.name}</h3>
       {card.kind === 'MONSTER' && (
-        <div className="ah-inspector-stats">
+        <div className="ah-inspector-stats cf-insp-stats">
           <div>
             <span>ATK</span>
             <strong>{card.attack}</strong>
