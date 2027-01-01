@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { playSfx, unlockSfx } from '../vfx/sfx';
 export type HexActionId =
   | 'ARENA'
   | 'DECKS'
@@ -13,42 +15,6 @@ interface HexHubProps {
   onAction: (id: HexActionId) => void;
 }
 
-function HexFrame({ idPrefix }: { idPrefix: string }) {
-  const gradId = `gh-grad-${idPrefix}`;
-  return (
-    <svg className="gh-hex-svg" viewBox="0 0 120 104" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="var(--hex-fill-a)" />
-          <stop offset="100%" stopColor="var(--hex-fill-b)" />
-        </linearGradient>
-      </defs>
-      <polygon
-        points="30,2 90,2 118,52 90,102 30,102 2,52"
-        fill={`url(#${gradId})`}
-        stroke="var(--hex-stroke)"
-        strokeWidth="4.2"
-      />
-      <polygon
-        points="33,7.5 87,7.5 111.5,52 87,96.5 33,96.5 8.5,52"
-        fill="none"
-        stroke="var(--hex-stroke-in)"
-        strokeWidth="1.5"
-      />
-    </svg>
-  );
-}
-
-function DecksIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-      <rect x="2.5" y="6" width="9" height="13" rx="1.2" transform="rotate(-15 7 12.5)" fill="currentColor" fillOpacity="0.12" />
-      <rect x="7.5" y="4" width="9" height="14" rx="1.2" fill="currentColor" fillOpacity="0.22" />
-      <rect x="12.5" y="6" width="9" height="13" rx="1.2" transform="rotate(15 17 12.5)" fill="currentColor" fillOpacity="0.12" />
-    </svg>
-  );
-}
-
 function BotIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -59,17 +25,6 @@ function BotIcon() {
       <circle cx="14.8" cy="12.3" r="1.5" fill="currentColor" />
       <path d="M8.8 16h6.4" />
       <path d="M1.8 11.5v2.5M22.2 11.5v2.5" />
-    </svg>
-  );
-}
-
-function RoomIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="9" cy="8.2" r="3.1" fill="currentColor" fillOpacity="0.16" />
-      <path d="M3.2 19.2c.6-3.4 2.9-5.2 5.8-5.2s5.2 1.8 5.8 5.2" />
-      <rect x="14.8" y="10" width="6.8" height="6.2" rx="1.1" fill="currentColor" fillOpacity="0.24" />
-      <path d="M16.5 10V8a1.7 1.7 0 0 1 3.4 0v2" />
     </svg>
   );
 }
@@ -94,67 +49,52 @@ function EventIcon() {
   );
 }
 
-export function HexHub({
-  connected,
-  activeDeckCount,
-  totalCards,
-  onAction,
-}: HexHubProps) {
+const HEX_POINTS = '25,1 75,1 99,43.3 75,85.6 25,85.6 1,43.3';
+
+function HexCell({ slot, title, note, disabled, onClick, children }: { slot: string; title: string; note: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <section className="gh-hub-zone" aria-label="Trung tâm chế độ chơi">
-      <div className="gh-honeycomb">
-        <div className="gh-crest" aria-hidden="true">
-          <span className="gh-crest-shield">YUGI H5</span>
-        </div>
+    <button type="button" className={'yk-cell yk-cell--' + slot} disabled={disabled} onClick={() => { unlockSfx(); playSfx('uiClick'); onClick(); }}>
+      <span className="yk-cell-rim" />
+      <span className="yk-cell-core">
+        <svg viewBox="0 0 100 86.6" preserveAspectRatio="none" aria-hidden="true">
+          <polygon points={HEX_POINTS} />
+        </svg>
+      </span>
+      <span className="yk-cell-body">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+        <b>{title}</b>
+        <small>{note}</small>
+      </span>
+    </button>
+  );
+}
 
-        <div className="gh-hex-slot gh-slot-l">
-          <button
-            type="button"
-            className="gh-hex-btn gh-hex-decks"
-            onClick={() => onAction('DECKS')}
-          >
-            <HexFrame idPrefix="decks" />
-            <span className="gh-hex-content">
-              <span className="gh-hex-icon"><DecksIcon /></span>
-              <span className="gh-hex-label">Bộ Bài</span>
-            </span>
-          </button>
-          <span className="gh-hex-badge is-gold is-left">{activeDeckCount}</span>
-        </div>
-
-        <div className="gh-hex-slot is-center">
-          <button
-            type="button"
-            className="gh-hex-btn gh-hex-center"
-            disabled={!connected}
-            onClick={() => onAction('ARENA')}
-          >
-            <HexFrame idPrefix="arena" />
-            <span className="gh-hex-content">
-              <span className="gh-vs-mark">VS</span>
-              <span className="gh-hex-label">Đấu Trường</span>
-              <span className="gh-hex-sub">
-                {connected ? 'Ghép PvP' : 'Offline'}
-              </span>
-            </span>
-          </button>
-        </div>
-
-        <div className="gh-hex-slot gh-slot-r">
-          <button
-            type="button"
-            className="gh-hex-btn gh-hex-private"
-            disabled={!connected}
-            onClick={() => onAction('PRIVATE')}
-          >
-            <HexFrame idPrefix="private" />
-            <span className="gh-hex-content">
-              <span className="gh-hex-icon"><RoomIcon /></span>
-              <span className="gh-hex-label">Phòng Riêng</span>
-            </span>
-          </button>
-        </div>
-
+export function HexHub({ connected, mainCount, activeDeckCount, onAction }: HexHubProps & { mainCount: number }) {
+  return (
+    <section className="gh-hub-zone yk-zone" aria-label="Trung tâm chế độ chơi">
+      <div className="yk-hive">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <svg key={n} className={'yk-ghost yk-ghost--' + n} viewBox="0 0 100 86.6" aria-hidden="true">
+            <polygon points={HEX_POINTS} />
+          </svg>
+        ))}
+        <HexCell slot="arena" title="Đấu Trường" note={!connected ? 'Mất kết nối' : mainCount < 40 ? 'Cần 40 lá' : 'Ghép PvP'} disabled={!connected || mainCount < 40} onClick={() => onAction('ARENA')}>
+          <path d="M3 3h4l10 10-4 4L3 7zM21 3h-4L7 13l4 4L21 7z" />
+          <path d="M5 5l9.5 9.500M19 5l-9.500 9.500M11.500 19l7.500-7.500M12.500 19L5 11.500M16 16l3.500 3.500M8 16l-3.500 3.500" />
+          <circle cx="20.500" cy="20.500" r="1.500" />
+          <circle cx="3.500" cy="20.500" r="1.500" />
+        </HexCell>
+        <HexCell slot="decks" title="Bộ Bài" note={activeDeckCount + ' lá'} onClick={() => onAction('DECKS')}>
+          <rect x="9" y="3" width="12" height="17" rx="1.800" />
+          <path d="M9 5.500L4.200 6.800a1 1 0 0 0-.7 1.200l3.200 12a1 1 0 0 0 1.200.7L12 20" />
+          <path d="M15 7l3.200 4.500L15 16l-3.200-4.500z" />
+          <circle cx="15" cy="11.500" r="1" />
+        </HexCell>
+        <HexCell slot="private" title="Phòng Riêng" note="Mã mời" disabled={!connected} onClick={() => onAction('PRIVATE')}>
+          <circle cx="7.500" cy="12" r="5" />
+          <circle cx="7.500" cy="12" r="2" />
+          <path d="M12.500 12H22v4h-2.500v-2.200M17 12v3M2.500 12H1M7.500 7V5.500M7.500 17v1.500" />
+        </HexCell>
       </div>
     </section>
   );

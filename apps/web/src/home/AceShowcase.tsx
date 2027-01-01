@@ -107,24 +107,3 @@ export function AceHeroBackdrop({ deckId, activeCustomDeck }: AceShowcaseProps) 
   );
 }
 
-export function HeroNameplate({ deckId, activeCustomDeck }: AceShowcaseProps) {
-  const preset = getDeckInfo(deckId);
-  const aceId = activeCustomDeck ? resolveCustomAceId(activeCustomDeck) : preset.aceId;
-  const ace = STARTER_CARDS[aceId] ?? null;
-  if (!ace) return null;
-
-  return (
-    <div className="gh-hero-plate">
-      <span className="gh-hero-name">{ace.name}</span>
-      <div className="gh-hero-stats">
-        <span>{getCardLevelLabel(ace)}</span>
-        {ace.kind === 'MONSTER' && (
-          <>
-            <span>|</span>
-            <span>ATK {ace.attack} / DEF {ace.defense}</span>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}

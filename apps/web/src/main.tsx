@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './battle.css';
+import './styles/yugi-ui-kit.css';
 import { installHandFan } from './vfx/handFan';
 import { installBoardFx } from './fxBoard';
 import { installTouchDrag } from './touchDrag';

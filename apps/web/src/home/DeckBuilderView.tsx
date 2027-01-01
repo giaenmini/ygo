@@ -1,3 +1,4 @@
+import { FilterTab, GameBadge } from '../components/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { STARTER_CARDS, validateDeckLists } from '@card-game/game-core';
@@ -23,16 +24,17 @@ export interface BuilderSeed {
   extraIds: string[];
 }
 
-type BuilderFilter = 'ALL' | 'NORMAL' | 'EFFECT' | 'TUNER' | 'EXTRA' | 'SPELL' | 'TRAP';
+type BuilderFilter = 'ALL' | 'MONSTER' | 'NORMAL' | 'EFFECT' | 'TUNER' | 'EXTRA' | 'SPELL' | 'TRAP';
 
 const BUILDER_FILTERS: ReadonlyArray<{ key: BuilderFilter; label: string }> = [
   { key: 'ALL', label: 'Tất cả' },
+  { key: 'MONSTER', label: 'Quái thú' },
+  { key: 'SPELL', label: 'Phép' },
+  { key: 'TRAP', label: 'Bẫy' },
+  { key: 'EXTRA', label: 'Extra' },
   { key: 'NORMAL', label: 'Thường' },
   { key: 'EFFECT', label: 'Hiệu ứng' },
   { key: 'TUNER', label: 'Tuner' },
-  { key: 'EXTRA', label: 'Extra' },
-  { key: 'SPELL', label: 'Phép' },
-  { key: 'TRAP', label: 'Bẫy' },
 ];
 
 interface DragState {
@@ -118,6 +120,8 @@ export function DeckBuilderView({
       switch (filter) {
         case 'ALL':
           return true;
+        case 'MONSTER':
+          return c.kind === 'MONSTER' && !isExtraDeckDefinition(c);
         case 'NORMAL':
           return c.kind === 'MONSTER' && c.monsterFrame === 'NORMAL';
         case 'EFFECT':
@@ -280,6 +284,7 @@ export function DeckBuilderView({
         />
 
         <div className="db-counters">
+          <GameBadge>{allCards.length} lá</GameBadge>
           <span className={`db-counter ${mainOk ? 'is-ok' : 'is-bad'}`}>
             Main {mainIds.length}/{MIN_DECK_SIZE}–{MAX_DECK_SIZE}
           </span>
@@ -340,18 +345,7 @@ export function DeckBuilderView({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Tìm tên lá bài..."
             />
-            <div className="ah-filter-row">
-              {BUILDER_FILTERS.map((f) => (
-                <button
-                  key={f.key}
-                  type="button"
-                  className={`ah-filter-tab ${filter === f.key ? 'is-active' : ''}`}
-                  onClick={() => setFilter(f.key)}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            <FilterTab options={BUILDER_FILTERS} value={filter} onChange={setFilter} />
           </div>
           <div className="ah-scroll-pane">
             <div className="db-grid">
