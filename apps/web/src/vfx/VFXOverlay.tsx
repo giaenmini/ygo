@@ -1,3 +1,4 @@
+import { shakeField } from './shakeField';
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { punch } from './punch';
@@ -131,10 +132,12 @@ function mount(host: HTMLDivElement) {
     if (big && !window.matchMedia('(pointer: coarse), (max-height: 520px)').matches) shot(app, tex.light_01, { x, y: r.y + r.height / 2, size: size * 1.3, tint: color, dur: 0.8 }, isDisposed);
     shot(app, tex.magic_01, { x, y, size, tint: color, flat: 0.45, spin: 1.8, dur: 0.75 }, isDisposed);
     shot(app, tex.circle_05, { x, y, size, to: 1.5, tint: color, flat: 0.4, dur: 0.5 }, isDisposed);
-    (window.matchMedia('(pointer: coarse), (max-height: 520px)').matches ? null : document.querySelector('.arena-main .field-wings'))?.animate(
-      [0, 1, -0.7, 0.4, -0.2, 0].map((k) => ({ translate: '0 ' + k * (big ? 13 : 6) + 'px' })),
-      { duration: big ? 440 : 300 }
-    );
+    if (!window.matchMedia('(pointer: coarse), (max-height: 520px)').matches) {
+      shakeField(
+        [0, 1, -0.7, 0.4, -0.2, 0].map((k) => [0, k * (big ? 13 : 6)] as const),
+        { duration: big ? 440 : 300 }
+      );
+    }
   };
 
   const bossBurst = (tex: Textures, x: number, y: number, size: number, color: number) => {

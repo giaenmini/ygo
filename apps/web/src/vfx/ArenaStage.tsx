@@ -1,3 +1,4 @@
+import { shakeField } from './shakeField';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
@@ -131,19 +132,8 @@ function pulseClass(el: Element | null, cls: string, ms: number): void {
 }
 
 function triggerBossShake(): void {
-  const wings = document.querySelector('.arena-main .field-wings');
-  if (!wings) return;
-  wings.animate(
-    [
-      { transform: 'translate3d(0, 0, 0)' },
-      { transform: 'translate3d(-18px, 10px, 0)' },
-      { transform: 'translate3d(16px, -8px, 0)' },
-      { transform: 'translate3d(-12px, 6px, 0)' },
-      { transform: 'translate3d(9px, -4px, 0)' },
-      { transform: 'translate3d(-5px, 2px, 0)' },
-      { transform: 'translate3d(2px, -1px, 0)' },
-      { transform: 'translate3d(0, 0, 0)' },
-    ],
+  shakeField(
+    [[0, 0], [-18, 10], [16, -8], [-12, 6], [9, -4], [-5, 2], [2, -1], [0, 0]],
     { duration: 340, easing: 'ease-out' }
   );
 }
@@ -605,8 +595,10 @@ export function ArenaStage({ snapshot }: { snapshot: PlayerSnapshot }) {
 
     const triggerShake = (heavy: boolean) => {
       if (reduced || isMobileInit) return;
-      const wings = document.querySelector('.arena-main .field-wings');
-      pulseClass(wings, heavy ? 'vfx-shake-lg' : 'vfx-shake-sm', heavy ? 420 : 250);
+      shakeField(
+        [0, 1, -0.7, 0.4, -0.2, 0].map((k) => [k * (heavy ? 8 : 4), k * (heavy ? 6 : 3)] as const),
+        { duration: heavy ? 420 : 250 }
+      );
     };
 
     const flashVignette = (kind: 'DMG' | 'HEAL') => {

@@ -24,7 +24,7 @@ import { useGameStore } from './store';
 import { resolveCustomAceId } from './home/customDecks';
 import { getDeckInfo } from './home/homeData';
 import { resolveArenaSkinTheme } from './home/arenaSkins';
-import { MatchRewardChip } from './home/MatchRewardChip';
+import { ResultScreen } from './vfx/ResultScreen';
 import { useProfile } from './home/profileStore';
 import type { LogEntry } from './store';
 import { BattleFx, LpValue } from './BattleFx';
@@ -2505,25 +2505,18 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
       )}
 
       {snapshot.winnerId && (
-        <div className="modal-backdrop">
-          <div className={`modal-box result-box ${snapshot.winnerId === snapshot.self.id ? 'is-win' : 'is-loss'}`}>
-            <div className="brand-mark">MATCH ENDED</div>
-            <h2>{snapshot.winnerId === snapshot.self.id ? 'CHIẾN THẮNG' : 'THẤT BẠI'}</h2>
-            <p className="muted-text">{formatWinReason(snapshot.winReason)}</p>
-            <p className="result-lp">LP {snapshot.self.hp} : {snapshot.opponent.hp}</p>
-            <MatchRewardChip />
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                stopResultMusic();
-                resetToLobby();
-              }}
-            >
-              Về sảnh
-            </button>
-          </div>
-        </div>
+        <ResultScreen
+          win={snapshot.winnerId === snapshot.self.id}
+          reason={formatWinReason(snapshot.winReason)}
+          selfHp={snapshot.self.hp}
+          oppHp={snapshot.opponent.hp}
+          oppName={opponentName}
+          turns={snapshot.turnNumber}
+          onExit={() => {
+            stopResultMusic();
+            resetToLobby();
+          }}
+        />
       )}
     </div>
   );

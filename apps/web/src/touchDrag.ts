@@ -164,21 +164,6 @@ function showDetail(el: Element): boolean {
   const back = add(document.body, 'div', 'card-detail cd-overlay');
   const card = add(back, 'div', `cd-card frame-${getCardFrameKey(def)}`);
 
-  const head = add(card, 'div', 'cd-head');
-  add(head, 'h3', 'cd-name', def.name);
-  const headRight = add(head, 'div', 'cd-head-right');
-  add(headRight, 'span', 'cd-badge', getCardLevelLabel(def));
-  const attrBadge = createCardBadgeElement(def, 'md');
-  if (attrBadge) headRight.appendChild(attrBadge);
-
-  const starCount = Math.min(getCardStarCount(def), 12);
-  if (starCount > 0) {
-    const stars = add(card, 'div', 'cd-stars');
-    for (let i = 0; i < starCount; i += 1) {
-      add(stars, 'span', 'cd-star');
-    }
-  }
-
   const artBox = add(card, 'div', 'cd-art');
   const img = add(artBox, 'img', '');
   const srcImg = el.querySelector('img');
@@ -186,23 +171,45 @@ function showDetail(el: Element): boolean {
   img.alt = def.name;
   img.draggable = false;
 
-  const plate = add(card, 'div', 'cd-plate');
-  const attrLabel = def.kind === 'MONSTER' ? getCardAttributeLabel(def.attribute) : null;
-  add(plate, 'div', 'cd-type', attrLabel ? `${getCardFrameLabel(def)} · ${attrLabel}` : getCardFrameLabel(def));
-  add(plate, 'p', 'cd-desc', formatCardEffect(def));
+  const panel = add(card, 'div', 'cd-panel');
+  const head = add(panel, 'div', 'cd-head');
+  add(head, 'h3', 'cd-name', def.name);
+  const close = add(head, 'button', 'cd-close', '×');
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Đóng');
 
-  if (def.kind === 'MONSTER') {
-    const rawAtk = el.querySelector('.stat-atk')?.textContent?.replace(/\D/g, '');
-    const rawDef = el.querySelector('.stat-def')?.textContent?.replace(/\D/g, '');
-    const stats = add(plate, 'div', 'cd-stats');
-    const atkSpan = add(stats, 'span', '');
-    atkSpan.textContent = `ATK ${rawAtk || def.attack}`;
-    const defSpan = add(stats, 'span', '');
-    defSpan.textContent = `DEF ${rawDef || def.defense}`;
+  const meta = add(panel, 'div', 'cd-meta');
+  const attrBadge = createCardBadgeElement(def, 'md');
+  if (attrBadge) meta.appendChild(attrBadge);
+  add(meta, 'span', 'cd-badge', getCardLevelLabel(def));
+  const attrLabel = def.kind === 'MONSTER' ? getCardAttributeLabel(def.attribute) : null;
+  add(meta, 'span', 'cd-type', attrLabel ? `${getCardFrameLabel(def)} · ${attrLabel}` : getCardFrameLabel(def));
+
+  const starCount = Math.min(getCardStarCount(def), 12);
+  if (starCount > 0) {
+    const stars = add(panel, 'div', 'cd-stars');
+    for (let i = 0; i < starCount; i += 1) {
+      add(stars, 'span', 'cd-star');
+    }
   }
 
-  add(card, 'div', 'cd-hint', 'Chạm hoặc ESC để đóng');
-  back.addEventListener('click', () => back.remove());
+  add(add(panel, 'div', 'cd-plate'), 'p', 'cd-desc', formatCardEffect(def));
+
+  if (def.kind === 'MONSTER') {
+    const stats = add(panel, 'div', 'cd-stats');
+    for (const [label, selector, base] of [
+      ['ATK', '.stat-atk', def.attack],
+      ['DEF', '.stat-def', def.defense],
+    ] as const) {
+      const box = add(stats, 'div', 'cd-stat');
+      add(box, 'small', '', label);
+      add(box, 'strong', '', el.querySelector(selector)?.textContent?.replace(/\D/g, '') || String(base ?? 0));
+    }
+  }
+
+  back.addEventListener('click', (ev) => {
+    if (ev.target === back || ev.target === close) back.remove();
+  });
   return true;
 }
 
