@@ -1,4 +1,6 @@
 import { HomeHub } from './home/HomeHub';
+import { CardCornerBadge } from './components/CardCornerBadge';
+import { getCardAttributeLabel } from './components/cardAttribute';
 import { GameButton, GameToast, ConfirmModal } from './components/ui';
 import {useEffect, useState, useRef} from 'react';
 import type { CSSProperties } from 'react';
@@ -21,6 +23,9 @@ import { getCardArtUrl } from './lib/cardArt';
 import { useGameStore } from './store';
 import { resolveCustomAceId } from './home/customDecks';
 import { getDeckInfo } from './home/homeData';
+import { resolveArenaSkinTheme } from './home/arenaSkins';
+import { MatchRewardChip } from './home/MatchRewardChip';
+import { useProfile } from './home/profileStore';
 import type { LogEntry } from './store';
 import { BattleFx, LpValue } from './BattleFx';
 import { ArenaStage } from './vfx/ArenaStage';
@@ -542,6 +547,7 @@ function CardPreview({ card, left, top }: { card: CardInstance; left: number; to
   if (!def) return null;
   const isMonster = def.kind === 'MONSTER';
   const frame = isMonster ? (def.monsterFrame ?? 'NORMAL') : def.kind;
+  const attrLabel = isMonster ? getCardAttributeLabel(def.attribute) : null;
   const typeLine = !isMonster
     ? def.kind === 'TRAP'
       ? 'Bài bẫy'
@@ -554,11 +560,14 @@ function CardPreview({ card, left, top }: { card: CardInstance; left: number; to
         def.isTuner ? 'Tuner' : null,
       ]
         .filter(Boolean)
-        .join(' / ');
+        .join(' / ') + (attrLabel ? ' · ' + attrLabel : '');
 
   return createPortal(
     <div className={`card-preview preview-${frame.toLowerCase()}`} style={{ left, top }}>
-      <div className="preview-name">{def.name}</div>
+      <div className="preview-head">
+        <div className="preview-name">{def.name}</div>
+        <CardCornerBadge def={def} size="lg" />
+      </div>
       {isMonster && (
         <div className="preview-stars">
           {def.rank !== undefined ? `Rank ${def.rank} ` : ''}
@@ -581,35 +590,6 @@ function CardPreview({ card, left, top }: { card: CardInstance; left: number; to
       )}
     </div>,
     document.body
-  );
-}
-
-function CardEmblem({ kind, isField }: { kind: 'SPELL' | 'TRAP'; isField: boolean }) {
-  if (kind === 'TRAP') {
-    return (
-      <span className="card-emblem card-emblem-trap" title="Bài Bẫy" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 3c4.6 0 8.2 3.3 8.2 7.5 0 4.8-3.8 8.3-8.6 8.3-3.1 0-5.4-2.1-5.4-4.8 0-2.5 1.9-4.3 4.3-4.3 1.9 0 3.2 1.3 3.2 2.9 0 1.4-1 2.4-2.3 2.4" />
-        </svg>
-      </span>
-    );
-  }
-  if (isField) {
-    return (
-      <span className="card-emblem card-emblem-field" title="Phép Sân" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="8" />
-          <polygon points="12,5 15.6,12 12,19 8.4,12" fill="currentColor" fillOpacity="0.32" />
-        </svg>
-      </span>
-    );
-  }
-  return (
-    <span className="card-emblem card-emblem-spell" title="Bài Phép" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 2l2.1 6.2L20 10.3l-5.9 2.1L12 18.6l-2.1-6.2L4 10.3l5.9-2.1L12 2zm5.6 12.2l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1 1-2.8z" />
-      </svg>
-    </span>
   );
 }
 
@@ -721,7 +701,7 @@ function CardTile({
         <span className="card-name" title={def.name}>
           {def.name}
         </span>
-        {def.kind !== 'MONSTER' && <CardEmblem kind={def.kind} isField={isField} />}
+        <CardCornerBadge def={def} size="sm" />
       </div>
 
       {isMonster && (
@@ -764,6 +744,7 @@ function CardTile({
                 </svg>
               </span>
             ) : null}
+            <CardCornerBadge def={def} size="xs" />
           </span>
         </div>
       )}
@@ -1011,6 +992,17 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
   const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
   const [bgmOn, setBgmOn] = useState(() => isBgmEnabled());
   const openingDrawDone = useGameStore((s) => s.openingDrawDone);
+  const profile = useProfile();
+  const arenaSkin = resolveArenaSkinTheme(profile.activeSkinId);
+  const arenaSkinStyle = {
+    '--arena-skin-bg': arenaSkin.bg,
+    '--arena-skin-line': arenaSkin.line,
+    '--arena-skin-slot': arenaSkin.slot,
+    '--arena-skin-surface': arenaSkin.surface,
+    '--arena-skin-emz': arenaSkin.emz,
+    '--arena-skin-center': arenaSkin.centerLine,
+    '--arena-skin-accent': arenaSkin.accent,
+  } as CSSProperties;
 
   const myDeck = customDecks.find((d) => d.id === activeCustomDeckId);
   const myAceId = myDeck ? resolveCustomAceId(myDeck) : getDeckInfo(deckId).aceId;
@@ -1621,7 +1613,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
   return (
     <div className="arena-layout">
       <BattleFx snapshot={snapshot} />
-      <div className="arena-main">
+      <div className="arena-main" data-arena-skin={arenaSkin.id} style={arenaSkinStyle}>
         <ArenaStage snapshot={snapshot} />
         <header className="hud-bar hud-top">
           <div className="hud-identity">
@@ -2222,6 +2214,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
 
           {previewCard && previewDef && (
             <div className="mobile-inspect-strip">
+              <CardCornerBadge def={previewDef} size="xs" />
               <span className="mobile-inspect-name">{previewDef.name}</span>
               <span className="mobile-inspect-sep">·</span>
               <span className="mobile-inspect-effect">{describeCard(previewDef)}</span>
@@ -2507,6 +2500,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             <h2>{snapshot.winnerId === snapshot.self.id ? 'CHIẾN THẮNG' : 'THẤT BẠI'}</h2>
             <p className="muted-text">{formatWinReason(snapshot.winReason)}</p>
             <p className="result-lp">LP {snapshot.self.hp} : {snapshot.opponent.hp}</p>
+            <MatchRewardChip />
             <button
               type="button"
               className="btn btn-primary"

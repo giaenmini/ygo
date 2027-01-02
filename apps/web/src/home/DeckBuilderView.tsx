@@ -15,7 +15,17 @@ import { getAllCardsSorted, getCardFrameKey, groupCardIds } from './homeData';
 import { CardFrameFace, CardInspector, getCardFrameVariant } from './SubViews';
 import { enterDeckMusic } from '../vfx/bgm';
 import { playSfx, unlockSfx } from '../vfx/sfx';
-import './deck-builder-v2.css';
+import {
+  ActiveFilterChips,
+  CardFilterButton,
+  CardFilterPanel,
+  EMPTY_CARD_FILTER,
+  countActiveCardFilters,
+  getCardFilterKey,
+  matchCardFilter,
+  matchesCardSearch,
+} from './CardFilterPanel';
+import type { CardFilterState } from './CardFilterPanel';
 
 export interface BuilderSeed {
   existingId?: string;
@@ -63,6 +73,8 @@ export function DeckBuilderView({
   const [extraIds, setExtraIds] = useState<string[]>([...seed.extraIds]);
   const [aceId, setAceId] = useState<string>(seed.aceId);
   const [filter, setFilter] = useState<BuilderFilter>('ALL');
+  const [advFilter, setAdvFilter] = useState<CardFilterState>(EMPTY_CARD_FILTER);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [inspected, setInspected] = useState<CardDefinition | null>(allCards[0] ?? null);
   const [dragState, setDragState] = useState<DragState | null>(null);
@@ -102,22 +114,21 @@ export function DeckBuilderView({
     return { monsters, spells, traps };
   }, [mainIds]);
 
+  const activeAdvCount = countActiveCardFilters(advFilter);
+  const advFilterKey = getCardFilterKey(advFilter);
+
+  const handleAdvFilterChange = (next: CardFilterState) => {
+    if (next.cardTypes.length > 0 && filter !== 'ALL') {
+      setFilter('ALL');
+    }
+    setAdvFilter(next);
+    setLimit(60);
+  };
+
   const filteredCatalog = useMemo(() => {
-    const q = query.trim().toLowerCase();
     return allCards.filter((c) => {
-      if (q) {
-        const hay = [
-          c.name,
-          c.id,
-          c.desc ?? '',
-          c.monsterType ?? '',
-          c.attribute ?? '',
-          ...(c.archetypes ?? []),
-        ]
-          .join(' ')
-          .toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
+      if (!matchesCardSearch(c, query)) return false;
+      if (!matchCardFilter(c, advFilter)) return false;
       switch (filter) {
         case 'ALL':
           return true;
@@ -137,7 +148,7 @@ export function DeckBuilderView({
           return c.kind === 'TRAP';
       }
     });
-  }, [allCards, filter, query]);
+  }, [allCards, filter, advFilter, query]);
 
   const addCardById = (card: CardDefinition) => {
     setInspected(card);
@@ -312,13 +323,31 @@ export function DeckBuilderView({
 
       <nav className="dbx-rail">
         {BUILDER_FILTERS.map((f) => (
-          <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => { setFilter(f.key); setLimit(60); }}>{f.label}</button>
+          <button
+            key={f.key}
+            type="button"
+            aria-pressed={filter === f.key}
+            onClick={() => {
+              setFilter(f.key);
+              if (f.key !== 'ALL' && advFilter.cardTypes.length > 0) {
+                setAdvFilter((prev) => ({ ...prev, cardTypes: [] }));
+              }
+              setLimit(60);
+            }}
+          >
+            {f.label}
+          </button>
         ))}
       </nav>
 
       <section className="dbx-gallery">
         <div className="dbx-tools">
           <input type="search" className="dbx-input" value={query} onChange={(e) => { setQuery(e.target.value); setLimit(60); }} placeholder="Tìm tên, tộc, hệ..." />
+          <CardFilterButton
+            compact
+            activeCount={activeAdvCount}
+            onClick={() => setFilterOpen(true)}
+          />
           <select className="dbx-input" value={sort} onChange={(e) => setSort(e.target.value as 'NAME' | 'ATK' | 'LV')} aria-label="Sắp xếp">
             <option value="NAME">Mặc định</option>
             <option value="ATK">ATK cao</option>
@@ -326,8 +355,9 @@ export function DeckBuilderView({
           </select>
           <span>{sorted.length} lá</span>
         </div>
+        <ActiveFilterChips filter={advFilter} onChange={handleAdvFilterChange} />
         <div
-          key={filter + sort + query}
+          key={filter + '|' + sort + '|' + query + '|' + advFilterKey}
           className="dbx-grid"
           onScroll={(e) => {
             const el = e.currentTarget;
@@ -417,6 +447,16 @@ export function DeckBuilderView({
         </aside>
         {!validation.ok && <div className="dbx-error">{validation.errors.slice(0, 2).join(' · ')}</div>}
       </section>
+
+      <CardFilterPanel
+        open={filterOpen}
+        title="Lọc Kho Bài Ghép Bộ"
+        cards={allCards}
+        matchCount={sorted.length}
+        filter={advFilter}
+        onChange={handleAdvFilterChange}
+        onClose={() => setFilterOpen(false)}
+      />
 
       {dragState && (
         <div

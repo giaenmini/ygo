@@ -1050,3 +1050,83 @@ button.gh-pill:hover {
   .gh-seal-body { min-width: 140px; padding-block: 5px; }
   .gh-seal-meta { display: none; }
 }
+
+/* shop-dock-gap */
+@media (max-width: 900px) {
+  .gh-dock-actions {
+    gap: clamp(8px, 1.6vw, 18px);
+  }
+}
+
+.gh-hud-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.gh-hud-status-row .gh-stat-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+.gh-hud-status-row .gh-pill-status {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(174, 185, 208, 0.28);
+  background: var(--c-surface-1, #111827);
+  font-family: var(--font-ui, var(--yk-ui, Barlow, system-ui, sans-serif));
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  clip-path: polygon(
+    6px 0,
+    calc(100% - 2px) 0,
+    100% 2px,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    2px 100%,
+    0 calc(100% - 2px),
+    0 6px
+  );
+  box-shadow: none;
+}
+
+.gh-hud-status-row .gh-pill-status.is-on {
+  border-color: rgba(99, 188, 147, 0.5);
+  background: linear-gradient(180deg, #12211d 0%, #0e151e 100%);
+  color: #b8e4ce;
+}
+
+.gh-hud-status-row .gh-pill-status.is-off {
+  border-color: rgba(217, 112, 123, 0.55);
+  background: linear-gradient(180deg, #25171f 0%, #14111b 100%);
+  color: #efaab1;
+}
+
+.gh-hud-status-row .gh-pill-status .gh-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--c-danger, #d9707b);
+}
+
+.gh-hud-status-row .gh-pill-status .gh-dot.is-on {
+  background: var(--c-success, #63bc93);
+}
+
+@media (max-width: 640px) {
+  .gh-hud-status-row {
+    gap: 6px;
+  }
+
+  .gh-hud-status-row .gh-pill-status {
+    padding: 0 9px;
+    font-size: 11px;
+    gap: 5px;
+  }
+}

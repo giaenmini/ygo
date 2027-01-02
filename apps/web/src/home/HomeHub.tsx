@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { STARTER_CARDS } from '@card-game/game-core';
@@ -18,7 +19,7 @@ import {
   createCustomDeck,
   resolveCustomAceId,
 } from './customDecks';
-import { DeckBuilderView } from './DeckBuilderView';
+import './deck-builder-v2.css';
 import type { BuilderSeed } from './DeckBuilderView';
 import { HexHub, LobbyActions } from './HexHub';
 import type { HexActionId } from './HexHub';
@@ -33,16 +34,51 @@ import {
   WaitingRoomOverlay,
 } from './HomeModals';
 import { CollectionView, DecksView, EventsView } from './SubViews';
+import { CurrencyBar } from './CurrencyBar';
+import { useEconomy } from './economyStore';
+import { DailyCheckInModal, useCheckInReady, useClaimableEventsCount } from './DailyEventsSection';
+import './profile.css';
+import './shop.css';
+import { HeroSelectModal, HeroSwitchButton } from './HeroSelectModal';
+import { FriendsIcon, FriendsModal } from './FriendsModal';
+import { getFrameConfig } from './profileRegistry';
+import { useProfile } from './profileStore';
 import './home.css';
 import './deck-builder.css';
+import { installModalOriginTracker } from './modalOrigin';
 import './game-hub.css';
+import './modal-motion.css';
 
-type HubPage = 'HOME' | 'DECKS' | 'BUILDER' | 'COLLECTION' | 'EVENTS';
-type HubModal = 'NONE' | 'PRIVATE' | 'BOT' | 'RULES' | 'SETTINGS' | 'HISTORY';
+const DeckBuilderView = lazy(() => import('./DeckBuilderView').then((m) => ({ default: m.DeckBuilderView })));
+const ProfileView = lazy(() => import('./ProfileView').then((m) => ({ default: m.ProfileView })));
+const ShopView = lazy(() => import('./ShopView').then((m) => ({ default: m.ShopView })));
+
+function PageLoading() {
+  return (
+    <div role="status" style={{ position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', background: '#0b101b', color: '#e8d6a4' }}>
+      Đang tải…
+    </div>
+  );
+}
+
+
+type HubPage = 'HOME' | 'DECKS' | 'BUILDER' | 'COLLECTION' | 'EVENTS' | 'PROFILE' | 'SHOP';
+type HubModal = 'NONE' | 'PRIVATE' | 'BOT' | 'RULES' | 'SETTINGS' | 'HISTORY' | 'FRIENDS' | 'HERO' | 'CHECKIN';
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).slice(0, 2);
   return parts.map((p) => p[0]?.toUpperCase() ?? '').join('') || 'D';
+}
+
+function CheckInIcon({ ready }: { ready: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M16 3v4M8 3v4M3 10h18" />
+      <path d="m9 15 2 2 4-4" />
+      {ready && <circle cx="19.5" cy="4.5" r="3.4" fill="#e27c3a" stroke="#0d1524" strokeWidth="1.5" />}
+    </svg>
+  );
 }
 
 function BookIcon() {
@@ -118,7 +154,45 @@ export function HomeHub() {
     resetToLobby,
   } = useGameStore();
 
-  const [page, setPage] = useState<HubPage>('HOME');
+  const [page, setPageRaw] = useState<HubPage>('HOME');
+  const [pageAnim, setPageAnim] = useState<'' | 'enter-fwd' | 'enter-back' | 'exit-fwd' | 'exit-back'>('');
+  const [showSeam, setShowSeam] = useState(false);
+  const pageTimerRef = useRef<number | null>(null);
+  const seamTimerRef = useRef<number | null>(null);
+
+  const pageDepth = (p: HubPage) => (p === 'HOME' ? 0 : p === 'BUILDER' ? 2 : 1);
+
+  const setPage = (next: HubPage) => {
+    if (next === page) return;
+    if (pageTimerRef.current !== null) {
+      window.clearTimeout(pageTimerRef.current);
+      pageTimerRef.current = null;
+    }
+    if (seamTimerRef.current !== null) {
+      window.clearTimeout(seamTimerRef.current);
+      seamTimerRef.current = null;
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setPageAnim('');
+      setShowSeam(false);
+      setPageRaw(next);
+      return;
+    }
+    const goingBack = pageDepth(next) < pageDepth(page);
+    setPageRaw(next);
+    setPageAnim(goingBack ? 'enter-back' : 'enter-fwd');
+    setShowSeam(true);
+    seamTimerRef.current = window.setTimeout(() => {
+      seamTimerRef.current = null;
+      setShowSeam(false);
+      setPageAnim('');
+    }, 260);
+  };
+
+  useEffect(() => () => {
+    if (pageTimerRef.current !== null) window.clearTimeout(pageTimerRef.current);
+    if (seamTimerRef.current !== null) window.clearTimeout(seamTimerRef.current);
+  }, []);
   const [modal, setModal] = useState<HubModal>('NONE');
   const [builderSeed, setBuilderSeed] = useState<BuilderSeed | null>(null);
   const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
@@ -132,11 +206,19 @@ export function HomeHub() {
     ? customDecks.find((d) => d.id === activeCustomDeckId) ?? null
     : null;
   const activeDeckName = activeCustomDeck ? activeCustomDeck.name : presetDeck.name;
+  const economy = useEconomy();
+  const deckCap = MAX_CUSTOM_DECKS + economy.bonusDeckSlots;
+  const claimableEvents = useClaimableEventsCount();
+  const checkInReady = useCheckInReady();
+  const profile = useProfile();
+  const profileFrame = getFrameConfig(profile.frameId);
+  const sealStroke = profile.frameId === 'brass' ? 'url(#gh-seal-gold)' : profileFrame.border;
   const [savedName, setSavedName] = useState('');
   const activeMainCount = activeCustomDeck ? activeCustomDeck.mainIds.length : presetDeck.mainIds.length;
   const activeExtraCount = activeCustomDeck ? activeCustomDeck.extraIds.length : presetDeck.extraIds.length;
   const activeDeckCount = `${activeMainCount} + ${activeExtraCount} Extra`;
   const activeAceId = activeCustomDeck ? resolveCustomAceId(activeCustomDeck) : presetDeck.aceId;
+  const sealAvatarId = profile.avatarCardId || activeAceId;
   const totalCards = Object.keys(STARTER_CARDS).length;
 
   useEffect(() => {
@@ -167,6 +249,10 @@ export function HomeHub() {
   }, [phase]);
 
   useEffect(() => enterLobbyMusic(), []);
+
+  useEffect(() => {
+    installModalOriginTracker();
+  }, []);
 
   useEffect(() => {
     if (phase === 'QUEUED') holdLobbyMusic();
@@ -203,7 +289,7 @@ export function HomeHub() {
   };
 
   const openNewBuilder = () => {
-    if (customDecks.length < MAX_CUSTOM_DECKS) {
+    if (customDecks.length < deckCap) {
       setBuilderSeed({
         name: 'Bộ bài mới',
         aceId: '',
@@ -236,6 +322,9 @@ export function HomeHub() {
       case 'EVENTS':
         setPage('EVENTS');
         return;
+      case 'SHOP':
+        setPage('SHOP');
+        return;
     }
   };
 
@@ -266,6 +355,9 @@ export function HomeHub() {
 
   const modals = (
     <>
+      <HeroSelectModal open={phase === 'LOBBY' && modal === 'HERO'} onClose={() => setModal('NONE')} />
+      <FriendsModal open={phase === 'LOBBY' && modal === 'FRIENDS'} onClose={() => setModal('NONE')} />
+      <DailyCheckInModal open={phase === 'LOBBY' && modal === 'CHECKIN'} onClose={() => setModal('NONE')} />
       {phase === 'LOBBY' && modal === 'PRIVATE' && (
         <PrivateRoomModal
           connected={connected}
@@ -327,10 +419,11 @@ export function HomeHub() {
     return (
       <div
         ref={hubRef}
-        className="gh-root"
+        className={`gh-root${pageAnim ? ` pm-${pageAnim}` : ''}`}
         onPointerMove={handleParallax}
         onPointerLeave={resetParallax}
       >
+        {showSeam && <span className="pm-curtain" aria-hidden="true" />}
         <div className="gh-bg-arena" aria-hidden="true" />
         <svg className="gh-bg-skyline" viewBox="0 0 1440 360" preserveAspectRatio="none" aria-hidden="true">
           <defs>
@@ -381,7 +474,7 @@ export function HomeHub() {
 
         <header className="gh-topbar">
           <div className="gh-hud-left">
-            <button type="button" className="gh-seal" onClick={() => setModal('SETTINGS')} title="Đổi tên hiển thị & cài đặt">
+            <button type="button" className="gh-seal" onClick={() => setPage('PROFILE')} title="Mở hồ sơ Duelist">
               <svg className="gh-seal-crest" viewBox="0 0 100 114" aria-hidden="true">
                 <defs>
                   <clipPath id="gh-seal-clip">
@@ -393,9 +486,9 @@ export function HomeHub() {
                     <stop offset="1" stopColor="#f2d388" />
                   </linearGradient>
                 </defs>
-                <polygon points="50,3 96,30 96,84 50,111 4,84 4,30" fill="#0e1628" stroke="url(#gh-seal-gold)" strokeWidth="4" />
-                <image href={getCardArtSrc(activeAceId)} x="10" y="10" width="80" height="94" preserveAspectRatio="xMidYMid slice" clipPath="url(#gh-seal-clip)" />
-                <polygon points="50,12 88,34 88,80 50,102 12,80 12,34" fill="none" stroke="url(#gh-seal-gold)" strokeWidth="2" />
+                <polygon points="50,3 96,30 96,84 50,111 4,84 4,30" fill="#0e1628" stroke={sealStroke} strokeWidth="4" />
+                <image href={getCardArtSrc(sealAvatarId)} x="10" y="10" width="80" height="94" preserveAspectRatio="xMidYMid slice" clipPath="url(#gh-seal-clip)" />
+                <polygon points="50,12 88,34 88,80 50,102 12,80 12,34" fill="none" stroke={sealStroke} strokeWidth="2" />
                 <path d="M4 30l8 4M96 30l-8 4M4 84l8-4M96 84l-8-4M50 3v9" stroke="url(#gh-seal-gold)" strokeWidth="2" />
                 <polygon className={connected ? 'gh-seal-gem is-on' : 'gh-seal-gem'} points="50,89 62,101 50,113 38,101" />
                 <path className={connected ? 'gh-seal-star is-on' : 'gh-seal-star'} d="M50 94l1.9 4.4 4.8.4-3.6 3.2 1.1 4.7-4.2-2.5-4.2 2.5 1.1-4.7-3.6-3.2 4.8-.4z" />
@@ -418,24 +511,43 @@ export function HomeHub() {
           </div>
 
           <div className="gh-hud-right">
-            <div className="gh-stat-pills">
-              <span className={`gh-pill gh-pill-status ${connected ? 'is-on' : 'is-off'}`}>
-                <span className={`gh-dot ${connected ? 'is-on' : ''}`} />
-                {statusText}
-              </span>
+            <div className="gh-hud-status-row">
+              <CurrencyBar variant="lobby" onOpenShop={() => setPage('SHOP')} />
+              <div className="gh-stat-pills">
+                <span className={`gh-pill gh-pill-status ${connected ? 'is-on' : 'is-off'}`}>
+                  <span className={`gh-dot ${connected ? 'is-on' : ''}`} />
+                  {statusText}
+                </span>
+              </div>
             </div>
 
             <div className="gh-icon-row">
               <IconCircleButton
+                className={[checkInReady ? 'dci-is-ready' : '', modal === 'CHECKIN' ? 'is-modal-open' : ''].filter(Boolean).join(' ')}
+                onClick={() => setModal('CHECKIN')}
+                icon={<CheckInIcon ready={checkInReady} />}
+                label="Điểm danh"
+              />
+
+              <IconCircleButton
+                className={modal === 'RULES' ? 'is-modal-open' : ''}
                 onClick={() => setModal('RULES')}
                 icon={<BookIcon />}
                 label="Luật"
               />
 
               <IconCircleButton
+                className={modal === 'HISTORY' ? 'is-modal-open' : ''}
                 onClick={() => setModal('HISTORY')}
                 icon={<HistoryIcon />}
                 label="Lịch sử"
+              />
+
+              <IconCircleButton
+                className={modal === 'FRIENDS' ? 'is-modal-open' : ''}
+                onClick={() => setModal('FRIENDS')}
+                icon={<FriendsIcon />}
+                label="Bạn bè"
               />
 
               <IconCircleButton
@@ -453,6 +565,7 @@ export function HomeHub() {
               />
 
               <IconCircleButton
+                className={modal === 'SETTINGS' ? 'is-modal-open' : ''}
                 onClick={() => setModal('SETTINGS')}
                 icon={<SettingsIcon />}
                 label="Cài đặt"
@@ -472,6 +585,7 @@ export function HomeHub() {
         />
 
         <LobbyActions connected={connected} totalCards={totalCards} onAction={handleHexAction} />
+        <HeroSwitchButton onClick={() => setModal('HERO')} />
         {savedName && <GameToast title="Đã lưu bộ bài" text={savedName} />}
       {modals}
       </div>
@@ -479,7 +593,8 @@ export function HomeHub() {
   }
 
   return (
-    <div className="ah-root">
+    <div className={`ah-root${pageAnim ? ` pm-${pageAnim}` : ''}`}>
+      {showSeam && <span className="pm-curtain" aria-hidden="true" />}
       <div className="ah-bg-photo" aria-hidden="true" />
       <div className="ah-bg-scrim" aria-hidden="true" />
       <div className="ah-bg-grain" aria-hidden="true" />
@@ -488,12 +603,19 @@ export function HomeHub() {
         <div className="ah-brand">
           <button
             type="button"
-            className="ah-profile-btn"
-            onClick={() => setModal('SETTINGS')}
-            title="Đổi tên hiển thị"
+            className={`ah-profile-btn ${page === 'PROFILE' ? 'is-active' : ''}`}
+            onClick={() => setPage('PROFILE')}
+            title="Mở hồ sơ Duelist"
           >
-            <span className="ah-avatar">
-              <span>{initialsOf(playerName)}</span>
+            <span
+              className="ah-avatar pf-mini-avatar"
+              style={{ '--pf-mini-border': profileFrame.border } as React.CSSProperties}
+            >
+              {sealAvatarId ? (
+                <img src={getCardArtSrc(sealAvatarId)} alt="" />
+              ) : (
+                <span>{initialsOf(playerName)}</span>
+              )}
             </span>
             <span className="ah-profile-meta">
               <strong>{playerName || 'Duelist'}</strong>
@@ -530,6 +652,14 @@ export function HomeHub() {
             onClick={() => setPage('EVENTS')}
           >
             Sự kiện
+            {claimableEvents > 0 && <span className="ev-nav-badge">{claimableEvents}</span>}
+          </button>
+          <button
+            type="button"
+            className={`ah-nav-link ${page === 'SHOP' ? 'is-active' : ''}`}
+            onClick={() => setPage('SHOP')}
+          >
+            Cửa hàng
           </button>
           <button
             type="button"
@@ -539,6 +669,7 @@ export function HomeHub() {
             Luật
           </button>
         </nav>
+        <CurrencyBar variant="compact" onOpenShop={() => setPage('SHOP')} />
 
         <div className="ah-top-right">
           <span className={`ah-status ${connected ? 'is-on' : 'is-off'}`}>
@@ -591,6 +722,7 @@ export function HomeHub() {
         )}
 
         {page === 'BUILDER' && builderSeed && (
+          <Suspense fallback={<PageLoading />}>
           <DeckBuilderView
             seed={builderSeed}
             onSave={(data, equip) => {
@@ -613,6 +745,36 @@ export function HomeHub() {
               setPage('DECKS');
             }}
           />
+          </Suspense>
+        )}
+
+        {page === 'PROFILE' && (
+          <Suspense fallback={<PageLoading />}>
+          <ProfileView
+            playerName={playerName}
+            activeDeckId={deckId}
+            activeCustomDeckId={activeCustomDeckId}
+            customDecks={customDecks}
+            onBack={() => setPage('HOME')}
+            onOpenDecks={() => setPage('DECKS')}
+            onOpenSettings={() => setModal('SETTINGS')}
+            onStartBot={() => {
+              setPage('HOME');
+              setModal('BOT');
+            }}
+          />
+          </Suspense>
+        )}
+
+        {page === 'SHOP' && (
+          <Suspense fallback={<PageLoading />}>
+          <ShopView
+            customDeckCount={customDecks.length}
+            onBack={() => setPage('HOME')}
+            onOpenProfile={() => setPage('PROFILE')}
+            onOpenDecks={() => setPage('DECKS')}
+          />
+          </Suspense>
         )}
 
         {page === 'COLLECTION' && (

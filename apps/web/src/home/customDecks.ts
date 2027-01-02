@@ -21,6 +21,7 @@ export interface CustomDeck {
 export const CUSTOM_DECKS_STORAGE_KEY = 'yugi_h5_custom_decks_v1';
 const ACTIVE_CUSTOM_STORAGE_KEY = 'yugi_h5_active_custom_deck_v1';
 export const MAX_CUSTOM_DECKS = 12;
+export const HARD_MAX_CUSTOM_DECKS = MAX_CUSTOM_DECKS + 6;
 
 export function pickAceCardId(mainIds: readonly string[], extraIds: readonly string[] = []): string {
   let bestId = '';
@@ -132,7 +133,7 @@ export function readCustomDecks(): CustomDeck[] {
         updatedAt: typeof obj.updatedAt === 'number' ? obj.updatedAt : Date.now(),
       });
     }
-    return out.slice(0, MAX_CUSTOM_DECKS);
+    return out.slice(0, HARD_MAX_CUSTOM_DECKS);
   } catch {
     return [];
   }
@@ -140,7 +141,7 @@ export function readCustomDecks(): CustomDeck[] {
 
 export function saveCustomDecks(decks: CustomDeck[]): void {
   try {
-    localStorage.setItem(CUSTOM_DECKS_STORAGE_KEY, JSON.stringify(decks.slice(0, MAX_CUSTOM_DECKS)));
+    localStorage.setItem(CUSTOM_DECKS_STORAGE_KEY, JSON.stringify(decks.slice(0, HARD_MAX_CUSTOM_DECKS)));
   } catch {
     return;
   }

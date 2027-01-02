@@ -7,7 +7,15 @@ function press(el: HTMLElement) {
   unlockSfx();
   playSfx('uiClick');
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  gsap.fromTo(el, { scale: 0.93 }, { scale: 1, duration: 0.45, ease: 'elastic.out(1, 0.45)', clearProps: 'transform' });
+  el.classList.remove('mm-pulsing');
+  void el.offsetWidth;
+  el.classList.add('mm-pulsing');
+  window.setTimeout(() => el.classList.remove('mm-pulsing'), 460);
+  gsap.killTweensOf(el);
+  gsap.timeline()
+    .to(el, { scale: 0.9, y: 1, duration: 0.075, ease: 'power2.out' })
+    .to(el, { scale: 1.025, y: -1, duration: 0.13, ease: 'power2.out' })
+    .to(el, { scale: 1, y: 0, duration: 0.19, ease: 'power3.out', clearProps: 'transform' });
 }
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement>;
@@ -23,7 +31,17 @@ export function GameButton({ variant = 'secondary', className = '', onClick, chi
 export function IconCircleButton({ icon, label, className = '', onClick, ...rest }: ButtonProps & { icon: ReactNode; label: string }) {
   return (
     <button type="button" {...rest} className={'gh-circle-btn ' + className} onClick={(e) => { press(e.currentTarget); onClick?.(e); }}>
-      <span className="gh-circle-disc">{icon}</span>
+      <span className="gh-circle-slot">
+        <svg className="mm-btn-echo" viewBox="0 0 44 44" aria-hidden="true">
+          <polygon
+            points="9,1 41,1 43,3 43,35 35,43 3,43 1,41 1,9"
+            fill="none"
+            stroke="#e4c06c"
+            strokeWidth="1.6"
+          />
+        </svg>
+        <span className="gh-circle-disc">{icon}</span>
+      </span>
       <span className="gh-circle-label">{label}</span>
     </button>
   );
