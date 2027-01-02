@@ -5221,3 +5221,88 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
   #root .arena-layout details.hud-menu summary { width: 30px; height: 30px; border-radius: 8px; }
   #root .arena-main .wing-left { padding-top: 34px; }
 }
+
+@media (max-height: 520px) and (min-width: 500px) {
+  #root .arena-layout .arena-main { --hand: clamp(110px, 31dvh, 128px) !important; --emz: 44px !important; --st-w: 28px; --st-h: 32px; --pile: 29px; }
+
+  #root .arena-layout .arena-main .field-wings { grid-template-columns: minmax(0, 1fr) min(calc(100% - 2 * var(--side)), 134dvh) minmax(0, 1fr) !important; column-gap: 12px !important; }
+  #root .arena-layout .arena-main .wing-center { width: 100% !important; }
+
+  #root .arena-layout .arena-main .wing-left { align-items: flex-end !important; justify-content: flex-start !important; gap: 22px !important; padding-top: 38px !important; }
+  #root .arena-layout .arena-main .wing-right { align-items: flex-start !important; justify-content: flex-start !important; gap: 26px !important; padding-top: calc(var(--hud-h) + 2px) !important; }
+  #root .arena-layout .arena-main .wing-left .stack-group { gap: 4px !important; }
+  #root .arena-layout .arena-main .st-cluster { grid-template-columns: repeat(3, var(--st-w)) !important; grid-template-rows: repeat(2, var(--st-h)) !important; gap: 3px !important; }
+
+  #root .arena-layout .arena-main .emz-row { height: var(--emz) !important; min-height: var(--emz) !important; align-items: center !important; }
+  #root .arena-layout .arena-main .emz-row .emz-slot { height: 32px !important; min-height: 0 !important; }
+  #root .arena-layout .arena-main .emz-info { scale: 0.85; }
+
+  #root .arena-layout .arena-main .hud-bottom { height: var(--hud-h) !important; min-height: 0 !important; align-self: end !important; padding: 4px 6px !important; overflow: hidden; }
+  #root .arena-layout .arena-main .hud-bottom .hud-identity { grid-template-columns: 30px minmax(0, 1fr) !important; column-gap: 5px !important; }
+  #root .arena-layout .arena-main .hud-bottom .hud-avatar { width: 30px !important; height: 30px !important; }
+  #root .arena-layout .arena-main .hud-bottom .lp-text { font-size: 16px !important; }
+
+  #root .arena-layout .arena-main .hand-tray .card[data-iid] { height: clamp(90px, calc(var(--hand) - 18px), 108px) !important; margin-inline: 2px; }
+  #root .arena-layout .arena-main .hand-tray:has(.card[data-iid]:nth-of-type(6)) .card[data-iid] { margin-inline: -8px; }
+  #root .arena-layout .arena-main .hand-tray .card[data-iid] .card-stats strong { font-size: 9px !important; }
+  #root .arena-layout .arena-main .hand-tray .card[data-iid] .card-stats small { font-size: 6px !important; }
+}
+
+@media (max-height: 520px) and (min-width: 500px) {
+  #root .arena-layout .arena-main:has(.emz-slot .card) { --emz: 78px !important; }
+  #root .arena-layout .arena-main .emz-row .emz-slot:has(.card) { height: 74px !important; display: grid; place-items: center; padding: 2px !important; overflow: visible; }
+  #root .arena-layout .arena-main .emz-row .emz-slot .card { width: auto !important; height: 70px !important; min-height: 0 !important; max-width: none !important; aspect-ratio: 3 / 4; }
+  #root .arena-layout .arena-main .emz-row .emz-slot .card .card-stats strong { font-size: 10px !important; }
+  #root .arena-layout .arena-main .emz-row .emz-slot .card .card-stats small { font-size: 8px !important; }
+}
+
+@media (pointer: coarse) and (max-height: 520px) and (min-width: 500px) {
+  #root#root .arena-layout .arena-main.arena-main { --h: calc((100dvh - var(--hand) - 30px) / 2) !important; --cw: calc(var(--h) * 0.7) !important; --bw: calc(var(--cw) * 5 + 167px) !important; --bl: max(62px, calc((100vw - var(--bw)) / 2 - 26px)) !important; --mx: calc(var(--bl) + 60px) !important; --sx: calc(var(--mx) + var(--cw) * 5 + 32px) !important; --mid: calc(var(--h) + 15px) !important; padding: 0 !important; background: linear-gradient(rgba(148, 170, 200, 0.06) 1px, transparent 1px) 0 0 / 26px 26px, linear-gradient(90deg, rgba(148, 170, 200, 0.06) 1px, transparent 1px) 0 0 / 26px 26px, linear-gradient(180deg, #251722 0, #332030 var(--mid), #182a45 var(--mid), #101a2c 100%) !important; }
+  #root#root .arena-layout .arena-main.arena-main .arena-ambient-canvas { opacity: 0 !important; }
+  #root .arena-layout .arena-main :is(.wing-left, .wing-right, .stack-group, .st-cluster) { position: static !important; transform: none !important; filter: none !important; }
+  #root#root .arena-layout .arena-main.arena-main .wing-center { position: fixed !important; z-index: 2 !important; left: var(--mx) !important; top: 2px !important; width: calc(var(--cw) * 5 + 24px) !important; height: calc(var(--h) * 2 + 26px) !important; min-height: 0 !important; max-width: none !important; max-height: none !important; margin: 0 !important; transform: none !important; aspect-ratio: auto !important; display: flex !important; flex-direction: column !important; gap: 2px !important; }
+  #root#root .arena-layout .arena-main.arena-main .mmz-grid { flex: 1 1 0 !important; min-height: 0 !important; gap: 6px !important; }
+  #root#root .arena-layout .arena-main.arena-main .mmz-grid .board-slot { border: 1px solid rgba(255, 255, 255, 0.1) !important; border-radius: 3px !important; background: rgba(5, 8, 16, 0.38) !important; box-shadow: none !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row { flex: none !important; position: relative !important; display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 6px !important; height: 22px !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; overflow: visible !important; align-items: center !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row::before, #root#root .arena-layout .arena-main.arena-main .emz-row::after { display: none !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row:has(.emz-slot :is(.card, .hidden-card-tile)) { height: 66px !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row > .emz-slot:nth-child(2) { grid-column: 2 !important; grid-row: 1 !important; --ex: #8f2338 !important; --exl: #d8556d !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row > .emz-slot:nth-child(4) { grid-column: 4 !important; grid-row: 1 !important; --ex: #155083 !important; --exl: #4d9bd6 !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row > :is(.prompt-box, :nth-child(3)) { grid-column: 3 !important; grid-row: 1 !important; position: relative !important; z-index: 6 !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row > .emz-end { display: none !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:not(:has(.card, .hidden-card-tile)) { position: relative !important; height: 22px !important; min-height: 0 !important; padding: 0 !important; border: 1px solid var(--exl) !important; border-radius: 2px !important; background: var(--ex) !important; box-shadow: none !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:not(:has(.card, .hidden-card-tile)) > * { opacity: 0 !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:not(:has(.card, .hidden-card-tile))::after { content: 'E X' !important; position: absolute !important; inset: 0 !important; display: grid !important; place-items: center !important; font: 700 12px/1 'Barlow', sans-serif !important; letter-spacing: 0.18em !important; color: #fff !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:is(.slot-summon, .slot-target) { border: 2px solid #f0cf72 !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-info { position: fixed !important; z-index: 7 !important; left: var(--bl) !important; top: calc(var(--mid) - 18px) !important; width: 52px !important; margin: 0 !important; }
+  #root#root .arena-layout .arena-main.arena-main .turn-clock { width: 52px !important; min-width: 0 !important; }
+
+  #root#root .arena-layout .arena-main.arena-main .pile-box { position: fixed !important; z-index: 7 !important; margin: 0 !important; }
+  #root#root .arena-layout .arena-main.arena-main .pile-gy { left: var(--bl) !important; width: 52px !important; height: calc(var(--h) * 0.52) !important; top: 4px !important; }
+  #root#root .arena-layout .arena-main.arena-main .stack-group ~ .stack-group .pile-gy { top: calc(var(--h) * 1.5 + 24px) !important; }
+  #root#root .arena-layout .arena-main.arena-main .stack-group:not(.stack-group ~ .stack-group) :is(.pile-deck, .pile-extra) { left: max(4px, env(safe-area-inset-left)) !important; width: 36px !important; height: 44px !important; top: 40px !important; }
+  #root#root .arena-layout .arena-main.arena-main .stack-group:not(.stack-group ~ .stack-group) .pile-extra { top: 88px !important; }
+  #root#root .arena-layout .arena-main.arena-main .stack-group ~ .stack-group :is(.pile-deck, .pile-extra) { top: auto !important; right: auto !important; left: max(4px, env(safe-area-inset-left)) !important; width: 36px !important; height: 44px !important; bottom: calc(var(--hud-h) + 8px + env(safe-area-inset-bottom)) !important; }
+  #root#root .arena-layout .arena-main.arena-main .stack-group ~ .stack-group .pile-extra { bottom: calc(var(--hud-h) + 56px + env(safe-area-inset-bottom)) !important; }
+
+  #root#root .arena-layout .arena-main.arena-main .st-cluster { position: fixed !important; z-index: 3 !important; left: var(--sx) !important; top: 2px !important; display: grid !important; grid-template-columns: repeat(2, 36px) !important; grid-template-rows: repeat(3, calc((var(--h) - 6px) / 3)) !important; gap: 3px !important; margin: 0 !important; width: auto !important; height: auto !important; }
+  #root#root .arena-layout .arena-main.arena-main .st-cluster ~ .st-cluster { top: calc(var(--h) + 28px) !important; }
+  #root#root .arena-layout .arena-main.arena-main .st-cluster .st-slot { width: 100% !important; height: 100% !important; background: rgba(5, 8, 16, 0.4) !important; border: 1px solid rgba(255, 255, 255, 0.18) !important; }
+
+  #root#root .arena-layout .arena-main.arena-main .hud-top { position: fixed !important; z-index: 20 !important; top: 0 !important; right: 0 !important; }
+  #root#root .arena-layout .arena-main.arena-main .hud-bottom { position: fixed !important; z-index: 8 !important; left: 0 !important; bottom: 0 !important; }
+  #root#root .arena-layout .arena-main.arena-main .hand-tray { position: fixed !important; left: 152px !important; right: 194px !important; bottom: 0 !important; width: auto !important; height: var(--hand) !important; padding-bottom: 2px !important; }
+  #root#root .arena-layout .arena-main.arena-main:has(.dock-skills > :nth-child(3)) .hand-tray { right: 250px !important; }
+  #root#root .arena-layout .arena-main.arena-main :is(.hud-top, .hud-bottom) { width: 148px !important; max-width: 148px !important; }
+  #root#root .arena-layout .arena-main.arena-main .hud-top { left: auto !important; bottom: auto !important; }
+  #root#root .arena-layout .arena-main.arena-main .hud-bottom { right: auto !important; top: auto !important; }
+  #root#root .arena-layout .arena-main.arena-main :is(.wing-left, .wing-right, .wing-center, .field-wings)::before, #root#root .arena-layout .arena-main.arena-main :is(.wing-left, .wing-right, .wing-center, .field-wings)::after, #root#root .arena-layout .arena-main.arena-main::before, #root#root .arena-layout .arena-main.arena-main::after { display: none !important; }
+  #root#root .arena-layout .arena-main.arena-main :is(.wing-left, .wing-right, .wing-center, .field-wings) { border: 0 !important; background: none !important; box-shadow: none !important; }
+}
+
+@media (pointer: coarse) and (max-height: 520px) and (min-width: 500px) {
+  #root#root .arena-layout .arena-main.arena-main .stack-group:last-child { translate: none !important; }
+}
+
+#root .arena-main .st-slot .st-empty { font-size: 0; }
+#root .arena-main .st-slot.st-field .st-empty::before { content: ''; display: block; width: 22px; height: 22px; background: #c9ad6a; opacity: 0.6; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M12 1.5 22.5 12 12 22.5 1.5 12Z'/%3E%3Cpath d='M5.5 15.5 10 9.5l2.5 3.5 1.8-2.2 4.2 4.7Z'/%3E%3Ccircle cx='14.6' cy='7.8' r='1.3'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M12 1.5 22.5 12 12 22.5 1.5 12Z'/%3E%3Cpath d='M5.5 15.5 10 9.5l2.5 3.5 1.8-2.2 4.2 4.7Z'/%3E%3Ccircle cx='14.6' cy='7.8' r='1.3'/%3E%3C/svg%3E") center / contain no-repeat; }
