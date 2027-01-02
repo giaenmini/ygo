@@ -5308,11 +5308,603 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
 #root .arena-main .st-slot.st-field .st-empty::before { content: ''; display: block; width: 22px; height: 22px; background: #c9ad6a; opacity: 0.6; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M12 1.5 22.5 12 12 22.5 1.5 12Z'/%3E%3Cpath d='M5.5 15.5 10 9.5l2.5 3.5 1.8-2.2 4.2 4.7Z'/%3E%3Ccircle cx='14.6' cy='7.8' r='1.3'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M12 1.5 22.5 12 12 22.5 1.5 12Z'/%3E%3Cpath d='M5.5 15.5 10 9.5l2.5 3.5 1.8-2.2 4.2 4.7Z'/%3E%3Ccircle cx='14.6' cy='7.8' r='1.3'/%3E%3C/svg%3E") center / contain no-repeat; }
 
 @media (min-width: 900px) and (min-height: 521px) {
-  #root#root .arena-layout .arena-main .wing-left > .stack-group { display: grid !important; grid-template-columns: var(--pc-pile) var(--pc-gy); grid-template-rows: auto auto; grid-template-areas: "near gy" "far gy"; column-gap: 20px; row-gap: 12px; align-items: center; flex: none; align-self: flex-end !important; --pc-pile: clamp(58px, 3.9vw, 76px); --pc-gy: clamp(86px, 5.8vw, 112px); }
-  #root#root .arena-layout .arena-main .wing-left > .stack-group > .pile-box { width: var(--pc-pile) !important; height: var(--pc-pile) !important; min-height: 0 !important; margin: 0 !important; }
-  #root#root .arena-layout .arena-main .wing-left > .stack-group > .pile-deck { grid-area: near; }
-  #root#root .arena-layout .arena-main .wing-left > .stack-group > .pile-extra { grid-area: far; }
-  #root#root .arena-layout .arena-main .wing-left > .stack-group ~ .stack-group > .pile-extra { grid-area: near; }
-  #root#root .arena-layout .arena-main .wing-left > .stack-group ~ .stack-group > .pile-deck { grid-area: far; }
-  #root#root .arena-layout .arena-main .wing-left > .stack-group > .pile-gy { grid-area: gy; width: var(--pc-gy) !important; height: calc(var(--pc-gy) * 1.36) !important; }
+.bci-band-outer {
+    height: clamp(calc(128 * var(--u)), 38vh, calc(178 * var(--u)));
+  }
+  .bci-stats {
+    margin-top: calc(6 * var(--u));
+    padding: calc(3 * var(--u)) calc(12 * var(--u));
+  }
+  .bci-level {
+    margin-top: calc(3 * var(--u));
+  }
+#root .arena-layout .hand-tray .card {
+    padding: calc(3 * var(--ui));
+    gap: 1.5px;
+  }
+  #root .arena-layout .hand-tray .card .card-name-row {
+    padding: 1px calc(3 * var(--ui));
+  }
+  #root .arena-layout .hand-tray .card .card-name {
+    font-size: calc(9 * var(--ui));
+  }
+  #root .arena-layout .hand-tray .card .card-emblem {
+    width: calc(12 * var(--ui));
+    height: calc(12 * var(--ui));
+  }
+  #root .arena-layout .hand-tray .card .card-emblem svg {
+    width: calc(8 * var(--ui));
+    height: calc(8 * var(--ui));
+  }
+  #root .arena-layout .hand-tray .card .card-stars-row {
+    min-height: calc(8 * var(--ui));
+  }
+  #root .arena-layout .hand-tray .card .card-star {
+    width: calc(6.5 * var(--ui));
+    height: calc(6.5 * var(--ui));
+  }
+  #root .arena-layout .hand-tray .card .card-stars-row.is-dense .card-star {
+    width: calc(5.5 * var(--ui));
+    height: calc(5.5 * var(--ui));
+  }
+  #root .arena-layout .hand-tray .card .card-stats {
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 2px 2px;
+  }
+  #root .arena-layout .hand-tray .card .stat-sep {
+    display: none;
+  }
+  #root .arena-layout .hand-tray .card .stat-atk strong,
+  #root .arena-layout .hand-tray .card .stat-def strong {
+    font-size: calc(8 * var(--ui));
+  }
+  #root .arena-layout .hand-tray .card .stat-atk small,
+  #root .arena-layout .hand-tray .card .stat-def small {
+    font-size: calc(5.5 * var(--ui));
+  }
+.arena-layout { grid-template-columns: minmax(0, 1fr); }
+  .side-panel, .mobile-inspect-strip { display: none; }
+
+  .arena-layout .arena-main {
+    padding: calc(4 * var(--u)) max(calc(4 * var(--u)), env(safe-area-inset-right)) calc(4 * var(--u)) max(calc(4 * var(--u)), env(safe-area-inset-left));
+  }
+  .arena-main .bottom-dock { display: contents; }
+
+  .arena-main .hud-bar {
+    grid-column: 1;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: calc(3 * var(--ui));
+    padding: calc(4 * var(--ui));
+    min-height: 0;
+  }
+  .arena-main .hud-top { grid-row: 1; align-self: start; }
+  .arena-main .hud-bottom { grid-row: 1 / 3; align-self: end; max-height: 62%; overflow-y: auto; position: relative; z-index: 6; }
+  .arena-main .hud-identity, .arena-main .hud-stats, .arena-main .action-strip { flex-wrap: wrap; justify-content: center; gap: calc(3 * var(--ui)); }
+  .arena-main .hud-name { max-width: 100%; font-size: calc(11 * var(--ui)); }
+  .arena-main .room-tag { display: none; }
+  .arena-main .hud-bar .stat-lp { width: 100%; text-align: center; font-size: calc(22 * var(--ui)); padding: 1px 2px; clip-path: none; }
+  .arena-main .card-back { width: calc(10 * var(--u)); height: calc(14 * var(--u)); }
+  .arena-main .mini-btn { font-size: calc(10 * var(--u)); padding: calc(4 * var(--u)) calc(5 * var(--u)); min-height: calc(26 * var(--u)); }
+  .arena-main .summon-chip { font-size: calc(9 * var(--ui)); padding: 1px calc(4 * var(--ui)); }
+  .arena-main .action-strip .btn { width: 100%; font-size: calc(11 * var(--ui)); padding: calc(6 * var(--ui)) 2px; min-height: calc(30 * var(--ui)); }
+
+  .arena-main .field-wings {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: calc(38 * var(--u)) minmax(0, 1fr) calc(88 * var(--u));
+    gap: calc(4 * var(--u));
+    padding: calc(3 * var(--u));
+    min-height: 0;
+    overflow: hidden;
+  }
+  .arena-main .wing-left, .arena-main .wing-right {
+    display: flex; flex-direction: column; justify-content: space-between; gap: calc(4 * var(--u)); min-height: 0;
+  }
+  .arena-main .stack-group { display: flex; flex-direction: column; gap: 2px; flex: 1; min-height: 0; }
+  .arena-main .pile-box { flex: 1; min-height: 0; height: auto; width: 100%; padding: 0; box-shadow: none; }
+  .arena-main .pile-label { font-size: calc(7 * var(--u)); line-height: 1; }
+  .arena-main .pile-count { font-size: calc(11 * var(--u)); line-height: 1.1; }
+  .arena-main .st-cluster {
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 2px; flex: 1; min-height: 0;
+  }
+  .arena-main .st-slot { width: 100%; height: 100%; min-height: 0; padding: 1px; overflow: hidden; }
+
+  .arena-main .wing-center {
+    display: grid; grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); gap: calc(3 * var(--u)); min-height: 0;
+  }
+  .arena-main .mmz-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(4 * var(--u)); min-height: 0; }
+  .arena-main .board-slot { min-height: 0; height: 100%; padding: 1px; }
+
+  .arena-main .emz-row {
+    display: grid; grid-template-columns: calc(62 * var(--u)) calc(58 * var(--u)) minmax(0, 1fr) calc(58 * var(--u)) auto;
+    align-items: center; gap: calc(4 * var(--u)); padding: 1px 0;
+  }
+  .arena-main .emz-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .arena-main .turn-chip, .arena-main .timer-chip { font-size: calc(8 * var(--u)); padding: 1px 2px; text-align: center; }
+  .arena-main .emz-slot { height: clamp(calc(52 * var(--u)), 19dvh, calc(76 * var(--u))); width: 100%; padding: 1px; }
+  .arena-main .prompt-box { min-width: 0; padding: 0 2px; }
+  .arena-main .prompt-text { font-size: calc(10 * var(--ui)); line-height: 1.2; }
+  .arena-main .emz-end { display: flex; gap: calc(4 * var(--u)); }
+  .arena-main .emz-end .btn { width: calc(54 * var(--u)); height: calc(44 * var(--u)); border-radius: calc(8 * var(--u)); font-size: calc(10 * var(--u)); line-height: 1.15; padding: 2px; }
+  .arena-main .card { min-width: 0; padding: 2px; gap: 1px; position: relative; }
+  .arena-main .card .card-name, .arena-main .card .card-kind { display: none; }
+  .arena-main .card .card-art { flex: 1; min-height: 0; width: 100%; max-height: none; margin: 0; aspect-ratio: auto; }
+  .arena-main .card .card-art img { width: 100%; height: 100%; object-fit: cover; }
+  .arena-main .card .card-top { position: absolute; top: calc(3 * var(--u)); left: calc(3 * var(--u)); right: auto; z-index: 2; margin: 0; }
+  .arena-main .card .card-badge { font-size: calc(8 * var(--u)); line-height: 1.2; padding: 0 2px; }
+  .arena-main .card .card-stats { font-size: calc(9 * var(--u)); line-height: 1.2; padding: 0 1px; gap: 2px; justify-content: space-around; flex: none; }
+  .arena-main .card .card-stats span { font-size: inherit; }
+
+  .arena-main .board-slot .card, .arena-main .emz-slot .card {
+    width: auto; height: 100%; max-width: 100%; aspect-ratio: 3 / 4; margin: 0 auto;
+  }
+
+  .arena-main .hand-tray {
+    grid-column: 2; grid-row: 2; position: relative; z-index: 5;
+    display: flex; justify-content: safe center; align-items: stretch;
+    height: 100%; min-height: 0; padding: 0 2px; overflow-x: auto; overflow-y: hidden;
+  }
+  .arena-main .hand-tray .card { flex: none; height: 100%; width: auto; aspect-ratio: 3 / 4; margin: 0; }
+.arena-main .turn-chip { white-space: normal; line-height: 1.3; letter-spacing: 0; }
+  .arena-main .hand-tray .card .card-stats { padding: 0; }
+  .arena-main .card-back + .card-back { margin-left: 0; }
+.arena-main .hud-top .mini-btn { flex: 1 1 44%; font-size: calc(9 * var(--ui)); padding: calc(3 * var(--ui)) 1px; }
+.arena-layout .arena-main { --corner: calc(92 * var(--u)); grid-template-rows: minmax(0, 1fr) clamp(calc(76 * var(--u)), 28dvh, calc(112 * var(--u))); gap: calc(4 * var(--u)); }
+  .arena-layout .arena-main .hud-bar { padding: calc(4 * var(--ui)); }
+  .arena-layout .arena-main .hud-bar .stat-lp { font-size: calc(19 * var(--ui)); padding: 1px calc(5 * var(--ui)); }
+#root .arena-layout .arena-main { --side: calc(116 * var(--u)); --hand: clamp(calc(96 * var(--ui)), 27dvh, calc(116 * var(--ui))); --hud-h: calc(76 * var(--ui)); --pile: calc(30 * var(--u)); --st-w: calc(30 * var(--u)); --st-h: calc(34 * var(--u)); --emz: clamp(calc(48 * var(--u)), 15dvh, calc(70 * var(--u))); padding-top: calc(4 * var(--u)); padding-bottom: calc(4 * var(--u)); }
+  #root .arena-main .mmz-grid, #root .arena-main .emz-row { gap: calc(4 * var(--u)); }
+  #root .arena-main .stack-group { gap: 2px; }
+  #root .arena-main .pile-label { font-size: calc(7 * var(--u)); line-height: 1; }
+  #root .arena-main .pile-count { font-size: calc(11 * var(--u)); line-height: 1.1; }
+  #root .arena-main .hud-bar { gap: calc(3 * var(--ui)); padding: calc(4 * var(--ui)) calc(6 * var(--ui)); }
+  #root .arena-main .hud-bottom { height: var(--hand); }
+  #root .arena-main .hud-avatar { width: calc(28 * var(--ui)); height: calc(28 * var(--ui)); font-size: calc(14 * var(--ui)); grid-row: 1 / span 2; }
+  #root .arena-main .hud-identity { column-gap: calc(4 * var(--ui)); row-gap: 0; }
+  #root .arena-main .hud-top .hud-identity { padding-right: calc(24 * var(--ui)); }
+  #root .arena-main .hud-menu { top: calc(4 * var(--ui)); right: calc(4 * var(--ui)); }
+  #root .arena-main .hud-menu summary { min-width: calc(22 * var(--ui)); min-height: calc(22 * var(--ui)); font-size: calc(13 * var(--ui)); }
+  #root .arena-main .hud-menu-list { max-height: calc(100dvh - calc(12 * var(--ui))); overflow-y: auto; }
+  #root .arena-main .hud-bar .stat-lp { font-size: calc(18 * var(--ui)); padding: 0 calc(9 * var(--ui)); }
+  #root .arena-main .prompt-text { font-size: calc(9 * var(--ui)); line-height: 1.15; }
+  #root .arena-main .prompt-box .action-strip .btn { min-height: calc(24 * var(--ui)); padding: 2px calc(6 * var(--ui)); font-size: calc(9 * var(--ui)); }
+  #root .arena-main .turn-dock { gap: calc(5 * var(--u)); }
+  #root .arena-main .turn-dock .pos-toggle { gap: calc(3 * var(--u)); }
+  #root .arena-main .turn-dock .pos-toggle .mini-btn { width: calc(34 * var(--u)); height: calc(34 * var(--u)); font-size: calc(10 * var(--u)); }
+  #root .arena-main .turn-actions { gap: calc(4 * var(--u)); }
+  #root .arena-main .turn-actions .btn { width: calc(54 * var(--u)); height: calc(54 * var(--u)); font-size: calc(10 * var(--u)); border-width: 2px; }
+#root .arena-layout .arena-main .hud-bar {
+    gap: calc(3 * var(--ui));
+    padding: calc(4 * var(--ui)) calc(6 * var(--ui));
+  }
+  #root .arena-layout .arena-main .hud-bottom .hud-identity,
+  #root .arena-layout .arena-main .hud-top .hud-identity {
+    column-gap: calc(5 * var(--ui));
+    row-gap: 2px;
+  }
+  #root .arena-layout .arena-main .hud-top .hud-identity {
+    padding-right: calc(24 * var(--ui));
+  }
+  #root .arena-layout .arena-main .hud-avatar {
+    width: calc(34 * var(--ui));
+    height: calc(34 * var(--ui));
+    padding: 2px;
+  }
+  #root .arena-layout .arena-main .hud-name {
+    font-size: calc(10.5 * var(--ui));
+  }
+  #root .arena-layout .arena-main .hud-bar .stat-lp {
+    min-height: calc(21 * var(--ui));
+    padding: 1px calc(8 * var(--ui));
+  }
+  #root .arena-layout .arena-main .lp-text {
+    font-size: calc(16 * var(--ui));
+  }
+  #root .arena-layout .arena-main .summon-chip {
+    font-size: calc(7.5 * var(--ui));
+  }
+  #root .arena-layout .arena-main .summon-chip-inner {
+    padding: 2px calc(7 * var(--ui)) 2px calc(6 * var(--ui));
+    gap: calc(3 * var(--ui));
+  }
+  #root .arena-layout .arena-main .opp-hand-inline {
+    padding: 1px calc(5 * var(--u)) 1px calc(4 * var(--u));
+    gap: calc(3 * var(--u));
+  }
+  #root .arena-layout .arena-main .opp-hand-icon {
+    width: calc(15 * var(--u));
+    height: calc(12 * var(--u));
+  }
+  #root .arena-layout .arena-main .opp-hand-count {
+    font-size: calc(10 * var(--u));
+  }
+  #root .arena-layout .arena-main .stack-group {
+    gap: calc(5 * var(--u));
+  }
+  #root .arena-layout .arena-main .pile-deck {
+    box-shadow:
+      0 1.5px 0 #1f273a,
+      0 calc(3 * var(--u)) 0 rgba(218, 178, 92, 0.36),
+      0 calc(4 * var(--u)) 0 #080b12,
+      0 calc(6 * var(--u)) calc(10 * var(--u)) rgba(0, 0, 0, 0.72),
+      inset 0 1px 0 rgba(255, 240, 198, 0.2);
+  }
+  #root .arena-layout .arena-main .pile-extra {
+    box-shadow:
+      0 1.5px 0 #261b3d,
+      0 calc(3 * var(--u)) 0 rgba(176, 134, 242, 0.36),
+      0 calc(4 * var(--u)) 0 #0a0712,
+      0 calc(6 * var(--u)) calc(10 * var(--u)) rgba(0, 0, 0, 0.72),
+      inset 0 1px 0 rgba(232, 212, 255, 0.2);
+  }
+#root .arena-layout .arena-main .turn-dock {
+    padding: 0 2px 2px 0;
+  }
+  #root .arena-layout .arena-main .end-turn-orb {
+    width: calc(62 * var(--ui));
+    height: calc(62 * var(--ui));
+    padding: calc(4 * var(--ui));
+    border-width: 1.5px;
+  }
+  #root .arena-layout .arena-main .end-turn-ring {
+    inset: calc(-3 * var(--ui));
+  }
+  #root .arena-layout .arena-main .end-turn-label {
+    font-size: calc(10 * var(--ui));
+  }
+  #root .arena-layout .arena-main .end-turn-sub {
+    display: none;
+  }
+  #root .arena-layout .arena-main .mon-rotate-fab {
+    width: calc(22 * var(--ui));
+    height: calc(22 * var(--ui));
+    top: 1px;
+    right: 1px;
+  }
+  #root .arena-layout .arena-main .mon-rotate-fab svg {
+    width: calc(13 * var(--ui));
+    height: calc(13 * var(--ui));
+  }
+#root .arena-layout .arena-main .dock-skills {
+    bottom: calc(6 * var(--ui));
+    gap: calc(6 * var(--ui));
+  }
+  #root .arena-layout .arena-main .dock-skill {
+    width: calc(46 * var(--ui));
+    height: calc(46 * var(--ui));
+    font-size: calc(9 * var(--ui));
+  }
+#root .arena-layout .arena-main {
+    --side: clamp(calc(136 * var(--u)), 17vw, calc(160 * var(--u)));
+    --hand: clamp(calc(96 * var(--ui)), 26.5dvh, calc(114 * var(--ui)));
+    --hud-h: calc(72 * var(--ui));
+    --pile: calc(30 * var(--u));
+    --st-w: calc(30 * var(--u));
+    --st-h: calc(34 * var(--u));
+    --emz: clamp(calc(48 * var(--u)), 14.5dvh, calc(64 * var(--u)));
+    padding: calc(4 * var(--u)) max(calc(6 * var(--u)), env(safe-area-inset-right)) calc(calc(4 * var(--u)) + env(safe-area-inset-bottom)) max(calc(6 * var(--u)), env(safe-area-inset-left));
+  }
+
+  #root .arena-layout .arena-main .wing-center {
+    width: min(100%, 134dvh);
+    gap: calc(3 * var(--u));
+  }
+
+  #root .arena-layout .arena-main .mmz-grid {
+    gap: calc(5 * var(--u));
+  }
+
+  #root .arena-layout .arena-main .board-slot {
+    padding: 2px;
+  }
+
+  #root .arena-layout .arena-main .emz-row {
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1fr) minmax(calc(96 * var(--u)), 1.24fr) minmax(0, 1fr) minmax(0, 0.88fr);
+    gap: calc(5 * var(--u));
+  }
+
+  #root .arena-layout .arena-main .prompt-text {
+    padding: calc(3 * var(--ui)) calc(10 * var(--ui));
+    font-size: calc(9 * var(--ui));
+    line-height: 1.22;
+  }
+
+  #root .arena-layout .arena-main .prompt-box .action-strip .btn {
+    min-height: calc(24 * var(--ui));
+    padding: 2px calc(7 * var(--ui));
+    font-size: calc(9 * var(--ui));
+  }
+
+  #root .arena-layout .arena-main .hud-bar {
+    gap: calc(3 * var(--ui));
+    padding: calc(4 * var(--ui)) calc(6 * var(--ui));
+  }
+
+  #root .arena-layout .arena-main .hud-bottom {
+    height: var(--hand);
+    padding: calc(4 * var(--ui)) calc(6 * var(--ui)) calc(4 * var(--ui)) calc(5 * var(--ui));
+  }
+
+  #root .arena-layout .arena-main .hud-bottom .hud-identity {
+    grid-template-columns: calc(32 * var(--ui)) minmax(0, 1fr);
+    column-gap: calc(6 * var(--ui));
+    row-gap: 2px;
+  }
+
+  #root .arena-layout .arena-main .hud-bottom .hud-avatar {
+    width: calc(32 * var(--ui));
+    height: calc(32 * var(--ui));
+    padding: 2px;
+  }
+
+  #root .arena-layout .arena-main .hud-top .hud-identity {
+    grid-template-columns: calc(30 * var(--ui)) minmax(0, 1fr);
+    column-gap: calc(5 * var(--ui));
+    row-gap: 2px;
+    padding-right: calc(22 * var(--ui));
+  }
+
+  #root .arena-layout .arena-main .hud-top .hud-avatar {
+    width: calc(30 * var(--ui));
+    height: calc(30 * var(--ui));
+    padding: 2px;
+  }
+
+  #root .arena-layout .arena-main .hud-top .hud-menu {
+    top: calc(4 * var(--ui));
+    right: calc(4 * var(--ui));
+  }
+
+  #root .arena-layout .arena-main .hud-top .hud-menu summary {
+    min-width: calc(20 * var(--ui));
+    min-height: calc(20 * var(--ui));
+    font-size: calc(13 * var(--ui));
+  }
+
+  #root .arena-layout .arena-main .hud-name-row {
+    width: 100%;
+  }
+
+  #root .arena-layout .arena-main .hud-name {
+    font-size: calc(10 * var(--ui));
+    letter-spacing: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #root .arena-layout .arena-main .hud-bar .stat-lp {
+    min-height: calc(22 * var(--ui));
+    padding: 1px calc(10 * var(--ui)) 1px calc(15 * var(--ui));
+    clip-path: polygon(calc(7 * var(--ui)) 0, 100% 0, calc(100% - calc(7 * var(--ui))) 100%, 0 100%);
+  }
+
+  #root .arena-layout .arena-main .lp-track {
+    clip-path: polygon(calc(6 * var(--ui)) 0, 100% 0, calc(100% - calc(6 * var(--ui))) 100%, 0 100%);
+  }
+
+  #root .arena-layout .arena-main .hud-bottom .lp-text {
+    font-size: calc(15 * var(--ui));
+    letter-spacing: 0.02em;
+  }
+
+  #root .arena-layout .arena-main .hud-top .lp-text {
+    font-size: calc(16 * var(--ui));
+    letter-spacing: 0.02em;
+  }
+
+  #root .arena-layout .arena-main .summon-chip {
+    font-size: calc(7.5 * var(--ui));
+  }
+
+  #root .arena-layout .arena-main .summon-chip-inner {
+    padding: 2px calc(7 * var(--ui)) 2px calc(6 * var(--ui));
+    gap: calc(3 * var(--ui));
+  }
+
+  #root .arena-layout .arena-main .hand-tray {
+    align-items: flex-end;
+    justify-content: center;
+    height: 100%;
+    padding: 0 calc(4 * var(--ui)) calc(10 * var(--ui));
+    gap: 0;
+    overflow: visible;
+    box-sizing: border-box;
+  }
+
+  #root .arena-layout .arena-main .hand-tray .card[data-iid] {
+    flex: 0 0 auto;
+    height: clamp(calc(70 * var(--ui)), calc(var(--hand) - calc(20 * var(--ui))), calc(90 * var(--ui)));
+    min-height: 0;
+    max-height: calc(100% - 2px);
+    width: auto;
+    aspect-ratio: 3 / 4;
+    margin: 0;
+    margin-inline: min(-2px, calc(var(--fan-gap, calc(-6 * var(--ui))) * 0.65));
+    padding: calc(2.5 * var(--ui));
+    gap: 1px;
+    box-sizing: border-box;
+    overflow: hidden;
+    transform-origin: 50% 100%;
+    translate: 0 calc(var(--fan-y, 0px) * 0.2);
+    rotate: calc(var(--fan-r, 0deg) * 0.35);
+  }
+
+  #root .arena-layout .arena-main .hand-tray .card[data-iid] .card-art {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+  }
+
+  #root .arena-layout .arena-main .hand-tray .card[data-iid] .card-stats {
+    flex: 0 0 auto;
+    padding: 1px 2px;
+    gap: 0;
+    line-height: 1.05;
+  }
+
+  #root .arena-layout .arena-main .hand-tray .card[data-iid] .card-stats strong {
+    font-size: calc(7.5 * var(--ui));
+    line-height: 1.05;
+  }
+
+  #root .arena-layout .arena-main .hand-tray .card[data-iid] .card-stats small {
+    font-size: calc(5 * var(--ui));
+  }
+
+  #root .arena-layout .arena-main .hand-tray .card[data-iid].card-selected {
+    rotate: 0deg;
+    translate: 0 calc(-16 * var(--ui));
+    scale: 1.08;
+    z-index: 20;
+  }
+
+  #root .arena-layout .arena-main .turn-dock {
+    padding: 0 2px calc(6 * var(--u)) 0;
+  }
+
+  #root .arena-layout .arena-main .mon-rotate-fab {
+    width: calc(28 * var(--ui));
+    height: calc(28 * var(--ui));
+    top: 1px;
+    right: 1px;
+    touch-action: manipulation;
+  }
+
+  #root .arena-layout .arena-main .mon-rotate-fab svg {
+    width: calc(16 * var(--ui));
+    height: calc(16 * var(--ui));
+  }
+.arena-main .board-slot, .arena-main .emz-slot, .arena-main .st-slot, .arena-main .pile-box { box-shadow: none !important; }
+  .arena-main .hud-bar *, .arena-main .hud-bar *::before { filter: none !important; }
+#root .arena-layout .arena-main .board-slot .card {
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  #root .arena-layout .arena-main .board-slot .card .card-stats {
+    padding: calc(12 * var(--u)) calc(4 * var(--u)) 2px;
+  }
+
+  #root .arena-layout .arena-main .board-slot .card .stat-atk small,
+  #root .arena-layout .arena-main .board-slot .card .stat-def small {
+    display: none;
+  }
+
+  #root .arena-layout .arena-main .board-slot .card .stat-atk strong,
+  #root .arena-layout .arena-main .board-slot .card .stat-def strong {
+    font-size: clamp(calc(12 * var(--u)), 16cqh, calc(19 * var(--u)));
+    line-height: 1;
+  }
+
+  #root .arena-layout .arena-main .board-slot .card .stat-def strong,
+  #root .arena-layout .arena-main .board-slot .card.card-def .stat-atk strong {
+    font-size: clamp(calc(10 * var(--u)), 12.5cqh, calc(14 * var(--u)));
+  }
+
+  #root .arena-layout .arena-main .board-slot .card.card-def .stat-def strong {
+    font-size: clamp(calc(12 * var(--u)), 16cqh, calc(19 * var(--u)));
+  }
+#root .arena-layout .arena-main .dock-skill { width: calc(50 * var(--ui)); height: calc(46 * var(--ui)); gap: 1px; }
+  #root .arena-layout .arena-main .dock-skill .dock-icon { width: calc(18 * var(--ui)); height: calc(18 * var(--ui)); }
+  #root .arena-layout .arena-main .dock-skill span { font-size: calc(7 * var(--ui)); }
+#root .arena-layout details.hud-menu { top: max(calc(3 * var(--ui)), env(safe-area-inset-top)); left: max(calc(3 * var(--ui)), env(safe-area-inset-left)); }
+  #root .arena-layout details.hud-menu summary { width: calc(30 * var(--ui)); height: calc(30 * var(--ui)); border-radius: calc(8 * var(--ui)); }
+  #root .arena-main .wing-left { padding-top: calc(34 * var(--u)); }
+#root .arena-layout .arena-main { --hand: clamp(calc(110 * var(--ui)), 31dvh, calc(128 * var(--ui))) !important; --emz: calc(44 * var(--u)) !important; --st-w: calc(28 * var(--u)); --st-h: calc(32 * var(--u)); --pile: calc(29 * var(--u)); }
+
+  #root .arena-layout .arena-main .field-wings { grid-template-columns: minmax(0, 1fr) min(calc(100% - 2 * var(--side)), 134dvh) minmax(0, 1fr) !important; column-gap: calc(12 * var(--u)) !important; }
+  #root .arena-layout .arena-main .wing-center { width: 100% !important; }
+
+  #root .arena-layout .arena-main .wing-left { align-items: flex-end !important; justify-content: flex-start !important; gap: calc(22 * var(--u)) !important; padding-top: calc(38 * var(--u)) !important; }
+  #root .arena-layout .arena-main .wing-right { align-items: flex-start !important; justify-content: flex-start !important; gap: calc(26 * var(--u)) !important; padding-top: calc(var(--hud-h) + 2px) !important; }
+  #root .arena-layout .arena-main .wing-left .stack-group { gap: calc(4 * var(--u)) !important; }
+  #root .arena-layout .arena-main .st-cluster { grid-template-columns: repeat(3, var(--st-w)) !important; grid-template-rows: repeat(2, var(--st-h)) !important; gap: calc(3 * var(--u)) !important; }
+
+  #root .arena-layout .arena-main .emz-row { height: var(--emz) !important; min-height: var(--emz) !important; align-items: center !important; }
+  #root .arena-layout .arena-main .emz-row .emz-slot { height: calc(32 * var(--u)) !important; min-height: 0 !important; }
+  #root .arena-layout .arena-main .emz-info { scale: 0.85; }
+
+  #root .arena-layout .arena-main .hud-bottom { height: var(--hud-h) !important; min-height: 0 !important; align-self: end !important; padding: calc(4 * var(--ui)) calc(6 * var(--ui)) !important; overflow: hidden; }
+  #root .arena-layout .arena-main .hud-bottom .hud-identity { grid-template-columns: calc(30 * var(--ui)) minmax(0, 1fr) !important; column-gap: calc(5 * var(--ui)) !important; }
+  #root .arena-layout .arena-main .hud-bottom .hud-avatar { width: calc(30 * var(--ui)) !important; height: calc(30 * var(--ui)) !important; }
+  #root .arena-layout .arena-main .hud-bottom .lp-text { font-size: calc(16 * var(--ui)) !important; }
+
+  #root .arena-layout .arena-main .hand-tray .card[data-iid] { height: clamp(calc(90 * var(--ui)), calc(var(--hand) - calc(18 * var(--ui))), calc(108 * var(--ui))) !important; margin-inline: 2px; }
+  #root .arena-layout .arena-main .hand-tray:has(.card[data-iid]:nth-of-type(6)) .card[data-iid] { margin-inline: calc(-8 * var(--ui)); }
+  #root .arena-layout .arena-main .hand-tray .card[data-iid] .card-stats strong { font-size: calc(9 * var(--ui)) !important; }
+  #root .arena-layout .arena-main .hand-tray .card[data-iid] .card-stats small { font-size: calc(6 * var(--ui)) !important; }
+#root .arena-layout .arena-main:has(.emz-slot .card) { --emz: calc(78 * var(--u)) !important; }
+  #root .arena-layout .arena-main .emz-row .emz-slot:has(.card) { height: calc(74 * var(--u)) !important; display: grid; place-items: center; padding: 2px !important; overflow: visible; }
+  #root .arena-layout .arena-main .emz-row .emz-slot .card { width: auto !important; height: calc(70 * var(--u)) !important; min-height: 0 !important; max-width: none !important; aspect-ratio: 3 / 4; }
+  #root .arena-layout .arena-main .emz-row .emz-slot .card .card-stats strong { font-size: calc(10 * var(--u)) !important; }
+  #root .arena-layout .arena-main .emz-row .emz-slot .card .card-stats small { font-size: calc(8 * var(--u)) !important; }
+#root#root .arena-layout .arena-main.arena-main { --h: calc((100dvh - var(--hand) - calc(30 * var(--u))) / 2) !important; --cw: calc(var(--h) * 0.7) !important; --bw: calc(var(--cw) * 5 + calc(167 * var(--u))) !important; --bl: max(calc(62 * var(--u)), calc((100vw - var(--bw)) / 2 - calc(26 * var(--u)))) !important; --mx: calc(var(--bl) + calc(60 * var(--u))) !important; --sx: calc(var(--mx) + var(--cw) * 5 + calc(32 * var(--u))) !important; --mid: calc(var(--h) + calc(15 * var(--u))) !important; padding: 0 !important; background: linear-gradient(rgba(148, 170, 200, 0.06) 1px, transparent 1px) 0 0 / calc(26 * var(--u)) calc(26 * var(--u)), linear-gradient(90deg, rgba(148, 170, 200, 0.06) 1px, transparent 1px) 0 0 / calc(26 * var(--u)) calc(26 * var(--u)), linear-gradient(180deg, #251722 0, #332030 var(--mid), #182a45 var(--mid), #101a2c 100%) !important; }
+  #root .arena-layout .arena-main :is(.wing-left, .wing-right, .stack-group, .st-cluster) { position: static !important; transform: none !important; filter: none !important; }
+  #root#root .arena-layout .arena-main.arena-main .wing-center { position: fixed !important; z-index: 2 !important; left: var(--mx) !important; top: 2px !important; width: calc(var(--cw) * 5 + calc(24 * var(--u))) !important; height: calc(var(--h) * 2 + calc(26 * var(--u))) !important; min-height: 0 !important; max-width: none !important; max-height: none !important; margin: 0 !important; transform: none !important; aspect-ratio: auto !important; display: flex !important; flex-direction: column !important; gap: 2px !important; }
+  #root#root .arena-layout .arena-main.arena-main .mmz-grid { flex: 1 1 0 !important; min-height: 0 !important; gap: calc(6 * var(--u)) !important; }
+  #root#root .arena-layout .arena-main.arena-main .mmz-grid .board-slot { border: 1px solid rgba(255, 255, 255, 0.1) !important; border-radius: calc(3 * var(--u)) !important; background: rgba(5, 8, 16, 0.38) !important; box-shadow: none !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row { flex: none !important; position: relative !important; display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: calc(6 * var(--u)) !important; height: calc(22 * var(--u)) !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; overflow: visible !important; align-items: center !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row::before, #root#root .arena-layout .arena-main.arena-main .emz-row::after { display: none !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row:has(.emz-slot :is(.card, .hidden-card-tile)) { height: calc(66 * var(--u)) !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row > .emz-slot:nth-child(2) { grid-column: 2 !important; grid-row: 1 !important; --ex: #8f2338 !important; --exl: #d8556d !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row > .emz-slot:nth-child(4) { grid-column: 4 !important; grid-row: 1 !important; --ex: #155083 !important; --exl: #4d9bd6 !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row > :is(.prompt-box, :nth-child(3)) { grid-column: 3 !important; grid-row: 1 !important; position: relative !important; z-index: 6 !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row > .emz-end { display: none !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:not(:has(.card, .hidden-card-tile)) { position: relative !important; height: calc(22 * var(--u)) !important; min-height: 0 !important; padding: 0 !important; border: 1px solid var(--exl) !important; border-radius: 2px !important; background: var(--ex) !important; box-shadow: none !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:not(:has(.card, .hidden-card-tile)) > * { opacity: 0 !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:not(:has(.card, .hidden-card-tile))::after { content: 'E X' !important; position: absolute !important; inset: 0 !important; display: grid !important; place-items: center !important; font: 700 calc(12 * var(--u))/1 'Barlow', sans-serif !important; letter-spacing: 0.18em !important; color: #fff !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:is(.slot-summon, .slot-target) { border: 2px solid #f0cf72 !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-info { position: fixed !important; z-index: 7 !important; left: var(--bl) !important; top: calc(var(--mid) - calc(18 * var(--u))) !important; width: calc(52 * var(--u)) !important; margin: 0 !important; }
+  #root#root .arena-layout .arena-main.arena-main .turn-clock { width: calc(52 * var(--u)) !important; min-width: 0 !important; }
+
+  #root#root .arena-layout .arena-main.arena-main .pile-box { position: fixed !important; z-index: 7 !important; margin: 0 !important; }
+  #root#root .arena-layout .arena-main.arena-main .pile-gy { left: var(--bl) !important; width: calc(52 * var(--u)) !important; height: calc(var(--h) * 0.52) !important; top: calc(4 * var(--u)) !important; }
+  #root#root .arena-layout .arena-main.arena-main .stack-group ~ .stack-group .pile-gy { top: calc(var(--h) * 1.5 + calc(24 * var(--u))) !important; }
+  #root#root .arena-layout .arena-main.arena-main .stack-group:not(.stack-group ~ .stack-group) :is(.pile-deck, .pile-extra) { left: max(calc(4 * var(--u)), env(safe-area-inset-left)) !important; width: calc(36 * var(--u)) !important; height: calc(44 * var(--u)) !important; top: calc(40 * var(--u)) !important; }
+  #root#root .arena-layout .arena-main.arena-main .stack-group:not(.stack-group ~ .stack-group) .pile-extra { top: calc(88 * var(--u)) !important; }
+  #root#root .arena-layout .arena-main.arena-main .stack-group ~ .stack-group :is(.pile-deck, .pile-extra) { top: auto !important; right: auto !important; left: max(calc(4 * var(--u)), env(safe-area-inset-left)) !important; width: calc(36 * var(--u)) !important; height: calc(44 * var(--u)) !important; bottom: calc(var(--hud-h) + calc(8 * var(--u)) + env(safe-area-inset-bottom)) !important; }
+  #root#root .arena-layout .arena-main.arena-main .stack-group ~ .stack-group .pile-extra { bottom: calc(var(--hud-h) + calc(56 * var(--u)) + env(safe-area-inset-bottom)) !important; }
+
+  #root#root .arena-layout .arena-main.arena-main .st-cluster { position: fixed !important; z-index: 3 !important; left: var(--sx) !important; top: 2px !important; display: grid !important; grid-template-columns: repeat(2, calc(36 * var(--u))) !important; grid-template-rows: repeat(3, calc((var(--h) - calc(6 * var(--u))) / 3)) !important; gap: calc(3 * var(--u)) !important; margin: 0 !important; width: auto !important; height: auto !important; }
+  #root#root .arena-layout .arena-main.arena-main .st-cluster ~ .st-cluster { top: calc(var(--h) + calc(28 * var(--u))) !important; }
+  #root#root .arena-layout .arena-main.arena-main .st-cluster .st-slot { width: 100% !important; height: 100% !important; background: rgba(5, 8, 16, 0.4) !important; border: 1px solid rgba(255, 255, 255, 0.18) !important; }
+
+  #root#root .arena-layout .arena-main.arena-main .hud-top { position: fixed !important; z-index: 20 !important; top: 0 !important; right: 0 !important; }
+  #root#root .arena-layout .arena-main.arena-main .hud-bottom { position: fixed !important; z-index: 8 !important; left: 0 !important; bottom: 0 !important; }
+  #root#root .arena-layout .arena-main.arena-main .hand-tray { position: fixed !important; left: calc(152 * var(--ui)) !important; right: calc(194 * var(--ui)) !important; bottom: 0 !important; width: auto !important; height: var(--hand) !important; padding-bottom: 2px !important; }
+  #root#root .arena-layout .arena-main.arena-main:has(.dock-skills > :nth-child(3)) .hand-tray { right: calc(250 * var(--ui)) !important; }
+  #root#root .arena-layout .arena-main.arena-main :is(.hud-top, .hud-bottom) { width: calc(148 * var(--ui)) !important; max-width: calc(148 * var(--ui)) !important; }
+  #root#root .arena-layout .arena-main.arena-main .hud-top { left: auto !important; bottom: auto !important; }
+  #root#root .arena-layout .arena-main.arena-main .hud-bottom { right: auto !important; top: auto !important; }
+  #root#root .arena-layout .arena-main.arena-main :is(.wing-left, .wing-right, .wing-center, .field-wings)::before, #root#root .arena-layout .arena-main.arena-main :is(.wing-left, .wing-right, .wing-center, .field-wings)::after, #root#root .arena-layout .arena-main.arena-main::before, #root#root .arena-layout .arena-main.arena-main::after { display: none !important; }
+  #root#root .arena-layout .arena-main.arena-main :is(.wing-left, .wing-right, .wing-center, .field-wings) { border: 0 !important; background: none !important; box-shadow: none !important; }
+#root#root .arena-layout .arena-main.arena-main .stack-group:last-child { translate: none !important; }
+:root { --u: min(calc(100vw / 854), calc(100dvh / 384)); --ui: min(var(--u), 1.7px); }
+#root#root .arena-layout .arena-main.arena-main { --h: min(calc((100dvh - var(--hand) - 30 * var(--u)) / 2), calc((100vw - 229 * var(--u) - 150 * var(--ui)) / 3.5)) !important; background: linear-gradient(90deg, transparent 12%, rgba(242, 211, 136, 0.55) 50%, transparent 88%) 0 var(--mid) / 100% 1px no-repeat, radial-gradient(60% 40% at 50% var(--mid), rgba(214, 174, 90, 0.12), transparent 70%), linear-gradient(180deg, #120d15 0, #2a1d2a var(--mid), #17294a var(--mid), #0b1220 100%) !important; }
+#root#root .arena-layout .arena-main.arena-main .mmz-grid .board-slot { height: 100% !important; max-height: none !important; align-self: stretch !important; border-radius: 8px !important; box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.45) !important; transition: border-color 0.15s ease-out; }
+#root#root .arena-layout .arena-main.arena-main .st-cluster .st-slot { border-radius: 7px !important; }
+#root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:not(:has(.card, .hidden-card-tile)) { border-radius: 5px !important; opacity: 0.88; }
+#root#root .arena-layout .arena-main.arena-main .pile-box .pile-label { font-size: calc(8 * var(--ui)) !important; }
+#root#root .arena-layout .arena-main.arena-main .pile-box .pile-count { font-size: calc(12 * var(--ui)) !important; }
+#root#root .arena-layout .arena-main.arena-main .turn-clock small { font-size: calc(7.5 * var(--ui)); }
+#root#root .arena-layout .arena-main.arena-main .turn-clock strong { font-size: calc(19 * var(--ui)); }
+#root#root .arena-layout .arena-main.arena-main .st-slot.st-field .st-empty::before { width: calc(18 * var(--u)); height: calc(18 * var(--u)); }
+@media (hover: hover) {
+#root#root .arena-layout .arena-main.arena-main .mmz-grid .board-slot:hover { border-color: rgba(242, 211, 136, 0.55) !important; }
+#root#root .arena-layout .arena-main.arena-main .pile-box.pile-btn:hover { filter: brightness(1.18); }
+#root#root .arena-layout .arena-main.arena-main .hand-tray .card[data-iid]:not(.card-selected):hover { translate: 0 -14px; z-index: 12; }
+}
+}
+
+@media (pointer: coarse) and (max-height: 520px) and (min-width: 500px), (min-width: 900px) and (min-height: 521px) {
+#root#root .arena-layout .arena-main.arena-main[data-arena-skin]:not([data-arena-skin="classic_matte"]) { background: linear-gradient(90deg, transparent 12%, var(--arena-skin-center) 50%, transparent 88%) 0 var(--mid) / 100% 1px no-repeat, var(--arena-skin-bg) !important; }
+#root#root .arena-layout .arena-main.arena-main[data-arena-skin]:not([data-arena-skin="classic_matte"]) .mmz-grid .board-slot, #root#root .arena-layout .arena-main.arena-main[data-arena-skin]:not([data-arena-skin="classic_matte"]) .st-cluster .st-slot:not(:nth-child(0)) { background: var(--arena-skin-surface) !important; border-color: var(--arena-skin-slot) !important; }
+#root#root .arena-layout .arena-main.arena-main[data-arena-skin]:not([data-arena-skin="classic_matte"]) .emz-row .emz-slot:not(:has(.card, .hidden-card-tile)) { background: var(--arena-skin-surface) !important; border-color: var(--arena-skin-emz) !important; }
 }
