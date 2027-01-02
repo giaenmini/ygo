@@ -8,7 +8,7 @@ import { recordProfileMatch } from './profileStore';
 import type { MatchModeId, MatchRecord, MatchResult, MatchSummonBreakdown } from './profileTypes';
 
 const TRACKER_KEY = 'yugi_h5_active_match_v1';
-const DEFAULT_STARTING_LP = 6000;
+const DEFAULT_STARTING_LP = 8000;
 
 interface ActiveMatchTracker {
   matchId: string;

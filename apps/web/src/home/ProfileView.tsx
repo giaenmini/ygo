@@ -42,7 +42,6 @@ import type {
   ProfileTabId,
 } from './profileTypes';
 import { CardFrameFace, CardInspector, getCardFrameVariant } from './SubViews';
-import './profile.css';
 
 interface ProfileViewProps {
   playerName: string;

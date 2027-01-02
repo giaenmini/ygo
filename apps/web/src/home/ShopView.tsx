@@ -11,7 +11,6 @@ import {
   updateProfileIdentity,
   useProfile,
 } from './profileStore';
-import './shop.css';
 
 interface ShopViewProps {
   customDeckCount: number;

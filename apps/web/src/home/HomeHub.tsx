@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { STARTER_CARDS } from '@card-game/game-core';
@@ -18,7 +19,7 @@ import {
   createCustomDeck,
   resolveCustomAceId,
 } from './customDecks';
-import { DeckBuilderView } from './DeckBuilderView';
+import './deck-builder-v2.css';
 import type { BuilderSeed } from './DeckBuilderView';
 import { HexHub, LobbyActions } from './HexHub';
 import type { HexActionId } from './HexHub';
@@ -36,8 +37,8 @@ import { CollectionView, DecksView, EventsView } from './SubViews';
 import { CurrencyBar } from './CurrencyBar';
 import { useEconomy } from './economyStore';
 import { DailyCheckInModal, useCheckInReady, useClaimableEventsCount } from './DailyEventsSection';
-import { ProfileView } from './ProfileView';
-import { ShopView } from './ShopView';
+import './profile.css';
+import './shop.css';
 import { HeroSelectModal, HeroSwitchButton } from './HeroSelectModal';
 import { FriendsIcon, FriendsModal } from './FriendsModal';
 import { getFrameConfig } from './profileRegistry';
@@ -47,6 +48,19 @@ import './deck-builder.css';
 import { installModalOriginTracker } from './modalOrigin';
 import './game-hub.css';
 import './modal-motion.css';
+
+const DeckBuilderView = lazy(() => import('./DeckBuilderView').then((m) => ({ default: m.DeckBuilderView })));
+const ProfileView = lazy(() => import('./ProfileView').then((m) => ({ default: m.ProfileView })));
+const ShopView = lazy(() => import('./ShopView').then((m) => ({ default: m.ShopView })));
+
+function PageLoading() {
+  return (
+    <div role="status" style={{ position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', background: '#0b101b', color: '#e8d6a4' }}>
+      Đang tải…
+    </div>
+  );
+}
+
 
 type HubPage = 'HOME' | 'DECKS' | 'BUILDER' | 'COLLECTION' | 'EVENTS' | 'PROFILE' | 'SHOP';
 type HubModal = 'NONE' | 'PRIVATE' | 'BOT' | 'RULES' | 'SETTINGS' | 'HISTORY' | 'FRIENDS' | 'HERO' | 'CHECKIN';
@@ -708,6 +722,7 @@ export function HomeHub() {
         )}
 
         {page === 'BUILDER' && builderSeed && (
+          <Suspense fallback={<PageLoading />}>
           <DeckBuilderView
             seed={builderSeed}
             onSave={(data, equip) => {
@@ -730,9 +745,11 @@ export function HomeHub() {
               setPage('DECKS');
             }}
           />
+          </Suspense>
         )}
 
         {page === 'PROFILE' && (
+          <Suspense fallback={<PageLoading />}>
           <ProfileView
             playerName={playerName}
             activeDeckId={deckId}
@@ -746,15 +763,18 @@ export function HomeHub() {
               setModal('BOT');
             }}
           />
+          </Suspense>
         )}
 
         {page === 'SHOP' && (
+          <Suspense fallback={<PageLoading />}>
           <ShopView
             customDeckCount={customDecks.length}
             onBack={() => setPage('HOME')}
             onOpenProfile={() => setPage('PROFILE')}
             onOpenDecks={() => setPage('DECKS')}
           />
+          </Suspense>
         )}
 
         {page === 'COLLECTION' && (

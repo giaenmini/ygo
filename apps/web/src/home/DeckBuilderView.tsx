@@ -26,7 +26,6 @@ import {
   matchesCardSearch,
 } from './CardFilterPanel';
 import type { CardFilterState } from './CardFilterPanel';
-import './deck-builder-v2.css';
 
 export interface BuilderSeed {
   existingId?: string;
