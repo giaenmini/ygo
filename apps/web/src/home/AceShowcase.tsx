@@ -5,8 +5,9 @@ import type { DeckPreset } from '@card-game/protocol';
 import { resolveCustomAceId } from './customDecks';
 import type { CustomDeck } from './customDecks';
 import { getCardArtSrc, getCardLevelLabel, getDeckInfo } from './homeData';
+import { useSelectedHero } from './heroCharacters';
+import type { HeroCharacter } from './heroCharacters';
 
-const HERO_SPRITE_SRC: string | null = '/images/hero-duelist.png';
 
 interface AceShowcaseProps {
   deckId: DeckPreset;
@@ -36,24 +37,18 @@ function pickFlankingCards(
   };
 }
 
-const HERO_LINES = [
-  'Sẵn sàng chưa? Bộ bài đang đợi bạn.',
-  'Một lá rút đúng lúc có thể lật cả trận.',
-  'Thử bộ bài mới với Bot trước nhé.',
-  'Chào mừng trở lại đấu trường.',
-];
-
-function HeroSprite({ src }: { src: string }) {
-  const [line, setLine] = useState(3);
+function HeroSprite({ hero }: { hero: HeroCharacter }) {
+  const [line, setLine] = useState(hero.lines.length - 1);
   return (
-    <button type="button" className="gh-hero-talk" onClick={() => setLine((n) => (n + 1) % HERO_LINES.length)}>
-      <img src={src} alt="Nhân vật dẫn đường" className="gh-hero-sprite" draggable={false} />
-      <span key={line} className="gh-hero-bubble">{HERO_LINES[line]}</span>
+    <button type="button" className="gh-hero-talk" onClick={() => setLine((n) => (n + 1) % hero.lines.length)}>
+      <img src={hero.spriteSrc} alt={hero.name} className="gh-hero-sprite" draggable={false} />
+      <span key={line} className="gh-hero-bubble">{hero.lines[line]}</span>
     </button>
   );
 }
 
 export function AceHeroBackdrop({ deckId, activeCustomDeck }: AceShowcaseProps) {
+  const hero = useSelectedHero();
   const preset = getDeckInfo(deckId);
   const aceId = activeCustomDeck ? resolveCustomAceId(activeCustomDeck) : preset.aceId;
   const ace = STARTER_CARDS[aceId] ?? null;
@@ -77,8 +72,8 @@ export function AceHeroBackdrop({ deckId, activeCustomDeck }: AceShowcaseProps) 
           <polygon points="180,336 315,102 45,102" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.7" />
         </svg>
 
-        {HERO_SPRITE_SRC ? (
-          <HeroSprite src={HERO_SPRITE_SRC} />
+        {hero ? (
+          <HeroSprite key={hero.id} hero={hero} />
         ) : (
           ace && (
             <div key={ace.id} className="gh-summon-group">

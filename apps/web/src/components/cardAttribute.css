@@ -1,0 +1,157 @@
+.cb-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 240, 200, 0.72);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.42), 0 1px 2px rgba(0, 0, 0, 0.55);
+  box-sizing: border-box;
+  line-height: 0;
+  pointer-events: auto;
+}
+
+.cb-badge svg {
+  display: block;
+  width: 68%;
+  height: 68%;
+}
+
+.cb-xs {
+  width: 13px;
+  height: 13px;
+}
+
+.cb-sm {
+  width: 15px;
+  height: 15px;
+}
+
+.cb-md {
+  width: 19px;
+  height: 19px;
+}
+
+.cb-lg {
+  width: 24px;
+  height: 24px;
+}
+
+.cb-light {
+  background: radial-gradient(circle at 32% 28%, #f7e69b 0%, #c89d2f 68%, #7d5b10 100%);
+  color: #241804;
+}
+
+.cb-dark {
+  background: radial-gradient(circle at 32% 28%, #7d52b3 0%, #3d2163 72%, #1d0e33 100%);
+  color: #f4ebff;
+}
+
+.cb-earth {
+  background: radial-gradient(circle at 32% 28%, #c99c68 0%, #7c542b 72%, #422a11 100%);
+  color: #fff3de;
+}
+
+.cb-water {
+  background: radial-gradient(circle at 32% 28%, #59b6e6 0%, #1d6c9e 72%, #0e3857 100%);
+  color: #eaf8ff;
+}
+
+.cb-fire {
+  background: radial-gradient(circle at 32% 28%, #ea7146 0%, #a83318 72%, #591608 100%);
+  color: #fff0e2;
+}
+
+.cb-wind {
+  background: radial-gradient(circle at 32% 28%, #63cc8b 0%, #247c4b 72%, #114026 100%);
+  color: #edfff3;
+}
+
+.cb-divine {
+  background: radial-gradient(circle at 32% 28%, #fae084 0%, #bd8d1e 68%, #5f4207 100%);
+  color: #221603;
+}
+
+.cb-spell {
+  background: radial-gradient(circle at 32% 28%, #48d6ad 0%, #115e4b 78%);
+  color: #f4ffe8;
+}
+
+.cb-field {
+  background: radial-gradient(circle at 32% 28%, #5fd496 0%, #14583c 78%);
+  color: #f5f0cc;
+}
+
+.cb-trap {
+  background: radial-gradient(circle at 32% 28%, #de609e 0%, #5c1338 78%);
+  color: #ffe8f2;
+}
+
+.preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.preview-head .preview-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cd-head-right {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ah-inspector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ah-inspector-head .ah-inspector-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.ah-chip-attr {
+  padding: 1px 6px;
+  border-radius: 2px;
+  border: 1px solid rgba(215, 178, 95, 0.45);
+  background: rgba(15, 22, 36, 0.9);
+  color: #ebdcb8;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.card-compact-top .cb-badge {
+  pointer-events: none;
+}
+
+.mobile-inspect-strip .cb-badge {
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+@media (max-height: 520px) {
+  #root .ah-subview .cf-head .cb-badge.cb-sm,
+  #root .dbx .cf-head .cb-badge.cb-sm,
+  #root .arena-layout .hand-tray .card .card-name-row .cb-badge.cb-sm {
+    width: 12px;
+    height: 12px;
+  }
+
+  #root .arena-layout .board-slot .card .card-compact-top .cb-badge.cb-xs,
+  #root .arena-layout .emz-slot .card .card-compact-top .cb-badge.cb-xs {
+    width: 12px;
+    height: 12px;
+  }
+}

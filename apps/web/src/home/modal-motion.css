@@ -1,0 +1,582 @@
+:root {
+  --mm-ease-open: cubic-bezier(0.18, 0.9, 0.24, 1);
+  --mm-ease-close: cubic-bezier(0.4, 0, 0.85, 0.3);
+  --mm-ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gh-circle-slot {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+
+.mm-btn-echo {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 0;
+  overflow: visible;
+}
+
+.gh-circle-slot .gh-circle-disc {
+  position: relative;
+  z-index: 1;
+}
+
+.gh-circle-btn.mm-pulsing .mm-btn-echo {
+  animation: mm-echo-ring 440ms cubic-bezier(0.16, 0.86, 0.3, 1) forwards;
+}
+
+#root .gh-icon-row .gh-circle-btn.is-modal-open .gh-circle-disc {
+  transform: translateY(-2px);
+  box-shadow: inset 0 0 0 1.5px #e4c06c, inset 0 2px 0 rgba(247, 224, 152, 0.35);
+  color: #f6e09f;
+}
+
+#root .gh-icon-row .gh-circle-btn.is-modal-open .gh-circle-label {
+  color: #f6e09f;
+}
+
+.gh-icon-row .gh-circle-btn .gh-circle-disc svg {
+  transition: transform 180ms var(--mm-ease-soft);
+}
+
+.gh-icon-row .gh-circle-btn:hover .gh-circle-disc svg {
+  transform: scale(1.09);
+}
+
+.hsm-lobby-btn.mm-pulsing {
+  animation: mm-switch-tap 280ms var(--mm-ease-soft);
+}
+
+.ah-foot-btn:active,
+.ah-top-action:active,
+.ah-nav-link:active {
+  transform: scale(0.95);
+}
+
+.mm-seam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 7;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(226, 191, 106, 0.55) 18%,
+    #f3d586 50%,
+    rgba(226, 191, 106, 0.55) 82%,
+    transparent 100%
+  );
+  transform-origin: center;
+  animation: mm-seam-draw 420ms var(--mm-ease-open) 60ms backwards;
+}
+
+.mm-fx-clip {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mm-glint {
+  position: absolute;
+  inset: -10% -40%;
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    rgba(244, 214, 138, 0.06) 46%,
+    rgba(255, 240, 194, 0.13) 50%,
+    rgba(244, 214, 138, 0.05) 54%,
+    transparent 62%
+  );
+  opacity: 0;
+  transform: translate3d(-110%, 0, 0);
+  animation: mm-glint-once 580ms var(--mm-ease-soft) 110ms forwards;
+}
+
+#root .ah-modal-backdrop.mm-portal {
+  animation: mm-backdrop-in 220ms var(--mm-ease-soft) both;
+}
+
+#root .ah-modal-backdrop.mm-portal.is-closing {
+  animation: mm-backdrop-out 200ms var(--mm-ease-close) forwards;
+  pointer-events: none;
+}
+
+#root .ah-modal-backdrop.mm-portal .ah-modal.mm-surface {
+  animation: mm-panel-in 300ms var(--mm-ease-open) backwards;
+  will-change: transform, opacity;
+}
+
+#root .ah-modal-backdrop.mm-portal.is-closing .ah-modal.mm-surface {
+  animation: mm-panel-out 200ms var(--mm-ease-close) forwards;
+}
+
+#root .ah-modal-backdrop.mm-portal:not(.is-closing) .ah-modal-head {
+  animation: mm-row-in 240ms var(--mm-ease-soft) 50ms backwards;
+}
+
+#root .ah-modal-backdrop.mm-portal:not(.is-closing) .ah-modal-body > * {
+  animation: mm-row-in 240ms var(--mm-ease-soft) backwards;
+}
+
+#root .ah-modal-backdrop.mm-portal:not(.is-closing) .ah-modal-body > *:nth-child(1) { animation-delay: 80ms; }
+#root .ah-modal-backdrop.mm-portal:not(.is-closing) .ah-modal-body > *:nth-child(2) { animation-delay: 115ms; }
+#root .ah-modal-backdrop.mm-portal:not(.is-closing) .ah-modal-body > *:nth-child(3) { animation-delay: 150ms; }
+#root .ah-modal-backdrop.mm-portal:not(.is-closing) .ah-modal-body > *:nth-child(4) { animation-delay: 185ms; }
+#root .ah-modal-backdrop.mm-portal:not(.is-closing) .ah-modal-body > *:nth-child(5) { animation-delay: 215ms; }
+#root .ah-modal-backdrop.mm-portal:not(.is-closing) .ah-modal-body > *:nth-child(n + 6) { animation-delay: 240ms; }
+
+#root .ah-modal .ah-modal-close {
+  transition: color 140ms ease, background 140ms ease, transform 140ms ease;
+}
+
+#root .ah-modal .ah-modal-close:active {
+  transform: scale(0.92);
+}
+
+.dci-backdrop.mm-portal {
+  animation: mm-backdrop-in 220ms var(--mm-ease-soft) both;
+}
+
+.dci-backdrop.mm-portal.is-closing {
+  animation: mm-backdrop-out 210ms var(--mm-ease-close) forwards;
+  pointer-events: none;
+}
+
+.dci-backdrop.mm-portal .dci-modal {
+  animation: mm-panel-in 320ms var(--mm-ease-open) backwards;
+  will-change: transform, opacity;
+}
+
+.dci-backdrop.mm-portal.is-closing .dci-modal {
+  animation: mm-panel-out 210ms var(--mm-ease-close) forwards;
+}
+
+.dci-backdrop.mm-portal:not(.is-closing) .dci-corner.is-tl {
+  animation: mm-corner-tl 300ms var(--mm-ease-open) 75ms backwards;
+}
+
+.dci-backdrop.mm-portal:not(.is-closing) .dci-corner.is-tr {
+  animation: mm-corner-tr 300ms var(--mm-ease-open) 75ms backwards;
+}
+
+.dci-backdrop.mm-portal:not(.is-closing) .dci-corner.is-bl {
+  animation: mm-corner-bl 300ms var(--mm-ease-open) 75ms backwards;
+}
+
+.dci-backdrop.mm-portal:not(.is-closing) .dci-corner.is-br {
+  animation: mm-corner-br 300ms var(--mm-ease-open) 75ms backwards;
+}
+
+.dci-backdrop.mm-portal:not(.is-closing) .dci-head {
+  animation: mm-row-in 240ms var(--mm-ease-soft) 45ms backwards;
+}
+
+.dci-backdrop.mm-portal:not(.is-closing) .dci-track-bar {
+  animation: mm-row-in 250ms var(--mm-ease-soft) 85ms backwards;
+}
+
+.dci-backdrop.mm-portal:not(.is-closing) .dci-grid-6 .dci-card:not(.is-just-claimed) {
+  animation: mm-card-deal 320ms var(--mm-ease-open) backwards;
+  animation-delay: calc(105ms + var(--mm-i, 0) * 38ms);
+}
+
+.dci-backdrop.mm-portal:not(.is-closing) .dci-card--grand:not(.is-just-claimed) {
+  animation: mm-grand-deal 380ms var(--mm-ease-open) 265ms backwards;
+}
+
+.dci-backdrop.mm-portal:not(.is-closing) .dci-foot {
+  animation: mm-row-in 260ms var(--mm-ease-soft) 300ms backwards;
+}
+
+.dci-backdrop.mm-portal .dci-chest-rays {
+  transform-origin: 0px 0px;
+}
+
+.dci-backdrop.mm-portal .dci-close svg {
+  transition: transform 200ms var(--mm-ease-soft);
+}
+
+.dci-backdrop.mm-portal .dci-close:hover svg {
+  transform: rotate(90deg);
+}
+
+.dci-backdrop.mm-portal .dci-card:not(.is-today):not(.is-claimed):hover {
+  border-color: rgba(194, 160, 97, 0.45);
+  transform: translateY(-2px);
+}
+
+.fm-backdrop.mm-portal {
+  animation: mm-backdrop-in 220ms var(--mm-ease-soft) both;
+}
+
+.fm-backdrop.mm-portal.is-closing {
+  opacity: 1;
+  transition: none;
+  animation: mm-backdrop-out 210ms var(--mm-ease-close) forwards;
+  pointer-events: none;
+}
+
+.fm-backdrop.mm-portal .fm-float {
+  animation: mm-panel-in 320ms var(--mm-ease-open) backwards;
+  will-change: transform, opacity;
+}
+
+.fm-backdrop.mm-portal.is-closing .fm-float {
+  animation: mm-panel-out 210ms var(--mm-ease-close) forwards;
+}
+
+.fm-backdrop.mm-portal:not(.is-closing) .fm-title {
+  animation: mm-row-in 240ms var(--mm-ease-soft) 60ms backwards;
+}
+
+.fm-backdrop.mm-portal:not(.is-closing) .fm-close {
+  animation: mm-row-in 240ms var(--mm-ease-soft) 80ms backwards;
+}
+
+.fm-backdrop.mm-portal:not(.is-closing) .fm-panel-inner {
+  animation: mm-row-in 260ms var(--mm-ease-soft) 105ms backwards;
+}
+
+.hsm-overlay.mm-portal {
+  transform-origin: var(--mm-ox, 50%) var(--mm-oy, 50%);
+  animation: mm-hero-open 300ms var(--mm-ease-open) backwards;
+}
+
+.hsm-overlay.mm-portal.is-closing {
+  opacity: 1;
+  transition: none;
+  animation: mm-hero-close 220ms var(--mm-ease-close) forwards;
+  pointer-events: none;
+}
+
+.hsm-overlay.mm-portal:not(.is-closing) .hsm-topbar {
+  animation: mm-drop-in 280ms var(--mm-ease-open) 40ms backwards;
+}
+
+.hsm-overlay.mm-portal:not(.is-closing) .hsm-sidebar {
+  animation: mm-slide-left 320ms var(--mm-ease-open) 70ms backwards;
+}
+
+.hsm-overlay.mm-portal:not(.is-closing) .hsm-hero-img {
+  animation: mm-hero-figure 420ms var(--mm-ease-open) 90ms backwards;
+}
+
+.hsm-overlay.mm-portal:not(.is-closing) .hsm-controls {
+  animation: mm-row-in 280ms var(--mm-ease-open) 140ms backwards;
+}
+
+@keyframes mm-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mm-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes mm-panel-in {
+  0% {
+    opacity: 0;
+    transform:
+      perspective(1100px)
+      translate3d(var(--mm-dx, 0px), var(--mm-dy, 18px), 0)
+      scale(0.84)
+      rotateX(var(--mm-rx, 5deg))
+      rotateY(var(--mm-ry, 0deg));
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1100px) translate3d(0, 0, 0) scale(1) rotateX(0deg) rotateY(0deg);
+  }
+}
+
+@keyframes mm-panel-out {
+  0% {
+    opacity: 1;
+    transform: perspective(1100px) translate3d(0, 0, 0) scale(1) rotateX(0deg) rotateY(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform:
+      perspective(1100px)
+      translate3d(calc(var(--mm-dx, 0px) * 0.65), calc(var(--mm-dy, 14px) * 0.65), 0)
+      scale(0.89)
+      rotateX(calc(var(--mm-rx, 4deg) * 0.6))
+      rotateY(calc(var(--mm-ry, 0deg) * 0.6));
+  }
+}
+
+@keyframes mm-row-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mm-drop-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mm-slide-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-22px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mm-card-deal {
+  0% {
+    opacity: 0;
+    transform: perspective(700px) translate3d(0, 16px, 0) rotateX(14deg) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(700px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes mm-grand-deal {
+  0% {
+    opacity: 0;
+    transform: perspective(800px) translate3d(14px, 10px, 0) rotateY(-10deg) scale(0.93);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(800px) translate3d(0, 0, 0) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes mm-seam-draw {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.9;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes mm-glint-once {
+  0% {
+    opacity: 0;
+    transform: translate3d(-110%, 0, 0);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(110%, 0, 0);
+  }
+}
+
+@keyframes mm-corner-tl {
+  from { opacity: 0; transform: translate3d(-6px, -6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes mm-corner-tr {
+  from { opacity: 0; transform: translate3d(6px, -6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes mm-corner-bl {
+  from { opacity: 0; transform: translate3d(-6px, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes mm-corner-br {
+  from { opacity: 0; transform: translate3d(6px, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes mm-echo-ring {
+  0% {
+    opacity: 0.88;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.44);
+  }
+}
+
+@keyframes mm-switch-tap {
+  0% { transform: scale(1); }
+  35% { transform: scale(0.94); }
+  75% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+
+@keyframes mm-hero-open {
+  from {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mm-hero-close {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes mm-hero-figure {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-btn-echo,
+  .mm-seam,
+  .mm-glint,
+  .hsm-lobby-btn.mm-pulsing,
+  #root .ah-modal-backdrop.mm-portal,
+  #root .ah-modal-backdrop.mm-portal .ah-modal.mm-surface,
+  #root .ah-modal-backdrop.mm-portal .ah-modal-head,
+  #root .ah-modal-backdrop.mm-portal .ah-modal-body > *,
+  .dci-backdrop.mm-portal,
+  .dci-backdrop.mm-portal .dci-modal,
+  .dci-backdrop.mm-portal .dci-corner,
+  .dci-backdrop.mm-portal .dci-head,
+  .dci-backdrop.mm-portal .dci-track-bar,
+  .dci-backdrop.mm-portal .dci-card,
+  .dci-backdrop.mm-portal .dci-foot,
+  .fm-backdrop.mm-portal,
+  .fm-backdrop.mm-portal .fm-float,
+  .fm-backdrop.mm-portal .fm-title,
+  .fm-backdrop.mm-portal .fm-close,
+  .fm-backdrop.mm-portal .fm-panel-inner,
+  .hsm-overlay.mm-portal,
+  .hsm-overlay.mm-portal .hsm-topbar,
+  .hsm-overlay.mm-portal .hsm-sidebar,
+  .hsm-overlay.mm-portal .hsm-hero-img,
+  .hsm-overlay.mm-portal .hsm-controls {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* --- Page navigation transitions (HOME <-> subviews) --- */
+.pm-curtain {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 1400;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(212, 174, 90, 0.5) 20%,
+    #f3d586 50%,
+    rgba(212, 174, 90, 0.5) 80%,
+    transparent 100%
+  );
+  transform-origin: center;
+  animation: pm-seam-flash 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.gh-root.pm-enter-back {
+  animation: pm-fade-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ah-root.pm-enter-fwd {
+  animation: pm-glide-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.ah-root.pm-enter-back {
+  animation: pm-glide-back 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes pm-seam-flash {
+  0% { opacity: 0; transform: scaleX(0.15); }
+  40% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+@keyframes pm-fade-in {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+@keyframes pm-glide-in {
+  from { opacity: 0.4; transform: translate3d(12px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes pm-glide-back {
+  from { opacity: 0.4; transform: translate3d(-12px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-curtain,
+  .gh-root.pm-enter-back,
+  .ah-root.pm-enter-fwd,
+  .ah-root.pm-enter-back {
+    animation: none !important;
+  }
+}
+
+/* --- Prevent viewport scrollbars flashing during transitions --- */
+html,
+body,
+#root {
+  overflow: hidden;
+  max-width: 100%;
+  max-height: 100dvh;
+}
+
+.gh-root,
+.ah-root {
+  overflow: hidden;
+}

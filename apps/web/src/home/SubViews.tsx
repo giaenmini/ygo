@@ -1,8 +1,22 @@
 import { useEconomy } from './economyStore';
-import { DailyEventsSection } from './DailyEventsSection';
 import './card-frame.css';
+import './decks-ui.css';
+import {
+  ActiveFilterChips,
+  CardFilterButton,
+  CardFilterPanel,
+  EMPTY_CARD_FILTER,
+  countActiveCardFilters,
+  getMonsterTypeLabel,
+  matchCardFilter,
+  matchesCardSearch,
+} from './CardFilterPanel';
+import type { CardFilterState } from './CardFilterPanel';
+import { CardCornerBadge } from '../components/CardCornerBadge';
+import { getCardAttributeLabel } from '../components/cardAttribute';
 import { useEffect, useMemo, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import { STARTER_CARDS } from '@card-game/game-core';
 import type { CardDefinition } from '@card-game/game-core';
 import type { DeckPreset } from '@card-game/protocol';
 import { MAX_CUSTOM_DECKS, resolveCustomAceId } from './customDecks';
@@ -15,6 +29,7 @@ import {
   getCardFrameKey,
   getCardFrameLabel,
   getCardLevelLabel,
+  getCardStarCount,
   getDeckInfo,
   getPoolStats,
   groupCardIds,
@@ -60,7 +75,7 @@ export function CardTile({
   return (
     <button
       type="button"
-      title={`${card.name} (${getShortKind(card)} · ${getCardLevelLabel(card)})`}
+      title={`${card.name} (${getShortKind(card)} · ${getCardLevelLabel(card)}${card.kind === 'MONSTER' && getCardAttributeLabel(card.attribute) ? ` · ${getCardAttributeLabel(card.attribute)}` : ''})`}
       className={`ah-card-tile cf-card cf-frame-${variant} frame-${frame}${draggable ? ' db-draggable' : ''}${
         selected ? ' is-selected' : ''
       }${maxed ? ' is-maxed' : ''}${isAce ? ' is-ace' : ''}${
@@ -103,36 +118,6 @@ export function getCardFrameVariant(card: CardDefinition): CardFrameVariant {
   return 'normal';
 }
 
-function CardFrameEmblem({ kind, isField }: { kind: CardDefinition['kind']; isField: boolean }) {
-  if (kind === 'TRAP') {
-    return (
-      <span className="cf-emblem" aria-hidden="true">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7">
-          <path d="M8 2.4l5.4 10H2.6L8 2.4z" />
-          <circle cx="8" cy="9.2" r="1.4" fill="currentColor" stroke="none" />
-        </svg>
-      </span>
-    );
-  }
-  if (isField) {
-    return (
-      <span className="cf-emblem" aria-hidden="true">
-        <svg viewBox="0 0 16 16" fill="currentColor">
-          <path d="M8 1.5l1.9 4.6L14.5 8l-4.6 1.9L8 14.5l-1.9-4.6L1.5 8l4.6-1.9L8 1.5z" />
-        </svg>
-      </span>
-    );
-  }
-  return (
-    <span className="cf-emblem" aria-hidden="true">
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <circle cx="8" cy="8" r="5.2" />
-        <path d="M8 3.6l1 3.4 3.4 1-3.4 1-1 3.4-1-3.4L3.6 8 7 7l1-3.4z" fill="currentColor" stroke="none" />
-      </svg>
-    </span>
-  );
-}
-
 export function CardFrameFace({
   card,
   overlay,
@@ -158,7 +143,7 @@ export function CardFrameFace({
     <>
       <span className="cf-head">
         <span className="cf-name">{card.name}</span>
-        {!isMonster && <CardFrameEmblem kind={card.kind} isField={isField} />}
+        <CardCornerBadge def={card} size="sm" />
       </span>
 
       <span
@@ -211,6 +196,34 @@ export function CardFrameFace({
   );
 }
 
+
+
+function getShortInspectorFrameLabel(card: CardDefinition): string {
+  if (card.kind === 'MONSTER') {
+    if (card.monsterFrame === 'FUSION') return 'Dung hợp';
+    if (card.monsterFrame === 'XYZ') return 'Xyz';
+    if (card.monsterFrame === 'SYNCHRO') return 'Đồng bộ';
+    if (card.monsterFrame === 'EFFECT') return 'Hiệu ứng';
+    return 'Thường';
+  }
+  if (card.kind === 'SPELL') return card.spellKind === 'FIELD' ? 'Phép sân' : 'Phép thường';
+  return getCardFrameLabel(card);
+}
+
+function countDeckKinds(ids: string[]): { monsters: number; spells: number; traps: number } {
+  let monsters = 0;
+  let spells = 0;
+  let traps = 0;
+  for (const id of ids) {
+    const def = STARTER_CARDS[id];
+    if (!def) continue;
+    if (def.kind === 'MONSTER') monsters += 1;
+    else if (def.kind === 'SPELL') spells += 1;
+    else traps += 1;
+  }
+  return { monsters, spells, traps };
+}
+
 export function CardInspector({
   card,
   footer,
@@ -220,37 +233,88 @@ export function CardInspector({
 }) {
   if (!card) {
     return (
-      <aside className="ah-inspector ah-inspector-empty">
+      <aside className="ah-inspector ci-panel ah-inspector-empty">
         <div>Chọn 1 lá bài để xem chỉ số và hiệu ứng.</div>
       </aside>
     );
   }
 
+  const variant = getCardFrameVariant(card);
+  const frameKey = getCardFrameKey(card);
+  const isMonster = card.kind === 'MONSTER';
+  const isRank = isMonster && card.rank !== undefined;
+  const isTuner = isMonster && Boolean(card.isTuner);
+  const starCount = Math.max(0, Math.min(12, getCardStarCount(card)));
+  const attrLabel = isMonster ? getCardAttributeLabel(card.attribute) : null;
+  const typeLabel = getMonsterTypeLabel(card);
+  const effectLabel = isMonster && card.monsterFrame === 'NORMAL' ? 'Mô tả' : 'Hiệu ứng';
+  const effectText = formatHomeCardEffect(card);
+
   return (
-    <aside className="ah-inspector">
-      <div className={`ah-inspector-art cf-insp-art cf-frame-${getCardFrameVariant(card)} frame-${getCardFrameKey(card)}`}>
-        <img src={getCardArtSrc(card.id)} alt={card.name} />
+    <aside className={'ah-inspector ci-panel ci-frame-' + variant}>
+      <div className="ci-head">
+        <h3 className="ci-name">{card.name}</h3>
+        <CardCornerBadge def={card} size="lg" />
       </div>
-      <div className="ah-inspector-meta">
-        <span className="ah-chip-lv">{getCardLevelLabel(card)}</span>
-        <span className="ah-chip-kind">{getCardFrameLabel(card)}</span>
+
+      <div
+        className={
+          'ci-sub' +
+          (isRank ? ' is-rank' : '') +
+          (isTuner ? ' is-tuner' : '') +
+          (starCount >= 9 ? ' is-dense' : '')
+        }
+      >
+        {isMonster ? (
+          <>
+            <span className="ci-stars" aria-hidden="true">
+              {Array.from({ length: starCount }).map((_, idx) => (
+                <span key={idx} className="ci-star" />
+              ))}
+            </span>
+            <span className="ci-lv-chip">{getCardLevelLabel(card)}</span>
+          </>
+        ) : (
+          <>
+            <span className="ci-sub-st">{getCardFrameLabel(card)}</span>
+            <span className="ci-lv-chip">{getCardLevelLabel(card)}</span>
+          </>
+        )}
       </div>
-      <h3 className="ah-inspector-name">{card.name}</h3>
-      {card.kind === 'MONSTER' && (
-        <div className="ah-inspector-stats cf-insp-stats">
-          <div>
+
+      <div className={'ci-art cf-frame-' + variant + ' frame-' + frameKey}>
+        <img src={getCardArtSrc(card.id)} alt={card.name} draggable={false} />
+      </div>
+
+      <div className="ci-tags">
+        <span className="ci-chip is-frame">{getShortInspectorFrameLabel(card)}</span>
+        {isTuner && <span className="ci-chip is-tuner">Tuner</span>}
+        {attrLabel && <span className="ci-chip">{attrLabel}</span>}
+        {typeLabel && <span className="ci-chip">{typeLabel}</span>}
+      </div>
+
+      {isMonster && (
+        <div className="ci-stats">
+          <div className="ci-stat is-atk">
             <span>ATK</span>
-            <strong>{card.attack}</strong>
+            <strong>{card.attack ?? 0}</strong>
           </div>
-          <div>
+          <div className="ci-stat is-def">
             <span>DEF</span>
-            <strong>{card.defense}</strong>
+            <strong>{card.defense ?? 0}</strong>
           </div>
         </div>
       )}
-      <p className="ah-inspector-desc">{formatHomeCardEffect(card)}</p>
-      {footer && <div className="db-inspector-footer">{footer}</div>}
-      <div className="ah-inspector-id">ID: {card.id}</div>
+
+      <div className="ci-effect-box">
+        <span className="ci-effect-label">{effectLabel}</span>
+        <p className="ci-effect-text">{effectText}</p>
+      </div>
+
+      <div className="ci-foot">
+        {footer && <div className="ci-footer">{footer}</div>}
+        <div className="ci-id">ID: {card.id}</div>
+      </div>
     </aside>
   );
 }
@@ -306,10 +370,8 @@ export function DecksView({
   const activeMainIds = viewingCustom ? viewingCustom.mainIds : viewingPreset.mainIds;
   const activeExtraIds = viewingCustom ? viewingCustom.extraIds : viewingPreset.extraIds;
   const activeTitle = viewingCustom ? viewingCustom.name : viewingPreset.name;
-  const activeSummary = viewingCustom
-    ? `Bộ tự ghép (${viewingCustom.mainIds.length} Main · ${viewingCustom.extraIds.length} Extra).`
-    : viewingPreset.summary;
   const activeAceId = viewingCustom ? resolveCustomAceId(viewingCustom) : viewingPreset.aceId;
+  const activeAceName = STARTER_CARDS[activeAceId]?.name ?? activeAceId;
 
   const isEquipped = viewingCustom
     ? activeCustomDeckId === viewingCustom.id
@@ -317,11 +379,65 @@ export function DecksView({
 
   const mainCards = useMemo(() => groupCardIds(activeMainIds), [activeMainIds]);
   const extraCards = useMemo(() => groupCardIds(activeExtraIds), [activeExtraIds]);
-  const [selected, setSelected] = useState<CardDefinition | null>(
-    mainCards[0]?.definition ?? null
+  const allDeckCards = useMemo(() => [...mainCards, ...extraCards], [mainCards, extraCards]);
+  const deckPoolDefs = useMemo(() => allDeckCards.map((g) => g.definition), [allDeckCards]);
+  const mainCounts = useMemo(() => countDeckKinds(activeMainIds), [activeMainIds]);
+
+  const [deckQuery, setDeckQuery] = useState('');
+  const [deckFilter, setDeckFilter] = useState<CardFilterState>(EMPTY_CARD_FILTER);
+  const [deckFilterOpen, setDeckFilterOpen] = useState(false);
+
+  const activeDeckFilterCount = countActiveCardFilters(deckFilter);
+  const isDeckFiltering = deckQuery.trim().length > 0 || activeDeckFilterCount > 0;
+
+  const filteredMainCards = useMemo(
+    () =>
+      isDeckFiltering
+        ? mainCards.filter(
+            ({ definition }) =>
+              matchesCardSearch(definition, deckQuery) && matchCardFilter(definition, deckFilter)
+          )
+        : mainCards,
+    [mainCards, deckQuery, deckFilter, isDeckFiltering]
   );
 
+  const filteredExtraCards = useMemo(
+    () =>
+      isDeckFiltering
+        ? extraCards.filter(
+            ({ definition }) =>
+              matchesCardSearch(definition, deckQuery) && matchCardFilter(definition, deckFilter)
+          )
+        : extraCards,
+    [extraCards, deckQuery, deckFilter, isDeckFiltering]
+  );
+
+  const filteredDeckCards = useMemo(
+    () => [...filteredMainCards, ...filteredExtraCards],
+    [filteredMainCards, filteredExtraCards]
+  );
+
+  const filteredMainTotal = useMemo(
+    () => filteredMainCards.reduce((sum, g) => sum + g.count, 0),
+    [filteredMainCards]
+  );
+
+  const filteredExtraTotal = useMemo(
+    () => filteredExtraCards.reduce((sum, g) => sum + g.count, 0),
+    [filteredExtraCards]
+  );
+
+  const [selected, setSelected] = useState<CardDefinition | null>(
+    mainCards[0]?.definition ?? extraCards[0]?.definition ?? null
+  );
+
+  const displayedCard =
+    selected && filteredDeckCards.some((g) => g.definition.id === selected.id)
+      ? selected
+      : (filteredDeckCards[0]?.definition ?? null);
+
   const canCreateMore = customDecks.length < MAX_CUSTOM_DECKS;
+  const isConfirmingDelete = Boolean(viewingCustom && confirmDeleteId === viewingCustom.id);
 
   return (
     <div className="ah-subview">
@@ -346,155 +462,266 @@ export function DecksView({
       </div>
 
       <div className="ah-decks-layout">
-        <aside className="ah-deck-rail">
-          <div className="db-rail-label">Bộ mẫu</div>
-          {HOME_DECKS.map((d) => {
-            const equipped = !activeCustomDeckId && d.id === deckId;
-            const viewing = !viewingCustom && viewingPreset.id === d.id;
-            return (
-              <button
-                key={d.id}
-                type="button"
-                className={`ah-rail-item ${viewing ? 'is-viewing' : ''}`}
-                onClick={() => {
-                  setPreviewKey(`preset:${d.id}`);
-                  setConfirmDeleteId(null);
-                  setSelected(groupCardIds(d.mainIds)[0]?.definition ?? null);
-                }}
-              >
-                <div className="ah-rail-thumb">
-                  <img src={getCardArtSrc(d.aceId)} alt={d.name} />
-                </div>
-                <div className="ah-rail-body">
-                  <div className="ah-rail-top">
-                    <span className="ah-rail-name">{d.name}</span>
-                    {equipped && <span className="ah-pill-brass">Đang dùng</span>}
-                  </div>
-                  <div className="ah-rail-meta">
-                    {d.mainIds.length} Main · {d.extraIds.length} Extra
-                  </div>
-                  <div className="ah-rail-note">{d.accentNote}</div>
-                </div>
-              </button>
-            );
-          })}
+        <aside className="ah-deck-rail dr-rail">
+          <div className="dr-list">
+            <div className="dr-section">
+              <div className="dr-section-head">
+                <span className="dr-section-title">Bộ mẫu</span>
+                <span className="dr-section-count">{HOME_DECKS.length}</span>
+              </div>
+              {HOME_DECKS.map((d) => {
+                const equipped = !activeCustomDeckId && d.id === deckId;
+                const viewing = !viewingCustom && viewingPreset.id === d.id;
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    className={
+                      'dr-item' +
+                      (equipped ? ' is-equipped' : '') +
+                      (viewing ? ' is-viewing' : '')
+                    }
+                    onClick={() => {
+                      setPreviewKey(`preset:${d.id}`);
+                      setConfirmDeleteId(null);
+                      setSelected(groupCardIds(d.mainIds)[0]?.definition ?? null);
+                    }}
+                  >
+                    <div className="dr-thumb">
+                      <img src={getCardArtSrc(d.aceId)} alt={d.name} />
+                    </div>
+                    <div className="dr-body">
+                      <div className="dr-top">
+                        <span className="dr-name">{d.name}</span>
+                        {equipped && <span className="dr-tag">Đang dùng</span>}
+                      </div>
+                      <div className="dr-meta">
+                        {d.mainIds.length} Main · {d.extraIds.length} Extra
+                      </div>
+                      <div className="dr-note">{d.accentNote}</div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
 
-          <div className="db-rail-head">
-            <span className="db-rail-label">
-              Tự ghép ({customDecks.length}/{MAX_CUSTOM_DECKS})
-            </span>
+            <div className="dr-section">
+              <div className="dr-section-head">
+                <span className="dr-section-title">Tự ghép</span>
+                <span className="dr-section-count">
+                  {customDecks.length}/{MAX_CUSTOM_DECKS}
+                </span>
+              </div>
+
+              {customDecks.length === 0 && (
+                <div className="dr-empty">
+                  Chưa có bộ tự ghép. Bấm &quot;+ Tạo bộ mới&quot; hoặc nhân bản từ bộ mẫu.
+                </div>
+              )}
+
+              {customDecks.map((d) => {
+                const equipped = activeCustomDeckId === d.id;
+                const viewing = viewingCustom?.id === d.id;
+                const aceId = resolveCustomAceId(d);
+                const kinds = countDeckKinds(d.mainIds);
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    className={
+                      'dr-item' +
+                      (equipped ? ' is-equipped' : '') +
+                      (viewing ? ' is-viewing' : '')
+                    }
+                    onClick={() => {
+                      setPreviewKey(`custom:${d.id}`);
+                      setConfirmDeleteId(null);
+                      setSelected(groupCardIds(d.mainIds)[0]?.definition ?? null);
+                    }}
+                  >
+                    <div className="dr-thumb">
+                      <img src={getCardArtSrc(aceId)} alt={d.name} />
+                    </div>
+                    <div className="dr-body">
+                      <div className="dr-top">
+                        <span className="dr-name">{d.name}</span>
+                        {equipped && <span className="dr-tag">Đang dùng</span>}
+                      </div>
+                      <div className="dr-meta">
+                        {d.mainIds.length} Main · {d.extraIds.length} Extra
+                      </div>
+                      <div className="dr-note">
+                        Q {kinds.monsters} · P {kinds.spells} · B {kinds.traps}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {customDecks.length === 0 && (
-            <div className="db-rail-empty">
-              Chưa có bộ tự ghép nào. Bấm &quot;+ Tạo bộ mới&quot; hoặc &quot;Nhân bản &amp; sửa&quot;.
+          <div className="dr-dock">
+            <div className="dr-dock-head">
+              <span className="dr-dock-title" title={activeTitle}>
+                {activeTitle}
+              </span>
+              <span className={'dr-tag' + (isEquipped ? '' : ' is-viewing')}>
+                {isEquipped ? 'Đang dùng' : 'Đang xem'}
+              </span>
             </div>
-          )}
 
-          {customDecks.map((d) => {
-            const equipped = activeCustomDeckId === d.id;
-            const viewing = viewingCustom?.id === d.id;
-            const aceId = resolveCustomAceId(d);
-            return (
-              <button
-                key={d.id}
-                type="button"
-                className={`ah-rail-item ${viewing ? 'is-viewing' : ''}`}
-                onClick={() => {
-                  setPreviewKey(`custom:${d.id}`);
-                  setConfirmDeleteId(null);
-                  setSelected(groupCardIds(d.mainIds)[0]?.definition ?? null);
-                }}
-              >
-                <div className="ah-rail-thumb">
-                  <img src={getCardArtSrc(aceId)} alt={d.name} />
-                </div>
-                <div className="ah-rail-body">
-                  <div className="ah-rail-top">
-                    <span className="ah-rail-name db-ellipsis">{d.name}</span>
-                    {equipped && <span className="ah-pill-brass">Đang dùng</span>}
-                  </div>
-                  <div className="ah-rail-meta">
-                    {d.mainIds.length} Main · {d.extraIds.length} Extra
-                  </div>
-                  <div className="ah-rail-note">CUSTOM</div>
-                </div>
-              </button>
-            );
-          })}
+            <div className="dr-dock-stats">
+              <div className="dr-stat">
+                <small>Main</small>
+                <b>{activeMainIds.length}</b>
+              </div>
+              <div className="dr-stat">
+                <small>Extra</small>
+                <b>{activeExtraIds.length}</b>
+              </div>
+              <div className="dr-stat">
+                <small>Quái</small>
+                <b>{mainCounts.monsters}</b>
+              </div>
+              <div className="dr-stat">
+                <small>P/B</small>
+                <b>{mainCounts.spells + mainCounts.traps}</b>
+              </div>
+            </div>
 
-          <div className="ah-rail-action">
-            <p className="ah-muted">{activeSummary}</p>
+            {viewingCustom ? (
+              <p className="dr-dock-note">
+                Chủ lực: <strong>{activeAceName}</strong> · P {mainCounts.spells} · B {mainCounts.traps}
+              </p>
+            ) : (
+              <p className="dr-dock-note">{viewingPreset.summary}</p>
+            )}
+
             <button
               type="button"
-              className="ah-btn ah-btn-brass"
+              className="ah-btn ah-btn-brass dr-btn-primary"
               disabled={isEquipped}
               onClick={() => {
                 if (viewingCustom) onSelectCustom(viewingCustom.id);
                 else onSelectPreset(viewingPreset.id);
               }}
             >
-              {isEquipped ? 'Đang trang bị bộ này' : `Trang bị: ${activeTitle}`}
+              {isEquipped ? '✓ Đang trang bị' : 'Trang bị bộ này'}
             </button>
 
-            <div className="db-rail-btn-row">
-              {viewingCustom && (
+            {viewingCustom ? (
+              <div className={'dr-dock-actions' + (isConfirmingDelete ? ' is-confirming' : '')}>
                 <button
                   type="button"
-                  className="ah-btn"
+                  className="ah-btn dr-btn-sec"
                   onClick={() => onEditCustom(viewingCustom)}
                 >
                   Sửa
                 </button>
-              )}
-              <button
-                type="button"
-                className="ah-btn"
-                disabled={!canCreateMore}
-                onClick={() =>
-                  onCloneDeck(activeTitle, activeMainIds, activeExtraIds, activeAceId)
-                }
-              >
-                Nhân bản
-              </button>
-            </div>
-
-            {viewingCustom && (
-              <button
-                type="button"
-                className={`ah-btn db-btn-danger ${
-                  confirmDeleteId === viewingCustom.id ? 'is-confirm' : ''
-                }`}
-                onClick={() => {
-                  if (confirmDeleteId === viewingCustom.id) {
-                    onDeleteCustom(viewingCustom.id);
-                    setConfirmDeleteId(null);
-                    setPreviewKey(`preset:${deckId}`);
-                  } else {
-                    setConfirmDeleteId(viewingCustom.id);
+                <button
+                  type="button"
+                  className="ah-btn dr-btn-sec"
+                  disabled={!canCreateMore}
+                  onClick={() =>
+                    onCloneDeck(activeTitle, activeMainIds, activeExtraIds, activeAceId)
                   }
-                }}
-              >
-                {confirmDeleteId === viewingCustom.id
-                  ? 'Bấm lần nữa để xóa'
-                  : 'Xóa bộ này'}
-              </button>
+                >
+                  Nhân bản
+                </button>
+                <button
+                  type="button"
+                  className={'ah-btn dr-btn-sec is-danger' + (isConfirmingDelete ? ' is-confirm' : '')}
+                  onClick={() => {
+                    if (isConfirmingDelete) {
+                      const nextPreset = getDeckInfo(deckId);
+                      onDeleteCustom(viewingCustom.id);
+                      setConfirmDeleteId(null);
+                      setPreviewKey(`preset:${deckId}`);
+                      setSelected(groupCardIds(nextPreset.mainIds)[0]?.definition ?? null);
+                    } else {
+                      setConfirmDeleteId(viewingCustom.id);
+                    }
+                  }}
+                >
+                  {isConfirmingDelete ? 'Xác nhận?' : 'Xóa'}
+                </button>
+              </div>
+            ) : (
+              <div className="dr-dock-actions is-single">
+                <button
+                  type="button"
+                  className="ah-btn dr-btn-sec"
+                  disabled={!canCreateMore}
+                  onClick={() =>
+                    onCloneDeck(activeTitle, activeMainIds, activeExtraIds, activeAceId)
+                  }
+                >
+                  Nhân bản để sửa
+                </button>
+              </div>
             )}
           </div>
         </aside>
 
         <div className="ah-scroll-pane">
+          <div className="cfp-inline-bar">
+            <input
+              type="search"
+              className="cfp-search-input"
+              value={deckQuery}
+              onChange={(e) => setDeckQuery(e.target.value)}
+              placeholder="Tìm trong bộ bài..."
+            />
+            <CardFilterButton
+              compact
+              activeCount={activeDeckFilterCount}
+              onClick={() => setDeckFilterOpen(true)}
+            />
+            {isDeckFiltering && (
+              <>
+                <span className="cfp-inline-count">
+                  {filteredMainTotal + filteredExtraTotal}/{activeMainIds.length + activeExtraIds.length}
+                </span>
+                <button
+                  type="button"
+                  className="cfp-clear-inline"
+                  onClick={() => {
+                    setDeckQuery('');
+                    setDeckFilter(EMPTY_CARD_FILTER);
+                  }}
+                >
+                  Xóa
+                </button>
+              </>
+            )}
+          </div>
+
+          <ActiveFilterChips
+            className="in-deck"
+            filter={deckFilter}
+            onChange={setDeckFilter}
+          />
+
           <div className="ah-group-head">
             <span>Main Deck</span>
-            <span>{activeMainIds.length} lá</span>
+            <span>
+              {isDeckFiltering
+                ? `${filteredMainTotal}/${activeMainIds.length} lá`
+                : `${activeMainIds.length} lá`}
+            </span>
           </div>
           <div className="ah-card-grid">
-            {mainCards.map(({ definition, count }) => (
+            {filteredMainCards.length === 0 && (
+              <div className="db-inline-empty">
+                {isDeckFiltering ? 'Không có lá Main khớp bộ lọc.' : 'Chưa có lá Main.'}
+              </div>
+            )}
+            {filteredMainCards.map(({ definition, count }) => (
               <CardTile
                 key={definition.id}
                 card={definition}
                 badge={`×${count}`}
-                selected={selected?.id === definition.id}
+                selected={displayedCard?.id === definition.id}
                 onClick={() => setSelected(definition)}
               />
             ))}
@@ -502,26 +729,44 @@ export function DecksView({
 
           <div className="ah-group-head">
             <span>Extra Deck</span>
-            <span>{activeExtraIds.length} lá</span>
+            <span>
+              {isDeckFiltering
+                ? `${filteredExtraTotal}/${activeExtraIds.length} lá`
+                : `${activeExtraIds.length} lá`}
+            </span>
           </div>
           <div className="ah-card-grid">
-            {extraCards.length === 0 && (
-              <div className="db-inline-empty">Chưa có lá Extra.</div>
+            {filteredExtraCards.length === 0 && (
+              <div className="db-inline-empty">
+                {isDeckFiltering && extraCards.length > 0
+                  ? 'Không có lá Extra khớp bộ lọc.'
+                  : 'Chưa có lá Extra.'}
+              </div>
             )}
-            {extraCards.map(({ definition, count }) => (
+            {filteredExtraCards.map(({ definition, count }) => (
               <CardTile
                 key={definition.id}
                 card={definition}
                 badge={`×${count}`}
-                selected={selected?.id === definition.id}
+                selected={displayedCard?.id === definition.id}
                 onClick={() => setSelected(definition)}
               />
             ))}
           </div>
         </div>
 
-        <CardInspector card={selected} />
+        <CardInspector card={displayedCard} />
       </div>
+
+      <CardFilterPanel
+        open={deckFilterOpen}
+        title={`Lọc trong: ${activeTitle}`}
+        cards={deckPoolDefs}
+        matchCount={filteredDeckCards.length}
+        filter={deckFilter}
+        onChange={setDeckFilter}
+        onClose={() => setDeckFilterOpen(false)}
+      />
     </div>
   );
 }
@@ -541,15 +786,17 @@ const FILTERS: ReadonlyArray<{ key: FilterKey; label: string }> = [
 export function CollectionView({ onBack }: { onBack: () => void }) {
   const allCards = useMemo(() => getAllCardsSorted(), []);
   const [filter, setFilter] = useState<FilterKey>('ALL');
+  const [advFilter, setAdvFilter] = useState<CardFilterState>(EMPTY_CARD_FILTER);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<CardDefinition | null>(allCards[0] ?? null);
 
+  const activeAdvCount = countActiveCardFilters(advFilter);
+
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
     return allCards.filter((c) => {
-      if (q && !c.name.toLowerCase().includes(q) && !c.id.toLowerCase().includes(q)) {
-        return false;
-      }
+      if (!matchesCardSearch(c, query)) return false;
+      if (!matchCardFilter(c, advFilter)) return false;
       switch (filter) {
         case 'ALL':
           return true;
@@ -570,7 +817,19 @@ export function CollectionView({ onBack }: { onBack: () => void }) {
           return c.kind === 'TRAP';
       }
     });
-  }, [allCards, filter, query]);
+  }, [allCards, filter, advFilter, query]);
+
+  const displayedCard =
+    selected && filtered.some((c) => c.id === selected.id)
+      ? selected
+      : (filtered[0] ?? null);
+
+  const handleAdvFilterChange = (next: CardFilterState) => {
+    if (next.cardTypes.length > 0 && filter !== 'ALL') {
+      setFilter('ALL');
+    }
+    setAdvFilter(next);
+  };
 
   return (
     <div className="ah-subview">
@@ -584,13 +843,19 @@ export function CollectionView({ onBack }: { onBack: () => void }) {
             Hiển thị {filtered.length}/{allCards.length} lá trong kho V0.4
           </span>
         </div>
-        <input
-          type="search"
-          className="ah-search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Tìm tên lá bài..."
-        />
+        <div className="cfp-bar-tools">
+          <input
+            type="search"
+            className="ah-search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Tìm tên, tộc, hệ..."
+          />
+          <CardFilterButton
+            activeCount={activeAdvCount}
+            onClick={() => setFilterOpen(true)}
+          />
+        </div>
       </div>
 
       <div className="ah-filter-row">
@@ -599,12 +864,19 @@ export function CollectionView({ onBack }: { onBack: () => void }) {
             key={f.key}
             type="button"
             className={`ah-filter-tab ${filter === f.key ? 'is-active' : ''}`}
-            onClick={() => setFilter(f.key)}
+            onClick={() => {
+              setFilter(f.key);
+              if (f.key !== 'ALL' && advFilter.cardTypes.length > 0) {
+                setAdvFilter((prev) => ({ ...prev, cardTypes: [] }));
+              }
+            }}
           >
             {f.label}
           </button>
         ))}
       </div>
+
+      <ActiveFilterChips filter={advFilter} onChange={handleAdvFilterChange} />
 
       <div className="ah-lib-layout">
         <div className="ah-scroll-pane">
@@ -613,7 +885,7 @@ export function CollectionView({ onBack }: { onBack: () => void }) {
               <CardTile
                 key={card.id}
                 card={card}
-                selected={selected?.id === card.id}
+                selected={displayedCard?.id === card.id}
                 onClick={() => setSelected(card)}
               />
             ))}
@@ -623,102 +895,62 @@ export function CollectionView({ onBack }: { onBack: () => void }) {
           )}
         </div>
 
-        <CardInspector card={selected} />
+        <CardInspector card={displayedCard} />
       </div>
+
+      <CardFilterPanel
+        open={filterOpen}
+        title="Lọc Thư Viện Thẻ Bài"
+        cards={allCards}
+        matchCount={filtered.length}
+        filter={advFilter}
+        onChange={handleAdvFilterChange}
+        onClose={() => setFilterOpen(false)}
+      />
     </div>
   );
 }
 
 export function EventsView({
-  onOpenDecks,
-  onStartMatch,
   onBack,
 }: {
-  onOpenDecks: () => void;
-  onStartMatch: () => void;
+  onOpenDecks?: () => void;
+  onStartMatch?: () => void;
   onBack: () => void;
 }) {
-  const economy = useEconomy();
-  const deckCap = MAX_CUSTOM_DECKS + economy.bonusDeckSlots;
-  const stats = useMemo(() => getPoolStats(), []);
-
   return (
-    <div className="ah-subview">
+    <div className="ah-subview ev-page">
       <div className="ah-subview-bar">
         <button type="button" className="ah-btn ah-btn-ghost" onClick={onBack}>
           ← Sảnh
         </button>
         <div className="ah-subview-head">
-          <h2 className="ah-subview-title">Sự Kiện &amp; Ghi Chú Phiên Bản</h2>
-          <span className="ah-subview-sub">Cập nhật mới nhất từ Đấu Trường V0.4</span>
+          <h2 className="ah-subview-title">Sự Kiện</h2>
+          <span className="ah-subview-sub">Cập nhật hoạt động mới của đấu trường</span>
         </div>
       </div>
 
-      <div className="ah-events-scroll">
-        <DailyEventsSection />
-        <div className="ah-event-hero">
-          <div className="ah-event-art">
-            <img src={getCardArtSrc('red_dragon_archfiend')} alt="Red Dragon Archfiend" />
-          </div>
-          <div className="ah-event-body">
-            <span className="ah-pill-brass">NỔI BẬT · V0.4</span>
-            <h3>Kỷ Nguyên Đồng Bộ &amp; Deck Builder</h3>
-            <p className="ah-muted">
-              Mở rộng kho bài lên {stats.total} lá đầy đủ ảnh minh họa, cùng 3 cơ chế
-              Extra Deck: Fusion ({stats.fusion}), Xyz ({stats.xyz}) và Synchro ({stats.synchro}).
-            </p>
-            <div className="ah-event-actions">
-              <button type="button" className="ah-btn ah-btn-brass" onClick={onStartMatch}>
-                Vào đấu trường
-              </button>
-              <button type="button" className="ah-btn" onClick={onOpenDecks}>
-                Mở Bộ Bài
-              </button>
-            </div>
-          </div>
-        </div>
+      <div className="ev-empty-wrap">
+        <div className="ev-empty-card" role="status" aria-live="polite">
+          <span className="ev-empty-seam" aria-hidden="true" />
+          <span className="ev-empty-corner is-tl" aria-hidden="true" />
+          <span className="ev-empty-corner is-tr" aria-hidden="true" />
+          <span className="ev-empty-corner is-bl" aria-hidden="true" />
+          <span className="ev-empty-corner is-br" aria-hidden="true" />
 
-        <div className="ah-stats-band">
-          <div className="ah-stat-cell">
-            <span>Tổng kho bài</span>
-            <strong>{stats.total}</strong>
+          <div className="ev-empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M16 3v4M8 3v4M3 10h18" />
+              <path d="M9.5 15.5h5" />
+            </svg>
           </div>
-          <div className="ah-stat-cell">
-            <span>Quái thú</span>
-            <strong>{stats.monsters}</strong>
-          </div>
-          <div className="ah-stat-cell">
-            <span>Phép / Bẫy</span>
-            <strong>{stats.spells} / {stats.traps}</strong>
-          </div>
-          <div className="ah-stat-cell">
-            <span>Extra Deck</span>
-            <strong>{stats.extra}</strong>
-          </div>
-        </div>
 
-        <div className="ah-timeline">
-          <article className="ah-timeline-item">
-            <span className="ah-timeline-num">01 · CHẾ ĐỘ</span>
-            <h4>Đấu PvP &amp; Phòng Riêng</h4>
-            <p className="ah-muted">
-              Mã phòng 6 ký tự, reconnect 60 giây, giới hạn lượt 45 giây và che kín bài úp đối thủ.
-            </p>
-          </article>
-          <article className="ah-timeline-item">
-            <span className="ah-timeline-num">02 · LUYỆN TẬP</span>
-            <h4>Bot (AI) Đa Cơ Chế</h4>
-            <p className="ah-muted">
-              Tự ghép với Bot sau 15 giây chờ; hỗ trợ triệu hồi Fusion, Xyz và Synchro.
-            </p>
-          </article>
-          <article className="ah-timeline-item">
-            <span className="ah-timeline-num">03 · DECK BUILDER</span>
-            <h4>Tự Ghép 40–60 Lá</h4>
-            <p className="ah-muted">
-              Lưu đến {deckCap} bộ tự ghép và kiểm tra hợp lệ trực tiếp trên server.
-            </p>
-          </article>
+          <h3 className="ev-empty-title">Chưa có sự kiện</h3>
+          <p className="ev-empty-desc">
+            Hiện chưa có sự kiện nào đang diễn ra. Hãy quay lại sau để không bỏ lỡ phần thưởng mới.
+          </p>
+
         </div>
       </div>
     </div>

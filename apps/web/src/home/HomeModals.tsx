@@ -1,7 +1,8 @@
 import { isBgmEnabled, setBgmEnabled } from '../vfx/bgm';
 import { isSfxEnabled, playSfx, setSfxEnabled, unlockSfx } from '../vfx/sfx';
-import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { getModalOriginStyle } from './modalOrigin';
 import type { BotDeckChoice, DeckPreset } from '@card-game/protocol';
 import { HOME_DECKS } from './homeData';
 
@@ -14,16 +15,61 @@ function ModalFrame({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const [originStyle] = useState<CSSProperties>(() => getModalOriginStyle());
+  const [closing, setClosing] = useState(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const closingRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const requestClose = useCallback(() => {
+    if (closingRef.current) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      onCloseRef.current();
+      return;
+    }
+    closingRef.current = true;
+    setClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      onCloseRef.current();
+    }, 200);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') requestClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [requestClose]);
+
+  useEffect(() => () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+    }
+  }, []);
+
   return (
-    <div className="ah-modal-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="ah-modal" onClick={(e) => e.stopPropagation()}>
+    <div
+      className={`ah-modal-backdrop mm-portal${closing ? ' is-closing' : ''}`}
+      style={originStyle}
+      role="dialog"
+      aria-modal="true"
+      onClick={requestClose}
+    >
+      <div className="ah-modal mm-surface" onClick={(e) => e.stopPropagation()}>
+        <span className="mm-seam" aria-hidden="true" />
+        <span className="mm-fx-clip" aria-hidden="true">
+          <span className="mm-glint" />
+        </span>
         <span className="ah-corner ah-c-tl" aria-hidden="true" />
         <span className="ah-corner ah-c-tr" aria-hidden="true" />
         <span className="ah-corner ah-c-bl" aria-hidden="true" />
         <span className="ah-corner ah-c-br" aria-hidden="true" />
         <div className="ah-modal-head">
           <h3>{title}</h3>
-          <button type="button" className="ah-modal-close" onClick={onClose} aria-label="Đóng">
+          <button type="button" className="ah-modal-close" onClick={requestClose} aria-label="Đóng">
             ×
           </button>
         </div>

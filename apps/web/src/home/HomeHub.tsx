@@ -35,21 +35,36 @@ import {
 import { CollectionView, DecksView, EventsView } from './SubViews';
 import { CurrencyBar } from './CurrencyBar';
 import { useEconomy } from './economyStore';
-import { useClaimableEventsCount } from './DailyEventsSection';
+import { DailyCheckInModal, useCheckInReady, useClaimableEventsCount } from './DailyEventsSection';
 import { ProfileView } from './ProfileView';
 import { ShopView } from './ShopView';
+import { HeroSelectModal, HeroSwitchButton } from './HeroSelectModal';
+import { FriendsIcon, FriendsModal } from './FriendsModal';
 import { getFrameConfig } from './profileRegistry';
 import { useProfile } from './profileStore';
 import './home.css';
 import './deck-builder.css';
+import { installModalOriginTracker } from './modalOrigin';
 import './game-hub.css';
+import './modal-motion.css';
 
 type HubPage = 'HOME' | 'DECKS' | 'BUILDER' | 'COLLECTION' | 'EVENTS' | 'PROFILE' | 'SHOP';
-type HubModal = 'NONE' | 'PRIVATE' | 'BOT' | 'RULES' | 'SETTINGS' | 'HISTORY';
+type HubModal = 'NONE' | 'PRIVATE' | 'BOT' | 'RULES' | 'SETTINGS' | 'HISTORY' | 'FRIENDS' | 'HERO' | 'CHECKIN';
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).slice(0, 2);
   return parts.map((p) => p[0]?.toUpperCase() ?? '').join('') || 'D';
+}
+
+function CheckInIcon({ ready }: { ready: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M16 3v4M8 3v4M3 10h18" />
+      <path d="m9 15 2 2 4-4" />
+      {ready && <circle cx="19.5" cy="4.5" r="3.4" fill="#e27c3a" stroke="#0d1524" strokeWidth="1.5" />}
+    </svg>
+  );
 }
 
 function BookIcon() {
@@ -125,7 +140,45 @@ export function HomeHub() {
     resetToLobby,
   } = useGameStore();
 
-  const [page, setPage] = useState<HubPage>('HOME');
+  const [page, setPageRaw] = useState<HubPage>('HOME');
+  const [pageAnim, setPageAnim] = useState<'' | 'enter-fwd' | 'enter-back' | 'exit-fwd' | 'exit-back'>('');
+  const [showSeam, setShowSeam] = useState(false);
+  const pageTimerRef = useRef<number | null>(null);
+  const seamTimerRef = useRef<number | null>(null);
+
+  const pageDepth = (p: HubPage) => (p === 'HOME' ? 0 : p === 'BUILDER' ? 2 : 1);
+
+  const setPage = (next: HubPage) => {
+    if (next === page) return;
+    if (pageTimerRef.current !== null) {
+      window.clearTimeout(pageTimerRef.current);
+      pageTimerRef.current = null;
+    }
+    if (seamTimerRef.current !== null) {
+      window.clearTimeout(seamTimerRef.current);
+      seamTimerRef.current = null;
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setPageAnim('');
+      setShowSeam(false);
+      setPageRaw(next);
+      return;
+    }
+    const goingBack = pageDepth(next) < pageDepth(page);
+    setPageRaw(next);
+    setPageAnim(goingBack ? 'enter-back' : 'enter-fwd');
+    setShowSeam(true);
+    seamTimerRef.current = window.setTimeout(() => {
+      seamTimerRef.current = null;
+      setShowSeam(false);
+      setPageAnim('');
+    }, 260);
+  };
+
+  useEffect(() => () => {
+    if (pageTimerRef.current !== null) window.clearTimeout(pageTimerRef.current);
+    if (seamTimerRef.current !== null) window.clearTimeout(seamTimerRef.current);
+  }, []);
   const [modal, setModal] = useState<HubModal>('NONE');
   const [builderSeed, setBuilderSeed] = useState<BuilderSeed | null>(null);
   const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
@@ -142,6 +195,7 @@ export function HomeHub() {
   const economy = useEconomy();
   const deckCap = MAX_CUSTOM_DECKS + economy.bonusDeckSlots;
   const claimableEvents = useClaimableEventsCount();
+  const checkInReady = useCheckInReady();
   const profile = useProfile();
   const profileFrame = getFrameConfig(profile.frameId);
   const sealStroke = profile.frameId === 'brass' ? 'url(#gh-seal-gold)' : profileFrame.border;
@@ -181,6 +235,10 @@ export function HomeHub() {
   }, [phase]);
 
   useEffect(() => enterLobbyMusic(), []);
+
+  useEffect(() => {
+    installModalOriginTracker();
+  }, []);
 
   useEffect(() => {
     if (phase === 'QUEUED') holdLobbyMusic();
@@ -283,6 +341,9 @@ export function HomeHub() {
 
   const modals = (
     <>
+      <HeroSelectModal open={phase === 'LOBBY' && modal === 'HERO'} onClose={() => setModal('NONE')} />
+      <FriendsModal open={phase === 'LOBBY' && modal === 'FRIENDS'} onClose={() => setModal('NONE')} />
+      <DailyCheckInModal open={phase === 'LOBBY' && modal === 'CHECKIN'} onClose={() => setModal('NONE')} />
       {phase === 'LOBBY' && modal === 'PRIVATE' && (
         <PrivateRoomModal
           connected={connected}
@@ -344,10 +405,11 @@ export function HomeHub() {
     return (
       <div
         ref={hubRef}
-        className="gh-root"
+        className={`gh-root${pageAnim ? ` pm-${pageAnim}` : ''}`}
         onPointerMove={handleParallax}
         onPointerLeave={resetParallax}
       >
+        {showSeam && <span className="pm-curtain" aria-hidden="true" />}
         <div className="gh-bg-arena" aria-hidden="true" />
         <svg className="gh-bg-skyline" viewBox="0 0 1440 360" preserveAspectRatio="none" aria-hidden="true">
           <defs>
@@ -435,25 +497,43 @@ export function HomeHub() {
           </div>
 
           <div className="gh-hud-right">
-            <CurrencyBar variant="lobby" onOpenShop={() => setPage('SHOP')} />
-            <div className="gh-stat-pills">
-              <span className={`gh-pill gh-pill-status ${connected ? 'is-on' : 'is-off'}`}>
-                <span className={`gh-dot ${connected ? 'is-on' : ''}`} />
-                {statusText}
-              </span>
+            <div className="gh-hud-status-row">
+              <CurrencyBar variant="lobby" onOpenShop={() => setPage('SHOP')} />
+              <div className="gh-stat-pills">
+                <span className={`gh-pill gh-pill-status ${connected ? 'is-on' : 'is-off'}`}>
+                  <span className={`gh-dot ${connected ? 'is-on' : ''}`} />
+                  {statusText}
+                </span>
+              </div>
             </div>
 
             <div className="gh-icon-row">
               <IconCircleButton
+                className={[checkInReady ? 'dci-is-ready' : '', modal === 'CHECKIN' ? 'is-modal-open' : ''].filter(Boolean).join(' ')}
+                onClick={() => setModal('CHECKIN')}
+                icon={<CheckInIcon ready={checkInReady} />}
+                label="Điểm danh"
+              />
+
+              <IconCircleButton
+                className={modal === 'RULES' ? 'is-modal-open' : ''}
                 onClick={() => setModal('RULES')}
                 icon={<BookIcon />}
                 label="Luật"
               />
 
               <IconCircleButton
+                className={modal === 'HISTORY' ? 'is-modal-open' : ''}
                 onClick={() => setModal('HISTORY')}
                 icon={<HistoryIcon />}
                 label="Lịch sử"
+              />
+
+              <IconCircleButton
+                className={modal === 'FRIENDS' ? 'is-modal-open' : ''}
+                onClick={() => setModal('FRIENDS')}
+                icon={<FriendsIcon />}
+                label="Bạn bè"
               />
 
               <IconCircleButton
@@ -471,6 +551,7 @@ export function HomeHub() {
               />
 
               <IconCircleButton
+                className={modal === 'SETTINGS' ? 'is-modal-open' : ''}
                 onClick={() => setModal('SETTINGS')}
                 icon={<SettingsIcon />}
                 label="Cài đặt"
@@ -490,6 +571,7 @@ export function HomeHub() {
         />
 
         <LobbyActions connected={connected} totalCards={totalCards} onAction={handleHexAction} />
+        <HeroSwitchButton onClick={() => setModal('HERO')} />
         {savedName && <GameToast title="Đã lưu bộ bài" text={savedName} />}
       {modals}
       </div>
@@ -497,7 +579,8 @@ export function HomeHub() {
   }
 
   return (
-    <div className="ah-root">
+    <div className={`ah-root${pageAnim ? ` pm-${pageAnim}` : ''}`}>
+      {showSeam && <span className="pm-curtain" aria-hidden="true" />}
       <div className="ah-bg-photo" aria-hidden="true" />
       <div className="ah-bg-scrim" aria-hidden="true" />
       <div className="ah-bg-grain" aria-hidden="true" />

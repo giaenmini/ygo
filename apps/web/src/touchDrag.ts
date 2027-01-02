@@ -1,4 +1,5 @@
 import { STARTER_CARDS, getRequiredTributes } from '@card-game/game-core';
+import { createCardBadgeElement, getCardAttributeLabel } from './components/cardAttribute';
 import type { CardDefinition } from '@card-game/game-core';
 import { formatCardEffect } from './cardText';
 import {
@@ -164,7 +165,10 @@ function showDetail(el: Element): boolean {
 
   const head = add(card, 'div', 'cd-head');
   add(head, 'h3', 'cd-name', def.name);
-  add(head, 'span', 'cd-badge', getCardLevelLabel(def));
+  const headRight = add(head, 'div', 'cd-head-right');
+  add(headRight, 'span', 'cd-badge', getCardLevelLabel(def));
+  const attrBadge = createCardBadgeElement(def, 'md');
+  if (attrBadge) headRight.appendChild(attrBadge);
 
   const starCount = Math.min(getCardStarCount(def), 12);
   if (starCount > 0) {
@@ -182,7 +186,8 @@ function showDetail(el: Element): boolean {
   img.draggable = false;
 
   const plate = add(card, 'div', 'cd-plate');
-  add(plate, 'div', 'cd-type', getCardFrameLabel(def));
+  const attrLabel = def.kind === 'MONSTER' ? getCardAttributeLabel(def.attribute) : null;
+  add(plate, 'div', 'cd-type', attrLabel ? `${getCardFrameLabel(def)} · ${attrLabel}` : getCardFrameLabel(def));
   add(plate, 'p', 'cd-desc', formatCardEffect(def));
 
   if (def.kind === 'MONSTER') {

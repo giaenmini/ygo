@@ -541,7 +541,7 @@
   justify-content: space-between;
   gap: 3px;
   min-width: 0;
-  padding: 1.5px 4px;
+  padding: 1.5px 2px 1.5px 4px;
   border-radius: 3px;
   border: 1px solid var(--card-title-border);
   background: var(--card-title-bg);
@@ -568,41 +568,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-#root .arena-layout .card .card-emblem,
-#root .modal-box .card .card-emblem {
-  flex: 0 0 auto;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(255, 240, 200, 0.65);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.55);
-}
-
-#root .arena-layout .card .card-emblem svg,
-#root .modal-box .card .card-emblem svg {
-  width: 10px;
-  height: 10px;
-  display: block;
-}
-
-.card-emblem-spell {
-  background: radial-gradient(circle at 32% 30%, #48d6ad, #115e4b 78%);
-  color: #f4ffe8;
-}
-
-.card-emblem-field {
-  background: radial-gradient(circle at 32% 30%, #5fd496, #14583c 78%);
-  color: #f5f0cc;
-}
-
-.card-emblem-trap {
-  background: radial-gradient(circle at 32% 30%, #de609e, #5c1338 78%);
-  color: #ffe8f2;
 }
 
 #root .arena-layout .card .card-stars-row,
@@ -808,12 +773,12 @@
   display: flex;
   position: absolute;
   z-index: 3;
-  top: 3px;
-  left: 3px;
-  right: 3px;
+  top: 2px;
+  left: 2px;
+  right: 2px;
   justify-content: space-between;
   align-items: center;
-  gap: 2px;
+  gap: 1.5px;
   pointer-events: none;
 }
 
@@ -822,7 +787,7 @@
 #root .bci-slam-wrap .card .card-compact-right {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 1.5px;
 }
 
 .card-compact-icon {
