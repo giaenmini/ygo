@@ -25,7 +25,7 @@
   height: 100%;
   box-sizing: border-box;
   color: var(--yk-text, #ece6d8);
-  font-family: var(--yk-ui, Barlow, system-ui, sans-serif);
+  font-family: var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
   font-variant-numeric: tabular-nums lining-nums;
   background:
     linear-gradient(90deg, rgba(174, 185, 208, 0.03) 1px, transparent 1px) 0 0 / 48px 48px,
@@ -112,7 +112,7 @@
 
 .pf-title {
   margin: 0;
-  font-family: var(--yk-title, Grenze, Georgia, serif);
+  font-family: var(--yk-title, Chakra Petch, Georgia, serif);
   font-size: clamp(21px, 2.6vw, 26px);
   font-weight: 700;
   line-height: 1;
@@ -158,7 +158,7 @@
   height: 38px;
   padding: 0 15px;
   color: var(--yk-text, #ece6d8);
-  font: 600 13px/1 var(--yk-ui, Barlow, system-ui, sans-serif);
+  font: 600 13px/1 var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
   cursor: pointer;
   white-space: nowrap;
   transition: transform 0.14s ease, filter 0.14s ease;
@@ -263,7 +263,7 @@
   padding: 0 14px;
   box-sizing: border-box;
   color: var(--yk-text2, #a5afc4);
-  font: 600 14px/1 var(--yk-ui, Barlow, system-ui, sans-serif);
+  font: 600 14px/1 var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
   letter-spacing: 0.01em;
   text-align: left;
   cursor: pointer;
@@ -383,7 +383,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--yk-title, Grenze, Georgia, serif);
+  font-family: var(--yk-title, Chakra Petch, Georgia, serif);
   font-size: 26px;
   font-weight: 700;
   line-height: 1.08;
@@ -610,7 +610,7 @@
 
 .pf-stage-head h2 {
   margin: 0;
-  font-family: var(--yk-title, Grenze, Georgia, serif);
+  font-family: var(--yk-title, Chakra Petch, Georgia, serif);
   font-size: 24px;
   font-weight: 700;
   color: var(--yk-brass, #c2a061);
@@ -701,7 +701,7 @@
   background: linear-gradient(180deg, var(--cf-a, #c99a55) 0%, var(--cf-b, #9c743a) 100%);
   color: var(--cf-ink, #1b1206);
   text-align: left;
-  font-family: var(--yk-ui, Barlow, system-ui, sans-serif);
+  font-family: var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
   cursor: pointer;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
@@ -796,7 +796,7 @@
   border: 0;
   background: transparent;
   color: var(--yk-text2, #a5afc4);
-  font: 600 13px/1 var(--yk-ui, Barlow, system-ui, sans-serif);
+  font: 600 13px/1 var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -838,7 +838,7 @@
   border: 1px solid rgba(174, 185, 208, 0.22);
   background: var(--yk-s1, #111827);
   color: var(--yk-text2, #a5afc4);
-  font: 600 12px/1 var(--yk-ui, Barlow, system-ui, sans-serif);
+  font: 600 12px/1 var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -861,7 +861,7 @@
   border: 1px solid rgba(174, 185, 208, 0.28);
   background: var(--yk-s2, #172135);
   color: var(--yk-text, #ece6d8);
-  font: 600 13px var(--yk-ui, Barlow, system-ui, sans-serif);
+  font: 600 13px var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
 }
 
 .pf-split {
@@ -898,7 +898,7 @@
 
 .pf-panel-title {
   margin: 0;
-  font-family: var(--yk-title, Grenze, Georgia, serif);
+  font-family: var(--yk-title, Chakra Petch, Georgia, serif);
   font-size: 20px;
   font-weight: 700;
   color: var(--yk-text, #ece6d8);
@@ -1275,7 +1275,7 @@
 }
 
 .pf-empty strong {
-  font-family: var(--yk-title, Grenze, Georgia, serif);
+  font-family: var(--yk-title, Chakra Petch, Georgia, serif);
   font-size: 22px;
   color: var(--yk-text, #ece6d8);
 }
@@ -1323,7 +1323,7 @@
 
 .pf-modal-head h3 {
   margin: 0;
-  font-family: var(--yk-title, Grenze, Georgia, serif);
+  font-family: var(--yk-title, Chakra Petch, Georgia, serif);
   font-size: 24px;
   color: var(--yk-text, #ece6d8);
 }
@@ -1360,7 +1360,7 @@
   border: 1px solid rgba(174, 185, 208, 0.28);
   background: #0b101b;
   color: var(--yk-text, #ece6d8);
-  font: 500 13.5px var(--yk-ui, Barlow, system-ui, sans-serif);
+  font: 500 13.5px var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
 }
 
 .pf-textarea {

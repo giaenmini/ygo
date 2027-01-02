@@ -1,5 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Grenze:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap');
-:root { --yk-bg: #0b101b; --yk-s1: #111827; --yk-s2: #172135; --yk-s3: #1f2b44; --yk-line: #aeb9d03d; --yk-brass: #c2a061; --yk-focus: #e8d6a4; --yk-text: #ece6d8; --yk-text2: #a5afc4; --yk-accent: #e27c3a; --yk-edge: #9c4a1c; --yk-on: #1c0f06; --yk-danger: #d9707b; --yk-title: Grenze, Georgia, serif; --yk-ui: Barlow, system-ui, sans-serif; --yk-cut: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); }
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Chakra+Petch:wght@500;600;700&display=swap');
+:root { --yk-bg: #0b101b; --yk-s1: #111827; --yk-s2: #172135; --yk-s3: #1f2b44; --yk-line: #aeb9d03d; --yk-brass: #c2a061; --yk-focus: #e8d6a4; --yk-text: #ece6d8; --yk-text2: #a5afc4; --yk-accent: #e27c3a; --yk-edge: #9c4a1c; --yk-on: #1c0f06; --yk-danger: #d9707b; --yk-title: Chakra Petch, Georgia, serif; --yk-ui: Be Vietnam Pro, system-ui, sans-serif; --yk-cut: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); }
 .yk-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; min-width: 150px; padding: 0 24px; border: 0; clip-path: var(--yk-cut); background: var(--yk-s2); box-shadow: inset 0 0 0 1px var(--yk-line); color: var(--yk-text); font: 700 16px var(--yk-ui); cursor: pointer; }
 .yk-btn--primary { min-height: 68px; min-width: 240px; background: linear-gradient(#ffffff24, #0000 45%, #0000 calc(100% - 4px), var(--yk-edge) 0) var(--yk-accent); box-shadow: inset 0 0 0 1px #ffc59a80; color: var(--yk-on); font: 700 28px var(--yk-title); }
 .yk-btn--danger { background: #25171f; box-shadow: inset 0 0 0 1px #d9707b66; color: #efaab1; }
@@ -354,9 +354,9 @@
 .tb-plate::before, .tb-plate::after { content: ''; position: absolute; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, #c2a061 20% 80%, transparent); animation: tb-line .5s cubic-bezier(.2, .9, .3, 1) both; }
 .tb-plate::before { top: 0; }
 .tb-plate::after { bottom: 0; }
-.tb-turn { display: flex; align-items: center; gap: 10px; font: 700 12px 'Barlow', sans-serif; letter-spacing: .28em; color: var(--tb); }
+.tb-turn { display: flex; align-items: center; gap: 10px; font: 700 12px 'Be Vietnam Pro', sans-serif; letter-spacing: .28em; color: var(--tb); }
 .tb-turn::before, .tb-turn::after { content: ''; width: 7px; height: 7px; background: var(--tb); transform: rotate(45deg); }
-.tb-title { font: 700 34px/1.15 'Grenze', 'Barlow', serif; color: #f4f1e8; white-space: nowrap; }
+.tb-title { font: 700 34px/1.15 'Chakra Petch', 'Be Vietnam Pro', serif; color: #f4f1e8; white-space: nowrap; }
 @keyframes tb-life { 0% { opacity: 0; } 10%, 78% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 @keyframes tb-open { from { transform: scaleY(0); } }
 @keyframes tb-line { from { transform: scaleX(0); } }

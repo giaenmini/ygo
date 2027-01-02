@@ -14,8 +14,8 @@
   --fm-cut-m: var(--cut-m, 10px);
   --fm-cut-l: var(--cut-l, 16px);
   --fm-h-sm: var(--h-sm, 44px);
-  --fm-font-title: var(--font-title, var(--yk-title, Grenze, Georgia, serif));
-  --fm-font-ui: var(--font-ui, var(--yk-ui, Barlow, system-ui, sans-serif));
+  --fm-font-title: var(--font-title, var(--yk-title, Chakra Petch, Georgia, serif));
+  --fm-font-ui: var(--font-ui, var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif));
   --fm-ease: var(--ease, cubic-bezier(.2,.8,.2,1));
   --fm-t-press: var(--t-press, 80ms);
   --fm-t-fast: var(--t-fast, 150ms);

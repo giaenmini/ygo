@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: 14px;
   margin-bottom: 16px;
-  font-family: var(--yk-ui, Barlow, system-ui, sans-serif);
+  font-family: var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -55,7 +55,7 @@
 
 .ev-head-left h3 {
   margin: 0;
-  font-family: var(--yk-title, Grenze, Georgia, serif);
+  font-family: var(--yk-title, Chakra Petch, Georgia, serif);
   font-size: 21px;
   font-weight: 700;
   line-height: 1.05;
@@ -101,7 +101,7 @@
   border: 1px solid rgba(174, 185, 208, 0.28);
   background: #172135;
   color: #ece6d8;
-  font: 700 12px/1 var(--yk-ui, Barlow, system-ui, sans-serif);
+  font: 700 12px/1 var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
   white-space: nowrap;
   cursor: pointer;
   clip-path: polygon(
@@ -369,7 +369,7 @@
   background: linear-gradient(180deg, #131c2e 0%, #0d1422 52%, #0a101b 100%);
   border: 1px solid rgba(194, 160, 97, 0.55);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(242, 211, 136, 0.16);
-  font-family: var(--yk-ui, Barlow, system-ui, sans-serif);
+  font-family: var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
   font-variant-numeric: tabular-nums lining-nums;
   color: #f0ebe0;
   overflow: hidden;
@@ -446,7 +446,7 @@
 
 .dci-title {
   margin: 0;
-  font-family: var(--yk-title, Grenze, Georgia, serif);
+  font-family: var(--yk-title, Chakra Petch, Georgia, serif);
   font-size: 24px;
   font-weight: 700;
   line-height: 1;
@@ -1059,7 +1059,7 @@ button.dci-card.is-today:active {
   border: 1px solid rgba(174, 185, 208, 0.28);
   background: #172135;
   color: #a9b5ca;
-  font: 800 13px/1 var(--yk-ui, Barlow, system-ui, sans-serif);
+  font: 800 13px/1 var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
   letter-spacing: 0.03em;
   overflow: hidden;
   clip-path: polygon(
@@ -1314,7 +1314,7 @@ button.dci-card.is-today:active {
   background: #141e31;
   border: 1px solid rgba(194, 160, 97, 0.42);
   color: #e8d298;
-  font: 700 12.5px/1 var(--yk-ui, Barlow, system-ui, sans-serif);
+  font: 700 12.5px/1 var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
   letter-spacing: 0.02em;
   clip-path: polygon(
     7px 0,
@@ -1344,7 +1344,7 @@ button.dci-card.is-today:active {
 
 .ev-page .ah-subview-title {
   margin: 0;
-  font-family: var(--yk-title, Grenze, Georgia, serif);
+  font-family: var(--yk-title, Chakra Petch, Georgia, serif);
   font-size: clamp(22px, 2.8vw, 28px);
   font-weight: 700;
   line-height: 1.05;
@@ -1385,7 +1385,7 @@ button.dci-card.is-today:active {
   background: linear-gradient(180deg, #131c2e 0%, #0d1422 56%, #0a101b 100%);
   border: 1px solid rgba(194, 160, 97, 0.42);
   box-shadow: 0 22px 50px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(242, 211, 136, 0.14);
-  font-family: var(--yk-ui, Barlow, system-ui, sans-serif);
+  font-family: var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
   clip-path: polygon(
     14px 0,
     calc(100% - 2px) 0,
@@ -1449,7 +1449,7 @@ button.dci-card.is-today:active {
 
 .ev-empty-title {
   margin: 0;
-  font-family: var(--yk-title, Grenze, Georgia, serif);
+  font-family: var(--yk-title, Chakra Petch, Georgia, serif);
   font-size: 26px;
   font-weight: 700;
   line-height: 1.1;
@@ -1474,7 +1474,7 @@ button.dci-card.is-today:active {
   background: linear-gradient(180deg, #ef9049 0%, #d96f2d 100%);
   border: 1px solid #ffd7b3;
   color: #1b0d04;
-  font: 800 13px/1 var(--yk-ui, Barlow, system-ui, sans-serif);
+  font: 800 13px/1 var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
   letter-spacing: 0.02em;
   cursor: pointer;
   clip-path: polygon(

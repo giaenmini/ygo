@@ -4,7 +4,7 @@
   gap: 8px;
   pointer-events: auto;
   flex: none;
-  font-family: var(--yk-ui, Barlow, system-ui, sans-serif);
+  font-family: var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -19,7 +19,7 @@
   border: 1px solid rgba(174, 185, 208, 0.28);
   background: #0f1625;
   color: #ece6d8;
-  font: 700 13px/1 var(--yk-ui, Barlow, system-ui, sans-serif);
+  font: 700 13px/1 var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
   letter-spacing: 0.01em;
   white-space: nowrap;
   cursor: pointer;
@@ -122,7 +122,7 @@
   background: #111827;
   border: 1px solid rgba(194, 160, 97, 0.45);
   color: #ece6d8;
-  font-family: var(--yk-ui, Barlow, system-ui, sans-serif);
+  font-family: var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
   font-variant-numeric: tabular-nums lining-nums;
   overflow: hidden;
   clip-path: polygon(
@@ -157,7 +157,7 @@
 
 .ec-modal-head h3 {
   margin: 0;
-  font-family: var(--yk-title, Grenze, Georgia, serif);
+  font-family: var(--yk-title, Chakra Petch, Georgia, serif);
   font-size: 24px;
   font-weight: 700;
   line-height: 1;
@@ -412,7 +412,7 @@
   border: 1px solid rgba(255, 197, 154, 0.52);
   background: #e27c3a;
   color: #1c0f06;
-  font: 700 12px/1 var(--yk-ui, Barlow, system-ui, sans-serif);
+  font: 700 12px/1 var(--yk-ui, Be Vietnam Pro, system-ui, sans-serif);
   white-space: nowrap;
   cursor: pointer;
   clip-path: polygon(6px 0, calc(100% - 2px) 0, 100% 2px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 2px 100%, 0 calc(100% - 2px), 0 6px);

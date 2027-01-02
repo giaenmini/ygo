@@ -17,7 +17,7 @@
   border: 0;
   background-color: var(--line);
   color: var(--c-text, #ECE6D8);
-  font: 700 16px/1 var(--font-title, Grenze, Georgia, serif);
+  font: 700 16px/1 var(--font-title, Chakra Petch, Georgia, serif);
   letter-spacing: 0.02em;
   cursor: pointer;
   pointer-events: auto;
@@ -89,12 +89,12 @@
 }
 
 .hsm-lobby-copy strong {
-  font: 700 17px/1 var(--font-title, Grenze, Georgia, serif);
+  font: 700 17px/1 var(--font-title, Chakra Petch, Georgia, serif);
   color: var(--c-text, #ECE6D8);
 }
 
 .hsm-lobby-copy small {
-  font: 500 11px/1 var(--font-ui, Barlow, system-ui, sans-serif);
+  font: 500 11px/1 var(--font-ui, Be Vietnam Pro, system-ui, sans-serif);
   color: var(--c-brass, #C2A061);
   letter-spacing: 0.03em;
 }
@@ -130,8 +130,8 @@
   --h-danger: var(--c-danger, #D9707B);
   --h-danger-s: var(--c-danger-surface, #25171F);
   --h-ok: var(--c-success, #63BC93);
-  --h-title: var(--font-title, Grenze, Georgia, serif);
-  --h-ui: var(--font-ui, Barlow, system-ui, sans-serif);
+  --h-title: var(--font-title, Chakra Petch, Georgia, serif);
+  --h-ui: var(--font-ui, Be Vietnam Pro, system-ui, sans-serif);
   --h-ease: var(--ease, cubic-bezier(.2,.8,.2,1));
   position: fixed;
   inset: 0;

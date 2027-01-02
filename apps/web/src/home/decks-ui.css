@@ -103,7 +103,7 @@
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  font-family: var(--yk-title, 'Cormorant Garamond', Georgia, serif);
+  font-family: var(--yk-title, 'Chakra Petch', Georgia, serif);
   font-size: 20px;
   font-weight: 700;
   line-height: 1.15;
@@ -334,7 +334,7 @@
 
 #root .ah-inspector.ci-panel .ci-id {
   display: block;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-size: 9.5px;
   color: #7c8699;
   text-align: right;

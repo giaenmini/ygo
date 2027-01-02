@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Cormorant+Garamond:wght@700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Chakra+Petch:wght@500;600;700&display=swap');
 
 .arena-main .stat-lp { position: relative; }
 .cd-card { position: relative; }
@@ -261,7 +261,7 @@
 }
 
 .bci-name {
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: 'Chakra Petch', Georgia, serif;
   font-size: clamp(1.7rem, 4.3vw, 3.45rem);
   font-weight: 700;
   line-height: 1.02;
@@ -557,7 +557,7 @@
 #root .modal-box .card .card-name {
   flex: 1 1 auto;
   min-width: 0;
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: 'Chakra Petch', Georgia, serif;
   font-size: 11px;
   font-weight: 700;
   line-height: 1.1;
@@ -656,7 +656,7 @@
   background: rgba(12, 14, 22, 0.88);
   border: 1px solid rgba(242, 204, 108, 0.7);
   color: #ffd96a;
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-size: 7.5px;
   font-weight: 700;
   line-height: 1.2;
@@ -693,7 +693,7 @@
   border: 1px solid rgba(218, 178, 92, 0.72);
   box-shadow: inset 0 1px 0 rgba(255, 238, 186, 0.16), 0 1px 3px rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(3px);
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
@@ -869,7 +869,7 @@
 #root .arena-layout .board-slot .card .stat-def strong,
 #root .bci-slam-wrap .card .stat-atk strong,
 #root .bci-slam-wrap .card .stat-def strong {
-  font: 700 22px/1 'Cormorant Garamond', Georgia, serif;
+  font: 700 22px/1 'Chakra Petch', Georgia, serif;
   font-variant-numeric: lining-nums;
   text-shadow: 0 2px 3px #000, 0 0 2px #000;
 }
@@ -906,7 +906,7 @@
 
 #root .arena-layout .emz-slot .card .stat-atk strong,
 #root .arena-layout .emz-slot .card .stat-def strong {
-  font: 700 13px/1 'Cormorant Garamond', Georgia, serif;
+  font: 700 13px/1 'Chakra Petch', Georgia, serif;
   font-variant-numeric: lining-nums;
 }
 
@@ -1338,7 +1338,7 @@ input {
 }
 
 .room-code-box {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-size: 32px;
   font-weight: 700;
   letter-spacing: 0.2em;
@@ -1393,7 +1393,7 @@ input {
 }
 
 .room-tag {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-size: 11px;
   color: var(--muted);
   border: 1px solid var(--border);
@@ -1430,13 +1430,13 @@ input {
 .stat-meta {
   font-size: 11px;
   color: var(--muted);
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .summon-chip {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-size: 10px;
   font-weight: 700;
   padding: 2px 6px;
@@ -1531,7 +1531,7 @@ input {
 }
 
 .pile-count {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-variant-numeric: tabular-nums;
   font-size: 15px;
   font-weight: 700;
@@ -1637,7 +1637,7 @@ input {
 }
 
 .timer-chip {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-variant-numeric: tabular-nums;
   font-size: 11px;
   font-weight: 700;
@@ -1736,7 +1736,7 @@ input {
 }
 
 .st-empty {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-size: 9px;
   letter-spacing: 0.05em;
 }
@@ -1777,7 +1777,7 @@ input {
 }
 
 .hidden-card-label {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -1883,7 +1883,7 @@ input {
 
 .card-badge {
   padding: 1px 4px;
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-size: 9px;
   font-weight: 700;
   color: #0a0a0a;
@@ -1936,7 +1936,7 @@ input {
 }
 
 .card-art-fallback {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-size: 16px;
   font-weight: 700;
   color: var(--muted);
@@ -1957,7 +1957,7 @@ input {
   justify-content: space-between;
   align-items: center;
   gap: 4px;
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-variant-numeric: tabular-nums;
   font-size: 9.5px;
   font-weight: 700;
@@ -2049,13 +2049,13 @@ input {
 .inspector-meta {
   font-size: 10px;
   color: var(--muted);
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
 }
 
 .inspector-nums {
   display: flex;
   gap: 10px;
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-size: 11px;
   font-weight: 700;
 }
@@ -2269,7 +2269,7 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
   background-image: var(--noise);
 }
 .lobby-header h1, .modal-header h3, .result-box h2, .inspector-name, .card-name, .stat-lp {
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: 'Chakra Petch', Georgia, serif;
   font-weight: 700;
 }
 .stat-lp { line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
@@ -2324,14 +2324,14 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
 .preview-xyz { --frame: #2c2e36; color: #f2ebdd; }
 .preview-spell { --frame: #5fa593; }
 .preview-trap { --frame: #bd7398; }
-.preview-name { font: 700 22px/1.15 'Cormorant Garamond', Georgia, serif; }
+.preview-name { font: 700 22px/1.15 'Chakra Petch', Georgia, serif; }
 .preview-stars { text-align: right; letter-spacing: 2px; font-weight: 700; }
 .preview-art { flex: 1; min-height: 0; border: 3px solid rgba(21, 18, 10, 0.65); background: #15171d; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .preview-art img { width: 100%; height: 100%; object-fit: cover; }
 .preview-art .card-art-fallback { font-size: 48px; color: #f2ebdd; }
 .preview-text { background: #f2ebdd; color: #15120a; padding: 8px 10px; min-height: 96px; line-height: 1.45; text-align: left; }
 .preview-type { font-weight: 700; margin-bottom: 3px; }
-.preview-stats { display: flex; justify-content: flex-end; gap: 16px; font: 700 20px 'Cormorant Garamond', Georgia, serif; font-variant-numeric: lining-nums; }
+.preview-stats { display: flex; justify-content: flex-end; gap: 16px; font: 700 20px 'Chakra Petch', Georgia, serif; font-variant-numeric: lining-nums; }
 @keyframes preview-in { from { opacity: 0; transform: scale(0.94); } }
 .log-list .log-item {
   display: flex; justify-content: space-between; gap: 8px;
@@ -2390,7 +2390,7 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
 .board-slot .card .card-top, .emz-slot .card .card-top { position: absolute; z-index: 2; top: 3px; left: 3px; right: 3px; }
 .board-slot .card .card-kind, .emz-slot .card .card-kind { color: #fff; background: rgba(5,10,30,.8); padding: 0 4px; border-radius: 3px; }
 .board-slot .card .card-stats, .emz-slot .card .card-stats { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; flex-direction: column; align-items: flex-end; gap: 0; padding: 18px 6px 3px; border: 0; border-radius: 0; background: linear-gradient(transparent, rgba(3,6,20,.92) 55%); }
-.board-slot .card .stat-atk, .board-slot .card .stat-def { font: 700 24px/1.05 'Cormorant Garamond', Georgia, serif; font-variant-numeric: lining-nums; text-shadow: 0 2px 3px #000, 0 0 2px #000; }
+.board-slot .card .stat-atk, .board-slot .card .stat-def { font: 700 24px/1.05 'Chakra Petch', Georgia, serif; font-variant-numeric: lining-nums; text-shadow: 0 2px 3px #000, 0 0 2px #000; }
 .board-slot .card .stat-atk { color: #fff; }
 .board-slot .card .stat-def { color: #c8c2b2; font-size: 19px; }
 .emz-slot .card .card-stats { padding-top: 6px; font-size: 10px; }
@@ -2414,9 +2414,9 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
 .fx-ring::after { content: ''; position: absolute; inset: -20px; border-radius: 50%; background: repeating-conic-gradient(var(--c) 0 3deg, transparent 3deg 24deg); -webkit-mask: radial-gradient(transparent 45%, #000 46% 62%, transparent 70%); mask: radial-gradient(transparent 45%, #000 46% 62%, transparent 70%); }
 .fx-flash { inset: 0; transform: none; background: radial-gradient(circle, var(--c), transparent 65%); animation: fx-flash .6s ease-out forwards; }
 .fx-break { width: 150px; height: 150px; background: repeating-conic-gradient(#ffd9a0 0 5deg, transparent 5deg 31deg); border-radius: 50%; -webkit-mask: radial-gradient(transparent 20%, #000 40%, transparent 70%); mask: radial-gradient(transparent 20%, #000 40%, transparent 70%); animation: fx-ring .55s ease-out forwards; }
-.fx-num { font: 700 56px 'Cormorant Garamond', Georgia, serif; color: #ff5a45; -webkit-text-stroke: 2px #2a0500; animation: fx-num 1.3s ease-out forwards; }
+.fx-num { font: 700 56px 'Chakra Petch', Georgia, serif; color: #ff5a45; -webkit-text-stroke: 2px #2a0500; animation: fx-num 1.3s ease-out forwards; }
 .fx-heal { color: #6ff0b0; }
-.turn-banner { position: fixed; z-index: 80; left: 0; right: 0; top: 46%; padding: 8px; pointer-events: none; text-align: center; font: 700 42px 'Cormorant Garamond', Georgia, serif; color: #fff; background: linear-gradient(90deg, transparent, rgba(20,80,143,.95) 30% 70%, transparent); opacity: 0; animation: turn-in 1.3s ease both; }
+.turn-banner { position: fixed; z-index: 80; left: 0; right: 0; top: 46%; padding: 8px; pointer-events: none; text-align: center; font: 700 42px 'Chakra Petch', Georgia, serif; color: #fff; background: linear-gradient(90deg, transparent, rgba(20,80,143,.95) 30% 70%, transparent); opacity: 0; animation: turn-in 1.3s ease both; }
 .turn-banner-opp { background: linear-gradient(90deg, transparent, rgba(141,31,44,.95) 30% 70%, transparent); }
 .board-slot .card-ready-attack { animation: card-land .38s var(--ease) backwards, ready 1.2s .4s ease-in-out infinite alternate; }
 @keyframes ready { to { box-shadow: 0 0 0 4px #ffb057, 0 10px 18px rgba(0,0,0,.7); } }
@@ -2449,7 +2449,7 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
 }
 .emz-slot .card .stat-atk,
 .emz-slot .card .stat-def {
-  font: 700 14px/1 'Cormorant Garamond', Georgia, serif;
+  font: 700 14px/1 'Chakra Petch', Georgia, serif;
   font-variant-numeric: lining-nums;
   text-shadow: 0 1px 2px #000, 0 0 2px #000;
 }
@@ -2645,7 +2645,7 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
   gap: 16px;
   width: 100%;
   margin: 0;
-  font: 700 clamp(34px, 11vh, 60px) / 1.15 'Cormorant Garamond', Georgia, serif;
+  font: 700 clamp(34px, 11vh, 60px) / 1.15 'Chakra Petch', Georgia, serif;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -2697,7 +2697,7 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
 }
 
 .res-score strong {
-  font: 700 clamp(24px, 8vh, 34px) / 1.1 'Cormorant Garamond', Georgia, serif;
+  font: 700 clamp(24px, 8vh, 34px) / 1.1 'Chakra Petch', Georgia, serif;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -3139,7 +3139,7 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
 
 .cd-name {
   margin: 0;
-  font: 700 clamp(20px, 3vw, 28px) / 1.15 'Cormorant Garamond', Georgia, serif;
+  font: 700 clamp(20px, 3vw, 28px) / 1.15 'Chakra Petch', Georgia, serif;
   color: #f6efdd;
 }
 
@@ -3231,7 +3231,7 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
 
 .cd-stat strong {
   color: #f3dc9e;
-  font: 700 24px 'Cormorant Garamond', Georgia, serif;
+  font: 700 24px 'Chakra Petch', Georgia, serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -3739,7 +3739,7 @@ body .preview-xyz { --frame: #aab1c0; }
 }
 
 .vfx-cutin-name {
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: 'Chakra Petch', Georgia, serif;
   font-size: clamp(28px, 4.4vw, 48px);
   line-height: 1.02;
   letter-spacing: 0.02em;
@@ -3748,7 +3748,7 @@ body .preview-xyz { --frame: #aab1c0; }
 }
 
 .vfx-cutin-stats {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -3955,7 +3955,7 @@ body .preview-xyz { --frame: #aab1c0; }
     align-items: center; justify-content: center; gap: 14px; padding: 28px; text-align: center;
     background: #07090e; color: #f1ede2;
   }
-  #rotate-gate h2 { margin: 0; font: 700 26px/1.2 'Cormorant Garamond', Georgia, serif; }
+  #rotate-gate h2 { margin: 0; font: 700 26px/1.2 'Chakra Petch', Georgia, serif; }
   #rotate-gate p { margin: 0; max-width: 30ch; font-size: 13px; line-height: 1.5; color: #98a2b3; }
   #rotate-gate button {
     min-height: 48px; padding: 0 20px; border: 1px solid #e4c171; border-radius: 6px;
@@ -4110,7 +4110,7 @@ body .preview-xyz { --frame: #aab1c0; }
 #root .arena-main .board-slot .card .card-name, #root .arena-main .emz-slot .card .card-name, #root .arena-main .board-slot .card .card-badge, #root .arena-main .emz-slot .card .card-badge, #root .arena-main .board-slot .card .card-kind, #root .arena-main .emz-slot .card .card-kind { display: none; }
 #root .arena-main .card.card-effect-ready .card-kind, #root .arena-main .card.card-facedown-self .card-kind { display: block; }
 #root .arena-main .board-slot .card .card-top, #root .arena-main .emz-slot .card .card-top { position: absolute; top: 3px; left: 3px; z-index: 3; margin: 0; }
-#root .arena-main .board-slot .card .card-stats, #root .arena-main .emz-slot .card .card-stats { position: absolute; z-index: 2; inset: auto 0 0 0; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; gap: 0; margin: 0; padding: 22px 5px 3px; border: 0; border-radius: 0; letter-spacing: 0; background: linear-gradient(transparent, rgba(3, 6, 18, 0.9) 62%); font-family: 'Cormorant Garamond', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
+#root .arena-main .board-slot .card .card-stats, #root .arena-main .emz-slot .card .card-stats { position: absolute; z-index: 2; inset: auto 0 0 0; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; gap: 0; margin: 0; padding: 22px 5px 3px; border: 0; border-radius: 0; letter-spacing: 0; background: linear-gradient(transparent, rgba(3, 6, 18, 0.9) 62%); font-family: 'Chakra Petch', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
 #root .arena-main .card .stat-lv { display: none; }
 #root .arena-main .board-slot .card .stat-lv, #root .arena-main .emz-slot .card .stat-lv { display: block; font-size: clamp(9px, 9cqh, 16px); font-weight: 700; line-height: 1.1; color: #f2d388; text-shadow: 0 1px 3px #000; }
 #root .arena-main .board-slot .card .stat-atk i, #root .arena-main .board-slot .card .stat-def i, #root .arena-main .emz-slot .card .stat-atk i, #root .arena-main .emz-slot .card .stat-def i { display: none; }
@@ -4311,7 +4311,7 @@ body .preview-xyz { --frame: #aab1c0; }
 }
 
 #root .arena-layout .arena-main .opp-hand-count {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
   font-weight: 800;
@@ -4406,7 +4406,7 @@ body .preview-xyz { --frame: #aab1c0; }
 #root .arena-layout .arena-main .lp-text {
   position: relative;
   z-index: 3;
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: 'Chakra Petch', Georgia, serif;
   font-size: 24px;
   font-weight: 700;
   line-height: 1;
@@ -4430,7 +4430,7 @@ body .preview-xyz { --frame: #aab1c0; }
   border: 0;
   background: #3d4454;
   clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -4852,7 +4852,7 @@ body .preview-xyz { --frame: #aab1c0; }
 }
 
 #root .arena-layout .arena-main .end-turn-sub {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -5449,7 +5449,7 @@ body .preview-xyz { --frame: #aab1c0; }
 #root .arena-main .turn-clock { --c: #6fb0ff; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: clamp(56px, 7vw, 92px); padding: 3px 0 8px; background: linear-gradient(180deg, #17213a, #0a0f1d); box-shadow: inset 0 1px 0 rgba(242, 211, 136, 0.75), inset 0 -1px 0 rgba(242, 211, 136, 0.3); clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%); }
 #root .arena-main .turn-clock.is-opp { --c: #e8766b; }
 #root .arena-main .turn-clock small { color: var(--c); font: 700 clamp(7px, 1vw, 10px)/1 'Be Vietnam Pro', system-ui, sans-serif; letter-spacing: 0.16em; }
-#root .arena-main .turn-clock strong { color: #f7ecd0; font: 700 clamp(19px, 2.4vw, 32px)/1.05 'Cormorant Garamond', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
+#root .arena-main .turn-clock strong { color: #f7ecd0; font: 700 clamp(19px, 2.4vw, 32px)/1.05 'Chakra Petch', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
 #root .arena-main .turn-clock i { position: absolute; left: 12px; right: 12px; bottom: 4px; height: 2px; background: var(--c); transform-origin: left; transition: transform 1s linear; }
 #root .arena-main .turn-clock.is-low { --c: #ff6257; }
 #root .arena-main .turn-clock.is-low strong { color: #ff8a7e; }
@@ -5479,7 +5479,7 @@ body .preview-xyz { --frame: #aab1c0; }
 .cast-trap { --cast: #e59ab9; }
 .cast-monster { --cast: #f0cf80; }
 .cast img { width: 100%; aspect-ratio: 5 / 7; object-fit: cover; border: 2px solid var(--cast); border-radius: 7px; animation: cast-flash 900ms ease both; }
-.cast span { white-space: nowrap; font: 700 15px 'Cormorant Garamond', Georgia, serif; color: #f4eedf; text-shadow: 0 2px 6px #000, 0 0 3px #000; }
+.cast span { white-space: nowrap; font: 700 15px 'Chakra Petch', Georgia, serif; color: #f4eedf; text-shadow: 0 2px 6px #000, 0 0 3px #000; }
 @keyframes cast-pop { 0% { opacity: 0; scale: 1; } 18% { opacity: 1; } 40%, 78% { opacity: 1; scale: 1.28; } 100% { opacity: 0; scale: 1.36; } }
 @keyframes cast-flash { 0%, 100% { filter: none; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.6); } 40% { filter: brightness(1.55); box-shadow: 0 0 26px 6px var(--cast); } 70% { filter: brightness(1.05); box-shadow: 0 0 12px 2px var(--cast); } }
 
@@ -5563,7 +5563,7 @@ body .preview-xyz { --frame: #aab1c0; }
   #root#root .arena-layout .arena-main.arena-main .emz-row > .emz-end { display: none !important; }
   #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:not(:has(.card, .hidden-card-tile)) { position: relative !important; height: 22px !important; min-height: 0 !important; padding: 0 !important; border: 1px solid var(--exl) !important; border-radius: 2px !important; background: var(--ex) !important; box-shadow: none !important; }
   #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:not(:has(.card, .hidden-card-tile)) > * { opacity: 0 !important; }
-  #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:not(:has(.card, .hidden-card-tile))::after { content: 'E X' !important; position: absolute !important; inset: 0 !important; display: grid !important; place-items: center !important; font: 700 12px/1 'Barlow', sans-serif !important; letter-spacing: 0.18em !important; color: #fff !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:not(:has(.card, .hidden-card-tile))::after { content: 'E X' !important; position: absolute !important; inset: 0 !important; display: grid !important; place-items: center !important; font: 700 12px/1 'Be Vietnam Pro', sans-serif !important; letter-spacing: 0.18em !important; color: #fff !important; }
   #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:is(.slot-summon, .slot-target) { border: 2px solid #f0cf72 !important; }
   #root#root .arena-layout .arena-main.arena-main .emz-info { position: fixed !important; z-index: 7 !important; left: var(--bl) !important; top: calc(var(--mid) - 18px) !important; width: 52px !important; margin: 0 !important; }
   #root#root .arena-layout .arena-main.arena-main .turn-clock { width: 52px !important; min-width: 0 !important; }
@@ -6150,7 +6150,7 @@ body .preview-xyz { --frame: #aab1c0; }
   #root#root .arena-layout .arena-main.arena-main .emz-row > .emz-end { display: none !important; }
   #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:not(:has(.card, .hidden-card-tile)) { position: relative !important; height: calc(22 * var(--u)) !important; min-height: 0 !important; padding: 0 !important; border: 1px solid var(--exl) !important; border-radius: 2px !important; background: var(--ex) !important; box-shadow: none !important; }
   #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:not(:has(.card, .hidden-card-tile)) > * { opacity: 0 !important; }
-  #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:not(:has(.card, .hidden-card-tile))::after { content: 'E X' !important; position: absolute !important; inset: 0 !important; display: grid !important; place-items: center !important; font: 700 calc(12 * var(--u))/1 'Barlow', sans-serif !important; letter-spacing: 0.18em !important; color: #fff !important; }
+  #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:not(:has(.card, .hidden-card-tile))::after { content: 'E X' !important; position: absolute !important; inset: 0 !important; display: grid !important; place-items: center !important; font: 700 calc(12 * var(--u))/1 'Be Vietnam Pro', sans-serif !important; letter-spacing: 0.18em !important; color: #fff !important; }
   #root#root .arena-layout .arena-main.arena-main .emz-row .emz-slot:is(.slot-summon, .slot-target) { border: 2px solid #f0cf72 !important; }
   #root#root .arena-layout .arena-main.arena-main .emz-info { position: fixed !important; z-index: 7 !important; left: var(--bl) !important; top: calc(var(--mid) - calc(18 * var(--u))) !important; width: calc(52 * var(--u)) !important; margin: 0 !important; }
   #root#root .arena-layout .arena-main.arena-main .turn-clock { width: calc(52 * var(--u)) !important; min-width: 0 !important; }
@@ -6229,4 +6229,44 @@ body .preview-xyz { --frame: #aab1c0; }
 @media (max-height: 520px) and (min-width: 500px) and (max-width: 720px) {
 #root#root .arena-layout .arena-main.arena-main { --m-hud: 112px; }
 #root#root .arena-layout .arena-main.arena-main .hud-top { width: 112px !important; max-width: 112px !important; }
+}
+
+#root button:not(.card) { font-family: 'Chakra Petch', 'Be Vietnam Pro', sans-serif; }
+#root button:not(.card) :where(span, strong, b, em, small) { font-family: inherit; }
+
+#root .modal-backdrop { background: rgba(5, 7, 12, 0.72); }
+#root .modal-box {
+  --win-line: rgba(201, 162, 75, 0.38);
+  position: relative; display: flex; flex-direction: column; gap: 14px;
+  width: 100%; max-width: 680px; padding: 20px 22px 22px;
+  background: linear-gradient(180deg, #191c27, #10121a 70%);
+  border: 1px solid var(--win-line); border-radius: 16px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 244, 214, 0.08);
+}
+#root .modal-box::before {
+  content: ''; position: absolute; top: -1px; left: 50%; translate: -50% 0;
+  width: 132px; height: 2px; background: linear-gradient(90deg, transparent, #e0bd6a, transparent);
+}
+#root .modal-header { padding-bottom: 12px; border-bottom: 1px solid rgba(236, 230, 216, 0.08); }
+#root .modal-header h3 { font-size: 19px; letter-spacing: 0.01em; color: #f1e7d0; }
+#root .modal-header button { min-height: 34px; padding: 0 16px; border-radius: 99px; background: transparent; border: 1px solid var(--win-line); color: #e4d4ab; }
+#root .modal-header button:hover { background: rgba(201, 162, 75, 0.14); }
+#root .modal-preview {
+  display: flex; flex-direction: column; gap: 4px; min-height: 62px; padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.035); border: 0; border-left: 2px solid #c9a24b; border-radius: 0 10px 10px 0;
+}
+#root .modal-preview strong { font-family: 'Chakra Petch', sans-serif; font-size: 15px; color: #f1e7d0; }
+#root .modal-preview span { font-size: 13px; line-height: 1.55; color: #b9b5aa; }
+#root .modal-grid { grid-template-columns: repeat(auto-fill, 112px); justify-content: center; gap: 12px; padding: 6px 4px; }
+#root .modal-grid .card { transition: translate 0.16s ease, box-shadow 0.16s ease; }
+#root .modal-grid .card:hover { translate: 0 -3px; }
+#root .modal-grid .card-selected { translate: 0 -3px; outline: 2px solid #e0bd6a; outline-offset: 3px; }
+#root .modal-box .muted-text { padding: 28px 0; text-align: center; color: #8f8c84; }
+@media (max-height: 520px) {
+  #root .modal-box { gap: 8px; padding: 10px 14px 12px; border-radius: 12px; }
+  #root .modal-header { padding-bottom: 6px; }
+  #root .modal-header h3 { font-size: 15px; }
+  #root .modal-preview { min-height: 0; padding: 6px 10px; }
+  #root .modal-preview span { font-size: 11px; line-height: 1.4; }
+  #root .modal-grid { grid-template-columns: repeat(auto-fill, 86px); gap: 9px; }
 }

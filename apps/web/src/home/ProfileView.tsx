@@ -189,7 +189,7 @@ function RadarChart({ stats }: { stats: ComputedProfileStats }) {
               fill="#ece6d8"
               fontSize="12"
               fontWeight="700"
-              fontFamily="Barlow, system-ui, sans-serif"
+              fontFamily="Be Vietnam Pro, system-ui, sans-serif"
             >
               {axis.label}
             </text>
@@ -200,7 +200,7 @@ function RadarChart({ stats }: { stats: ComputedProfileStats }) {
               fill={stats.total > 0 ? '#e8d6a4' : '#6f7a91'}
               fontSize="12"
               fontWeight="700"
-              fontFamily="Barlow, system-ui, sans-serif"
+              fontFamily="Be Vietnam Pro, system-ui, sans-serif"
             >
               {stats.total > 0 ? axis.value : '—'}
             </text>
@@ -248,7 +248,7 @@ function ProgressRing({
           fill="#ece6d8"
           fontSize="18"
           fontWeight="700"
-          fontFamily="Barlow, system-ui, sans-serif"
+          fontFamily="Be Vietnam Pro, system-ui, sans-serif"
         >
           {valueText}
         </text>

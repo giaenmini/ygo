@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Chakra+Petch:wght@500;600;700&display=swap');
 
 .ah-root {
   --ah-bg: #0b0c10;
@@ -14,7 +14,7 @@
   --ah-dim: #6c707b;
   --ah-ok: #3ea876;
   --ah-bad: #d0544e;
-  --ah-serif: 'Cormorant Garamond', Georgia, serif;
+  --ah-serif: 'Chakra Petch', Georgia, serif;
   --ah-sans: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif;
   --ah-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -484,7 +484,7 @@
 .ah-ledger-link i {
   font-style: normal;
   font-size: 10px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   color: var(--ah-brass);
 }
 
@@ -1301,7 +1301,7 @@
   margin-top: auto;
   font-size: 9.5px;
   color: var(--ah-dim);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: 'Chakra Petch', sans-serif;
 }
 
 .ah-deck-rail {
@@ -1529,7 +1529,7 @@
 }
 
 .ah-timeline-num {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-size: 10px;
   letter-spacing: 0.18em;
   color: var(--ah-brass);
@@ -1735,7 +1735,7 @@
 .ah-room-code {
   width: 100%;
   padding: 13px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: 'Chakra Petch', sans-serif;
   font-size: 30px;
   font-weight: 700;
   letter-spacing: 0.24em;
