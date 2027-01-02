@@ -1,3 +1,4 @@
+import { PfSelect } from './PfSelect';
 import { useEffect, useMemo, useState } from 'react';
 import type { CardDefinition } from '@card-game/game-core';
 import type { DeckPreset } from '@card-game/protocol';
@@ -932,7 +933,7 @@ export function ProfileView({
                   {profile.bio || 'Chưa có lời giới thiệu. Bấm Chỉnh hồ sơ để ghi dấu ấn của bạn.'}
                 </div>
 
-                <div className="pf-fav-spot">
+                <div data-pf-hidden-fav="1" className="pf-fav-spot">
                   <div className="pf-fav-spot-left">
                     {featuredFavCard && (
                       <div className="pf-fav-thumb">
@@ -990,13 +991,13 @@ export function ProfileView({
                 </div>
               </div>
 
-              <div className="pf-surface pf-accent-cap pf-stage-panel">
+              <div data-pf-ace-section="1" className="pf-surface pf-accent-cap pf-stage-panel">
                 <div className="pf-stage-head">
                   <h2>Bộ Ba Chủ Lực</h2>
                   <span>Bấm trực tiếp lên bệ để thay lá trưng bày từ kho {allCards.length} lá</span>
                 </div>
 
-                <div className="pf-pedestals">
+                <div data-pf-ace-stage="1" className="pf-pedestals">
                   {displayOrder.map(({ slot, role, isCenter }) => {
                     const cardId = profile.aceSlots[slot];
                     const def = cardMap.get(cardId) ?? allCards[0];
@@ -1061,24 +1062,24 @@ export function ProfileView({
                   </div>
                 ) : (
                   <div className="pf-chips">
-                    <select className="pf-select" value={matchSeason} onChange={(e) => setMatchSeason(e.target.value)}>
+                    <PfSelect className="pf-select" value={matchSeason} onChange={(e) => setMatchSeason(e.target.value)}>
                       {PROFILE_SEASONS.map((s) => (
                         <option key={s.id} value={s.id}>{s.label}</option>
                       ))}
-                    </select>
-                    <select className="pf-select" value={matchMode} onChange={(e) => setMatchMode(e.target.value as MatchModeFilter)}>
+                    </PfSelect>
+                    <PfSelect className="pf-select" value={matchMode} onChange={(e) => setMatchMode(e.target.value as MatchModeFilter)}>
                       {PROFILE_MODES.map((m) => (
                         <option key={m.id} value={m.id} disabled={!m.enabled}>
                           {m.label}{!m.enabled && m.badge ? ` (${m.badge})` : ''}
                         </option>
                       ))}
-                    </select>
-                    <select className="pf-select" value={matchResult} onChange={(e) => setMatchResult(e.target.value as 'ALL' | 'WIN' | 'LOSS' | 'DRAW')}>
+                    </PfSelect>
+                    <PfSelect className="pf-select" value={matchResult} onChange={(e) => setMatchResult(e.target.value as 'ALL' | 'WIN' | 'LOSS' | 'DRAW')}>
                       <option value="ALL">Tất cả kết quả</option>
                       <option value="WIN">Thắng</option>
                       <option value="LOSS">Thua</option>
                       <option value="DRAW">Hòa</option>
-                    </select>
+                    </PfSelect>
                   </div>
                 )}
               </div>

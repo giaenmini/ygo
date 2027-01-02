@@ -2651,86 +2651,18 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
   pointer-events: none;
 }
 
-.fxq {
-  --c: #c9a24b;
-  position: fixed;
-  inset: 0;
-  z-index: 125;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 14px;
-  padding: 16px 3vw 16px 16px;
-  background: none;
-  pointer-events: none;
-  color: #f1ede2;
-  text-align: center;
-}
 
-.fxq > * {
-  max-width: 300px;
-  text-shadow: 0 2px 5px #000, 0 0 3px #000;
-}
 
-.fxq-trap {
-  --c: #e0679b;
-}
 
-.fxq-spell {
-  --c: #3fbf9a;
-}
 
-.fxq-dead {
-  --c: #e4572e;
-}
 
-.fxq-title {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--c);
-}
 
-.fxq-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-}
 
-.fxq-card {
-  animation: fxqIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
 
-.fxq-card img {
-  display: block;
-  width: min(230px, 34vh, 26vw);
-  aspect-ratio: 1;
-  object-fit: cover;
-  border: 4px solid var(--c);
-}
 
-.fxq-dead img {
-  filter: grayscale(1) brightness(0.7);
-}
 
-.fxq-name {
-  margin-top: 6px;
-  font-size: 16px;
-  font-weight: 700;
-}
 
-.fxq-note {
-  max-width: 460px;
-  font-size: 16px;
-}
 
-.fxq:has(~ .fxq) {
-  translate: -24vw 0;
-  opacity: 0.65;
-  scale: 0.85;
-}
 
 .tribute-stage {
   position: fixed;
@@ -2924,20 +2856,10 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
 }
 
 @media (max-width: 780px) {
-  .fxq {
-    padding-right: 12px;
-  }
-  .fxq-card img {
-    width: min(150px, 32vw);
-  }
-  .fxq:has(~ .fxq) {
-    translate: -18vw 0;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .result-box,
-  .fxq-card {
+  .result-box {
     animation: none;
   }
 }
@@ -5150,15 +5072,7 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
     box-shadow: 0 6px 12px rgba(0, 0, 0, 0.65);
   }
 
-  .fxq {
-    padding: 8px;
-  }
 
-  .fxq:has(~ .fxq) {
-    translate: -14vw 0;
-    opacity: 0.45;
-    scale: 0.78;
-  }
 }
 
 @media (pointer: coarse), (max-height: 520px) {
@@ -5168,14 +5082,6 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
 @media (pointer: coarse), (max-height: 520px) {
   .arena-main .board-slot, .arena-main .emz-slot, .arena-main .st-slot, .arena-main .pile-box { box-shadow: none !important; }
   .arena-main .hud-bar *, .arena-main .hud-bar *::before { filter: none !important; }
-  .fxq { padding-right: 8px; gap: 4px; }
-  .fxq > * { max-width: 180px; }
-  .fxq-title { font-size: 13px; }
-  .fxq-row { gap: 6px; }
-  .fxq-card img { width: min(84px, 22vh); border-width: 2px; }
-  .fxq-dead img { filter: none; opacity: 0.6; }
-  .fxq-name, .fxq-note { font-size: 11px; }
-  .fxq:has(~ .fxq) { display: none; }
 }
 
 @media (pointer: coarse), (max-height: 520px) {
@@ -5272,4 +5178,46 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
   #root .arena-layout .arena-main .dock-skill { width: 50px; height: 46px; gap: 1px; }
   #root .arena-layout .arena-main .dock-skill .dock-icon { width: 18px; height: 18px; }
   #root .arena-layout .arena-main .dock-skill span { font-size: 7px; }
+}
+
+@media (min-height: 521px) {
+  #root .arena-main .wing-left > .stack-group:last-child { translate: 0 32px; }
+}
+
+.cast { --cast: #8fd6c2; position: fixed; z-index: 95; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 6px; animation: cast-pop 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.cast-trap { --cast: #e59ab9; }
+.cast-monster { --cast: #f0cf80; }
+.cast img { width: 100%; aspect-ratio: 5 / 7; object-fit: cover; border: 2px solid var(--cast); border-radius: 7px; animation: cast-flash 900ms ease both; }
+.cast span { white-space: nowrap; font: 700 15px 'Cormorant Garamond', Georgia, serif; color: #f4eedf; text-shadow: 0 2px 6px #000, 0 0 3px #000; }
+@keyframes cast-pop { 0% { opacity: 0; scale: 1; } 18% { opacity: 1; } 40%, 78% { opacity: 1; scale: 1.28; } 100% { opacity: 0; scale: 1.36; } }
+@keyframes cast-flash { 0%, 100% { filter: none; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.6); } 40% { filter: brightness(1.55); box-shadow: 0 0 26px 6px var(--cast); } 70% { filter: brightness(1.05); box-shadow: 0 0 12px 2px var(--cast); } }
+
+.cast { width: clamp(104px, 24vh, 170px); translate: -50% -50%; animation-duration: 650ms; }
+.cast img { animation-duration: 650ms; }
+
+.cast { width: clamp(80px, 15vh, 116px); gap: 5px; animation-name: cast-soft; }
+.cast img { border-width: 1px; border-radius: 6px; animation-name: cast-soft-light; }
+.cast span { font-size: 13px; padding: 1px 8px; border-radius: 99px; background: rgba(10, 12, 20, 0.82); text-shadow: none; }
+@keyframes cast-soft { 0% { opacity: 0; scale: 0.94; } 22%, 78% { opacity: 1; scale: 1.06; } 100% { opacity: 0; scale: 1.08; } }
+@keyframes cast-soft-light { 0%, 100% { filter: none; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55); } 40% { filter: brightness(1.15); box-shadow: 0 0 14px 1px color-mix(in srgb, var(--cast) 55%, transparent), 0 8px 18px rgba(0, 0, 0, 0.55); } }
+
+.cast { width: clamp(68px, 12vh, 92px); gap: 0; isolation: isolate; animation: cast-once 650ms ease both; }
+.cast::before { content: ''; position: absolute; z-index: -1; inset: -45% -75%; background: radial-gradient(closest-side, color-mix(in srgb, var(--cast) 48%, transparent), transparent); }
+.cast img { border-width: 1px; border-radius: 5px; animation: none; filter: none; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6); }
+.cast span { position: absolute; top: calc(100% + 5px); font-size: 12px; padding: 1px 8px; border-radius: 99px; background: rgba(10, 12, 20, 0.85); text-shadow: none; }
+@keyframes cast-once { 0% { opacity: 0; scale: 0.92; } 25%, 75% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; } }
+
+.cast { width: clamp(92px, 18vh, 132px); animation: cast-calm 1150ms ease both; }
+.cast span { font-size: 14px; padding: 2px 10px; }
+@keyframes cast-calm { 0% { opacity: 0; scale: 0.94; } 18%, 82% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; } }
+
+#root .arena-layout details.hud-menu { position: fixed; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); right: auto; z-index: 80; }
+#root .arena-layout details.hud-menu summary { width: 38px; height: 38px; min-width: 0; min-height: 0; box-sizing: border-box; display: grid; place-items: center; color: #d9bd7a; background: #11131b; border: 1px solid #3a3a46; border-radius: 10px; }
+#root .arena-layout details.hud-menu[open] summary { border-color: #c9a24b; }
+#root .arena-layout details.hud-menu .hud-menu-list { position: absolute; top: calc(100% + 6px); left: 0; right: auto; width: 176px; max-height: calc(100dvh - 60px); overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 6px; background: #11131b; border: 1px solid #2c303d; border-radius: 10px; box-shadow: 0 16px 34px rgba(0, 0, 0, 0.6); }
+#root .arena-layout details.hud-menu .mini-btn { width: 100%; flex: none; min-height: 36px; font-size: 12px; text-align: left; padding: 0 12px; }
+@media (max-width: 950px) {
+  #root .arena-layout details.hud-menu { top: max(3px, env(safe-area-inset-top)); left: max(3px, env(safe-area-inset-left)); }
+  #root .arena-layout details.hud-menu summary { width: 30px; height: 30px; border-radius: 8px; }
+  #root .arena-main .wing-left { padding-top: 34px; }
 }

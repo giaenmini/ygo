@@ -1519,3 +1519,31 @@ button.dci-card.is-today:active {
     font-size: 12px;
   }
 }
+
+/* MOBILE_LANDSCAPE_DCI:START */
+@media (max-height: 520px) {
+  .dci-backdrop {
+    display: grid !important;
+    place-items: center !important;
+    padding:
+      max(12px, env(safe-area-inset-top))
+      max(24px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(24px, env(safe-area-inset-left)) !important;
+    box-sizing: border-box !important;
+  }
+
+  .dci-backdrop > *,
+  .dci-modal {
+    width: min(100%, 740px) !important;
+    max-width: 740px !important;
+    max-height: calc(100dvh - 28px) !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+  }
+
+  .dci-head {
+    padding: 8px 14px !important;
+  }
+}
+/* MOBILE_LANDSCAPE_DCI:END */

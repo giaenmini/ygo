@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { installBoardFrame } from './boardFrame';
 import './battle.css';
 import './styles/yugi-ui-kit.css';
 import { installHandFan } from './vfx/handFan';
@@ -12,6 +13,7 @@ import { installRotateGate } from './rotateGate';
 installBoardFx();
 installTouchDrag();
 installRotateGate();
+installBoardFrame();
 installHandFan();
 installTargetArrow();
 
@@ -42,3 +44,9 @@ if (location.search.includes('fps')) {
   };
   requestAnimationFrame(tick);
 }
+
+document.addEventListener('pointerdown', (event) => {
+  document.querySelectorAll('details.hud-menu[open]').forEach((menu) => {
+    if (!menu.contains(event.target as Node)) menu.removeAttribute('open');
+  });
+});

@@ -1617,42 +1617,7 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
 
   return (
     <div className="arena-layout">
-      <BattleFx snapshot={snapshot} />
-      <div className="arena-main" data-arena-skin={arenaSkin.id} style={arenaSkinStyle}>
-        <ArenaStage snapshot={snapshot} />
-        <header className="hud-bar hud-top">
-          <div className="hud-identity">
-            <span className="hud-avatar hud-avatar-opp" aria-hidden="true">
-              <span className="hud-avatar-inner">
-                <OpponentBossAvatar />
-              </span>
-            </span>
-            <div className="hud-name-row">
-              <span className="hud-name">{opponentName}</span>
-              {roomCode && <span className="room-tag">#{roomCode}</span>}
-              {!opponentConnected && <span className="warn-badge">MẤT KN</span>}
-            </div>
-            <div className="opp-hand-inline" title={`Bài trên tay đối thủ: ${snapshot.opponent.handCount} lá`}>
-              <HandCardsIcon />
-              <span className="opp-hand-count">{snapshot.opponent.handCount}</span>
-            </div>
-          </div>
-          <div className="hud-stats">
-            <span
-              className={`stat-lp stat-lp-opp${snapshot.opponent.hp <= 2000 && snapshot.opponent.hp > 0 ? ' is-low' : ''}`}
-              style={{ '--lp': Math.min(1, Math.max(0, snapshot.opponent.hp / 8000)) } as CSSProperties}
-            >
-              <span className="lp-track" aria-hidden="true">
-                <span
-                  className={`lp-fill${snapshot.opponent.hp <= 0 ? ' is-empty' : ''}`}
-                  style={{ width: `${Math.min(100, Math.max(0, (snapshot.opponent.hp / 8000) * 100))}%` }}
-                />
-              </span>
-              <span className="lp-text">
-                <LpValue value={snapshot.opponent.hp} />
-              </span>
-            </span>
-            <details className="hud-menu"><summary aria-label="Menu">&#9776;</summary><div className="hud-menu-list"><button
+            <details className="hud-menu"><summary aria-label="Cài đặt" title="Cài đặt"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><circle cx="12" cy="12" r="7" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M4.9 19.1l2.2-2.2M16.9 7.1l2.2-2.2" /></svg></summary><div className="hud-menu-list"><button
               type="button"
               className="mini-btn battle-log-btn"
               onClick={() => setShowLogModal(true)}
@@ -1690,6 +1655,41 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
             <GameButton variant="danger" onClick={() => (snapshot.winnerId ? resetToLobby() : setAskLeave(true))}>
               {snapshot.winnerId ? 'Thoát' : 'Đầu hàng'}
             </GameButton></div></details>
+      <BattleFx snapshot={snapshot} />
+      <div className="arena-main" data-arena-skin={arenaSkin.id} style={arenaSkinStyle}>
+        <ArenaStage snapshot={snapshot} />
+        <header className="hud-bar hud-top">
+          <div className="hud-identity">
+            <span className="hud-avatar hud-avatar-opp" aria-hidden="true">
+              <span className="hud-avatar-inner">
+                <OpponentBossAvatar />
+              </span>
+            </span>
+            <div className="hud-name-row">
+              <span className="hud-name">{opponentName}</span>
+              {roomCode && <span className="room-tag">#{roomCode}</span>}
+              {!opponentConnected && <span className="warn-badge">MẤT KN</span>}
+            </div>
+            <div className="opp-hand-inline" title={`Bài trên tay đối thủ: ${snapshot.opponent.handCount} lá`}>
+              <HandCardsIcon />
+              <span className="opp-hand-count">{snapshot.opponent.handCount}</span>
+            </div>
+          </div>
+          <div className="hud-stats">
+            <span
+              className={`stat-lp stat-lp-opp${snapshot.opponent.hp <= 2000 && snapshot.opponent.hp > 0 ? ' is-low' : ''}`}
+              style={{ '--lp': Math.min(1, Math.max(0, snapshot.opponent.hp / 8000)) } as CSSProperties}
+            >
+              <span className="lp-track" aria-hidden="true">
+                <span
+                  className={`lp-fill${snapshot.opponent.hp <= 0 ? ' is-empty' : ''}`}
+                  style={{ width: `${Math.min(100, Math.max(0, (snapshot.opponent.hp / 8000) * 100))}%` }}
+                />
+              </span>
+              <span className="lp-text">
+                <LpValue value={snapshot.opponent.hp} />
+              </span>
+            </span>
           </div>
         </header>
 
@@ -2161,12 +2161,6 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                 </span>
                 <span className="lp-text">
                   <LpValue value={snapshot.self.hp} />
-                </span>
-              </span>
-              <span className={`summon-chip ${snapshot.self.normalSummonUsed ? 'summon-used' : 'summon-ready'}`}>
-                <span className="summon-chip-inner">
-                  <span className="summon-dot" aria-hidden="true" />
-                  {snapshot.self.normalSummonUsed ? 'ĐÃ GỌI' : 'CHƯA GỌI'}
                 </span>
               </span>
             </div>

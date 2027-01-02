@@ -1,4 +1,4 @@
-import { pushFx } from './fxQueue';
+import { castFx } from './fxQueue';
 import { emitArenaVfx } from './vfx/vfxBus';
 import { ATTACK_IMPACT_MS, clearCardMotion, playCardMotion } from './vfx/cardMotion';
 import { stopResultMusic } from './vfx/bgm';
@@ -94,6 +94,7 @@ let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let errorTimer: ReturnType<typeof setTimeout> | null = null;
 let logSeq = 0;
 const vfxDelayTimers = new Set<ReturnType<typeof setTimeout>>();
+let busyUntil = 0;
 
 function isReducedMotion(): boolean {
   return (
@@ -375,34 +376,48 @@ export const useGameStore = create<GameStore>((set, get) => {
         ) {
           playSfx('phaseChange');
         }
-        const hasAttack = playCardMotion(msg.events, myId, msg.snapshot);
-        pushFx(msg.events, myId);
-        if (hasAttack) {
-          const delayedEvents = msg.events;
-          const delayedSnapshot = msg.snapshot;
-          const timerId = setTimeout(() => {
-            vfxDelayTimers.delete(timerId);
-            emitArenaVfx(delayedEvents, myId, delayedSnapshot, { skipAttackSfx: true });
-          }, ATTACK_IMPACT_MS);
-          vfxDelayTimers.add(timerId);
+        const apply = () => {
+          const current = get();
+          const hasAttack = playCardMotion(msg.events, myId, msg.snapshot);
+          if (hasAttack) {
+            const delayedEvents = msg.events;
+            const delayedSnapshot = msg.snapshot;
+            const timerId = setTimeout(() => {
+              vfxDelayTimers.delete(timerId);
+              emitArenaVfx(delayedEvents, myId, delayedSnapshot, { skipAttackSfx: true });
+            }, ATTACK_IMPACT_MS);
+            vfxDelayTimers.add(timerId);
+          } else {
+            emitArenaVfx(msg.events, myId, msg.snapshot);
+          }
+          const added = msg.events.map((ev) => {
+            logSeq += 1;
+            return { id: logSeq, text: formatEvent(ev, myId, current.opponentName) };
+          }).filter((entry) => entry.text.length > 0);
+          set({
+            turnDeadline: msg.turnDeadline,
+            snapshot: msg.snapshot,
+            logs: [...added.reverse(), ...current.logs].slice(0, 60),
+          });
+          trackMatchStateUpdate({
+            playerId: myId,
+            opponentName: current.opponentName,
+            events: msg.events,
+            snapshot: msg.snapshot,
+          });
+        };
+        const now = performance.now();
+        const start = Math.max(now, busyUntil);
+        busyUntil = start + castFx(msg.events, myId, start - now);
+        if (busyUntil <= now) {
+          apply();
         } else {
-          emitArenaVfx(msg.events, myId, msg.snapshot);
+          const holdId = setTimeout(() => {
+            vfxDelayTimers.delete(holdId);
+            apply();
+          }, busyUntil - now);
+          vfxDelayTimers.add(holdId);
         }
-        const added = msg.events.map((ev) => {
-          logSeq += 1;
-          return { id: logSeq, text: formatEvent(ev, myId, current.opponentName) };
-        }).filter((entry) => entry.text.length > 0);
-        set({
-          turnDeadline: msg.turnDeadline,
-          snapshot: msg.snapshot,
-          logs: [...added.reverse(), ...current.logs].slice(0, 60),
-        });
-        trackMatchStateUpdate({
-          playerId: myId,
-          opponentName: current.opponentName,
-          events: msg.events,
-          snapshot: msg.snapshot,
-        });
       } else if (msg.type === 'OPPONENT_CONNECTION') {
         set({
           opponentConnected: msg.connected,
@@ -594,6 +609,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     resetToLobby: () => {
       vfxDelayTimers.forEach((id) => clearTimeout(id));
       vfxDelayTimers.clear();
+      busyUntil = 0;
       clearSfxTimers();
       stopResultMusic();
       clearCardMotion();

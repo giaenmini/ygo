@@ -527,3 +527,26 @@
     width: 26px;
   }
 }
+
+/* MOBILE_LANDSCAPE_CFP:START */
+@media (max-height: 520px) {
+  .cfp-backdrop {
+    display: grid !important;
+    place-items: center !important;
+    padding:
+      max(14px, env(safe-area-inset-top))
+      max(24px, env(safe-area-inset-right))
+      max(14px, env(safe-area-inset-bottom))
+      max(24px, env(safe-area-inset-left)) !important;
+    box-sizing: border-box !important;
+  }
+
+  .cfp-backdrop > * {
+    width: min(100%, 720px) !important;
+    max-width: 720px !important;
+    max-height: calc(100dvh - 28px) !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+  }
+}
+/* MOBILE_LANDSCAPE_CFP:END */

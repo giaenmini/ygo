@@ -830,3 +830,72 @@
     display: none;
   }
 }
+
+/* MOBILE_LANDSCAPE_DECKS:START */
+@media (max-height: 520px) {
+  #root .ah-subview:has(.ah-decks-layout) {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    max-height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  #root .ah-subview:has(> .ah-decks-layout) > :first-child:not(.ah-decks-layout) {
+    flex: 0 0 auto !important;
+  }
+
+  #root .ah-subview:has(.ah-decks-layout) .ah-decks-layout {
+    flex: 1 1 0% !important;
+    height: auto !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  .ah-decks-layout > * {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .dr-rail {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    gap: 6px !important;
+    padding: 6px !important;
+    box-sizing: border-box !important;
+  }
+
+  .dr-list {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+  }
+
+  .dr-dock {
+    flex: 0 0 auto !important;
+    max-height: 55% !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    margin-top: 0 !important;
+    padding: 6px 8px !important;
+    gap: 4px !important;
+    box-sizing: border-box !important;
+  }
+}
+/* MOBILE_LANDSCAPE_DECKS:END */

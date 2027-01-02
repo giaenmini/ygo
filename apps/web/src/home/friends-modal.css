@@ -277,3 +277,31 @@
     transition: none !important;
   }
 }
+
+/* MOBILE_LANDSCAPE_FM:START */
+@media (max-height: 520px) {
+  .fm-backdrop {
+    display: grid !important;
+    place-items: center !important;
+    padding:
+      max(22px, env(safe-area-inset-top))
+      max(24px, env(safe-area-inset-right))
+      max(14px, env(safe-area-inset-bottom))
+      max(24px, env(safe-area-inset-left)) !important;
+    box-sizing: border-box !important;
+  }
+
+  .fm-backdrop > *,
+  .fm-shell {
+    width: min(100%, 660px) !important;
+    max-width: 660px !important;
+    max-height: calc(100dvh - 42px) !important;
+    box-sizing: border-box !important;
+  }
+
+  .fm-panel {
+    max-height: calc(100dvh - 42px) !important;
+    box-sizing: border-box !important;
+  }
+}
+/* MOBILE_LANDSCAPE_FM:END */
