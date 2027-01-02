@@ -1322,6 +1322,11 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
     const canPlay = def.kind === 'SPELL' ? canPlaySpellNow(card, snapshot, true) : false;
     const canSet = canSetCardNow(card, snapshot);
     if (!canPlay && !canSet) return;
+    const activation = def.kind === 'SPELL' ? def.effects?.find((e) => e.trigger === 'ON_ACTIVATE') : undefined;
+    if (canPlay && !canSet && activation?.target?.zone === 'MONSTERS') {
+      handleTriggerSpellPlay(card);
+      return;
+    }
     setPending({ kind: 'ST_READY', card, canPlay, canSet });
   };
 
@@ -1716,56 +1721,41 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
               </div>
             </div>
 
-            <div className="st-cluster">
-              {Array.from({ length: SPELL_TRAP_SLOTS }).map((_, idx) => {
-                const card = snapshot.self.spellTraps[idx] ?? null;
-                const canSetHere = pending.kind === 'ST_READY' && pending.canSet && !card;
-                const canFlipPlay =
-                  card !== null && card.isFaceDown && canPlaySpellNow(card, snapshot, false);
-                const trapStatus =
-                  card !== null && card.isFaceDown
-                    ? getFaceDownTrapStatus(card, snapshot)
-                    : 'NONE';
-                return (
-                  <SpellTrapSquare
-                    key={`self_st_${idx}`}
-                    slot={card}
-                    emptyLabel={`P${idx + 1}`}
-                    isSelf
-                    highlight={
-                      canSetHere
-                        ? 'SET'
-                        : canFlipPlay
-                          ? 'PLAY'
-                          : trapStatus !== 'NONE'
-                            ? trapStatus
-                            : 'NONE'
-                    }
-                    selected={pending.kind === 'ST_ACTIVATE' && card !== null && pending.card.instanceId === card.instanceId}
-                    onInspect={(c) => setInspectedCard(c)}
-                    onClick={() => handleSelfStSlotClick(idx, card, false)}
-                  />
-                );
-              })}
-              <SpellTrapSquare
-                slot={snapshot.self.fieldSpell}
-                emptyLabel="FLD"
-                isField
-                isSelf
-                highlight={
-                  snapshot.self.fieldSpell?.isFaceDown &&
-                  canPlaySpellNow(snapshot.self.fieldSpell, snapshot, false)
-                    ? 'PLAY'
-                    : 'NONE'
+            <div className="stack-group">
+              <button
+                type="button"
+                className="pile-box pile-btn pile-extra"
+                data-empty={snapshot.self.extraDeck.length === 0 ? 'true' : 'false'}
+                onClick={() =>
+                  setListModal({
+                    title: 'Extra Deck của bạn',
+                    cards: snapshot.self.extraDeck,
+                    emptyText: 'Extra Deck đang trống.',
+                  })
                 }
-                selected={
-                  pending.kind === 'ST_ACTIVATE' &&
-                  snapshot.self.fieldSpell !== null &&
-                  pending.card.instanceId === snapshot.self.fieldSpell.instanceId
+              >
+                <span className="pile-label">EXTRA</span>
+                <span className="pile-count">{snapshot.self.extraDeck.length}</span>
+              </button>
+              <button
+                type="button"
+                className={`pile-box pile-btn pile-gy${snapshot.self.graveyard.length > 0 ? ' has-cards' : ''}`}
+                onClick={() =>
+                  setListModal({
+                    title: 'Mộ của bạn',
+                    cards: snapshot.self.graveyard,
+                    emptyText: 'Mộ bài đang trống.',
+                  })
                 }
-                onInspect={(c) => setInspectedCard(c)}
-                onClick={() => handleSelfStSlotClick(0, snapshot.self.fieldSpell, true)}
-              />
+              >
+                <GyTopArt card={snapshot.self.graveyard[snapshot.self.graveyard.length - 1]} />
+                <span className="pile-label">GY</span>
+                <span className="pile-count">{snapshot.self.graveyard.length}</span>
+              </button>
+              <div className="pile-box pile-deck" data-empty={snapshot.self.deckCount === 0 ? 'true' : 'false'}>
+                <span className="pile-label">DECK</span>
+                <span className="pile-count">{snapshot.self.deckCount}</span>
+              </div>
             </div>
           </div>
 
@@ -1820,12 +1810,15 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
 
             <div className="emz-row">
               <div className="emz-info">
-                <span className={`turn-chip ${isMyTurn ? 'turn-mine' : 'turn-opp'}`}>
-                  T{snapshot.turnNumber} · {isMyTurn ? 'BẠN' : 'ĐỊCH'} · {snapshot.phase}
-                </span>
-                <span className={`timer-chip ${timeLeft <= 10 && isMyTurn ? 'timer-low' : ''}`}>
-                  {timeLeft}s
-                </span>
+                <div
+                  className={`turn-clock ${isMyTurn ? 'is-mine' : 'is-opp'} ${timeLeft <= 10 ? 'is-low' : ''}`}
+                  role="timer"
+                  aria-label={`${isMyTurn ? 'Lượt của bạn' : 'Lượt đối thủ'}, còn ${timeLeft} giây`}
+                >
+                  <small>{isMyTurn ? 'BẠN' : 'ĐỊCH'}</small>
+                  <strong>{timeLeft}</strong>
+                  <i style={{ transform: `scaleX(${Math.min(1, Math.max(0, timeLeft / 45))})` }} />
+                </div>
               </div>
 
               {renderEmzSlot(0)}
@@ -2093,41 +2086,56 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
               />
             </div>
 
-            <div className="stack-group">
-              <button
-                type="button"
-                className="pile-box pile-btn pile-extra"
-                data-empty={snapshot.self.extraDeck.length === 0 ? 'true' : 'false'}
-                onClick={() =>
-                  setListModal({
-                    title: 'Extra Deck của bạn',
-                    cards: snapshot.self.extraDeck,
-                    emptyText: 'Extra Deck đang trống.',
-                  })
+            <div className="st-cluster">
+              {Array.from({ length: SPELL_TRAP_SLOTS }).map((_, idx) => {
+                const card = snapshot.self.spellTraps[idx] ?? null;
+                const canSetHere = pending.kind === 'ST_READY' && pending.canSet && !card;
+                const canFlipPlay =
+                  card !== null && card.isFaceDown && canPlaySpellNow(card, snapshot, false);
+                const trapStatus =
+                  card !== null && card.isFaceDown
+                    ? getFaceDownTrapStatus(card, snapshot)
+                    : 'NONE';
+                return (
+                  <SpellTrapSquare
+                    key={`self_st_${idx}`}
+                    slot={card}
+                    emptyLabel={`P${idx + 1}`}
+                    isSelf
+                    highlight={
+                      canSetHere
+                        ? 'SET'
+                        : canFlipPlay
+                          ? 'PLAY'
+                          : trapStatus !== 'NONE'
+                            ? trapStatus
+                            : 'NONE'
+                    }
+                    selected={pending.kind === 'ST_ACTIVATE' && card !== null && pending.card.instanceId === card.instanceId}
+                    onInspect={(c) => setInspectedCard(c)}
+                    onClick={() => handleSelfStSlotClick(idx, card, false)}
+                  />
+                );
+              })}
+              <SpellTrapSquare
+                slot={snapshot.self.fieldSpell}
+                emptyLabel="FLD"
+                isField
+                isSelf
+                highlight={
+                  snapshot.self.fieldSpell?.isFaceDown &&
+                  canPlaySpellNow(snapshot.self.fieldSpell, snapshot, false)
+                    ? 'PLAY'
+                    : 'NONE'
                 }
-              >
-                <span className="pile-label">EXTRA</span>
-                <span className="pile-count">{snapshot.self.extraDeck.length}</span>
-              </button>
-              <button
-                type="button"
-                className={`pile-box pile-btn pile-gy${snapshot.self.graveyard.length > 0 ? ' has-cards' : ''}`}
-                onClick={() =>
-                  setListModal({
-                    title: 'Mộ của bạn',
-                    cards: snapshot.self.graveyard,
-                    emptyText: 'Mộ bài đang trống.',
-                  })
+                selected={
+                  pending.kind === 'ST_ACTIVATE' &&
+                  snapshot.self.fieldSpell !== null &&
+                  pending.card.instanceId === snapshot.self.fieldSpell.instanceId
                 }
-              >
-                <GyTopArt card={snapshot.self.graveyard[snapshot.self.graveyard.length - 1]} />
-                <span className="pile-label">GY</span>
-                <span className="pile-count">{snapshot.self.graveyard.length}</span>
-              </button>
-              <div className="pile-box pile-deck" data-empty={snapshot.self.deckCount === 0 ? 'true' : 'false'}>
-                <span className="pile-label">DECK</span>
-                <span className="pile-count">{snapshot.self.deckCount}</span>
-              </div>
+                onInspect={(c) => setInspectedCard(c)}
+                onClick={() => handleSelfStSlotClick(0, snapshot.self.fieldSpell, true)}
+              />
             </div>
           </div>
         </div>
@@ -2172,7 +2180,10 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                 disabled={!canOpenSkill || effectCards.length === 0}
                 onClick={() => { unlockSfx(); playSfx('uiClick'); setPending({ kind: 'EFFECT_PICK', card: null }); }}
               >
-                Hiệu ứng
+                <svg className="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z" /><path d="M18.500 3v4M16.500 5h4" />
+                </svg>
+                <span>Hiệu ứng</span>
               </button>
               {synchroAvailable && (
                 <button
@@ -2181,7 +2192,10 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                   disabled={!canOpenSkill || snapshot.phase === 'BATTLE'}
                   onClick={() => { unlockSfx(); playSfx('uiClick'); setPending({ kind: 'SYNCHRO_PICK', card: null }); }}
                 >
-                  Synchro
+                  <svg className="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.500" /><path d="M12 1v4M12 19v4M1 12h4M19 12h4" />
+                  </svg>
+                  <span>Synchro</span>
                 </button>
               )}
               <button
@@ -2190,7 +2204,10 @@ function BoardView({ snapshot }: { snapshot: PlayerSnapshot }) {
                 disabled={!canOpenSkill || !xyzAvailable || snapshot.phase === 'BATTLE'}
                 onClick={() => { unlockSfx(); playSfx('uiClick'); setPending({ kind: 'XYZ_PICK', card: null }); }}
               >
-                Xyz
+                <svg className="dock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5" />
+                </svg>
+                <span>Xyz</span>
               </button>
             </div>
             <button

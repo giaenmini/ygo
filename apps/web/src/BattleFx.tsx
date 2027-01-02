@@ -77,7 +77,10 @@ export function BattleFx({ snapshot }: { snapshot: PlayerSnapshot }) {
   const mine = snapshot.activePlayerId === snapshot.self.id;
   return snapshot.winnerId || !openingDrawDone ? null : (
     <div key={snapshot.turnNumber} className={`turn-banner ${mine ? '' : 'turn-banner-opp'}`} aria-hidden="true">
-      {mine ? 'Lượt của bạn' : 'Lượt đối thủ'}
+      <span className="tb-plate">
+        <span className="tb-turn">LƯỢT {snapshot.turnNumber}</span>
+        <span className="tb-title">{mine ? 'Lượt của bạn' : 'Lượt đối thủ'}</span>
+      </span>
     </div>
   );
 }

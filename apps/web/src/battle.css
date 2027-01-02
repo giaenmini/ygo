@@ -5248,3 +5248,28 @@ html, body, #root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
   margin: 4px 0 6px;
   width: 100%;
 }
+
+#root .arena-main .turn-clock { --c: #6fb0ff; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: clamp(56px, 7vw, 92px); padding: 3px 0 8px; background: linear-gradient(180deg, #17213a, #0a0f1d); box-shadow: inset 0 1px 0 rgba(242, 211, 136, 0.75), inset 0 -1px 0 rgba(242, 211, 136, 0.3); clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%); }
+#root .arena-main .turn-clock.is-opp { --c: #e8766b; }
+#root .arena-main .turn-clock small { color: var(--c); font: 700 clamp(7px, 1vw, 10px)/1 'Be Vietnam Pro', system-ui, sans-serif; letter-spacing: 0.16em; }
+#root .arena-main .turn-clock strong { color: #f7ecd0; font: 700 clamp(19px, 2.4vw, 32px)/1.05 'Cormorant Garamond', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
+#root .arena-main .turn-clock i { position: absolute; left: 12px; right: 12px; bottom: 4px; height: 2px; background: var(--c); transform-origin: left; transition: transform 1s linear; }
+#root .arena-main .turn-clock.is-low { --c: #ff6257; }
+#root .arena-main .turn-clock.is-low strong { color: #ff8a7e; }
+@media (prefers-reduced-motion: reduce) { #root .arena-main .turn-clock i { transition: none; } }
+
+#root .arena-layout .arena-main .dock-skill { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 66px; height: 60px; padding: 0; border: 0; border-radius: 0; background: linear-gradient(170deg, #f6dc94, #b58a37 50%, #6f501d); color: #f7e3a8; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); transition: translate 0.15s ease-out; }
+#root .arena-layout .arena-main .dock-skill::before { content: ''; position: absolute; inset: 1.5px; z-index: -1; clip-path: inherit; background: linear-gradient(180deg, #1c2a49, #0a1020); }
+#root .arena-layout .arena-main .dock-skill .dock-icon { width: 23px; height: 23px; flex: none; }
+#root .arena-layout .arena-main .dock-skill span { font: 700 9px/1 'Be Vietnam Pro', system-ui, sans-serif; white-space: nowrap; }
+#root .arena-layout .arena-main .dock-skill:disabled { background: #39415a; color: #7d869e; }
+#root .arena-layout .arena-main .dock-skill:active:not(:disabled) { translate: 0 1px; }
+#root .arena-layout .arena-main .dock-skill:focus-visible { background: #fff3cf; }
+@media (hover: hover) {
+  #root .arena-layout .arena-main .dock-skill:hover:not(:disabled) { translate: 0 -2px; }
+}
+@media (max-height: 520px), (max-width: 780px) {
+  #root .arena-layout .arena-main .dock-skill { width: 50px; height: 46px; gap: 1px; }
+  #root .arena-layout .arena-main .dock-skill .dock-icon { width: 18px; height: 18px; }
+  #root .arena-layout .arena-main .dock-skill span { font-size: 7px; }
+}

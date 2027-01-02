@@ -26,6 +26,7 @@ type Drag = {
   x: number;
   y: number;
   fromHand: boolean;
+  spellSide?: 'SELF' | 'OPP';
   ghost?: HTMLElement;
   line?: SVGSVGElement;
   horizon?: HTMLElement;
@@ -351,6 +352,31 @@ function autoPlay(slot: HTMLElement | null | undefined, card: HTMLElement) {
   });
 }
 
+function getSpellSide(el: Element): 'SELF' | 'OPP' | undefined {
+  const def = getDefFromElement(el);
+  if (def?.kind !== 'SPELL') return undefined;
+  const target = def.effects?.find((e) => e.trigger === 'ON_ACTIVATE')?.target;
+  if (target?.zone !== 'MONSTERS') return undefined;
+  return target.side === 'OPP' || target.side === 'SELF' ? target.side : undefined;
+}
+
+function findSpellTarget(el: Element | null, side: 'SELF' | 'OPP'): HTMLElement | null {
+  const card = el?.closest<HTMLElement>('[data-iid], .hidden-card-tile');
+  if (!card || !card.closest('.board-slot, .emz-slot')) return null;
+  return isOpponentMonsterElement(card) === (side === 'OPP') ? card : null;
+}
+
+function castOnTarget(source: HTMLElement, target: HTMLElement | null) {
+  requestAnimationFrame(() => {
+    if (!target) {
+      if (source.classList.contains('card-selected')) source.click();
+      return;
+    }
+    findButtonByLabel('Kích hoạt')?.click();
+    requestAnimationFrame(() => target.click());
+  });
+}
+
 function makeArrow(): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
@@ -462,9 +488,13 @@ export function installTouchDrag() {
           toast('Quái vật luôn triệu hồi ở thế ATK — kéo lên để gọi');
           return;
         }
+        drag.spellSide = getSpellSide(drag.el);
         select(drag.el);
         unlockSfx();
         playSfx('cardPick');
+        if (drag.spellSide) drag.line = makeArrow();
+      }
+      if (drag.fromHand && !drag.spellSide) {
         const ghost = drag.el.cloneNode(true) as HTMLElement;
         ghost.removeAttribute('data-iid');
         ghost.classList.add('drag-ghost');
@@ -473,7 +503,7 @@ export function installTouchDrag() {
         document.body.appendChild(ghost);
         drag.ghost = ghost;
         drag.el.setAttribute('data-dragging', '');
-      } else {
+      } else if (!drag.fromHand) {
         const el = drag.el;
         const iid = el.dataset.iid;
         const pos = el.dataset.pos;
@@ -538,7 +568,7 @@ export function installTouchDrag() {
       dot.setAttribute('cy', `${e.clientY}`);
 
       const hit = document.elementFromPoint(e.clientX, e.clientY);
-      const oppCard = findOpponentMonsterUnder(hit);
+      const oppCard = drag.spellSide ? findSpellTarget(hit, drag.spellSide) : findOpponentMonsterUnder(hit);
       if (drag.hoveredTarget !== oppCard) {
         drag.hoveredTarget?.classList.remove('is-attack-hover');
         oppCard?.classList.add('is-attack-hover');
@@ -546,7 +576,7 @@ export function installTouchDrag() {
       }
 
       const midY = getFieldMidY();
-      const directArmed = !oppCard && !hasOpponentMonster() && midY !== null && e.clientY < midY;
+      const directArmed = !drag.spellSide && !oppCard && !hasOpponentMonster() && midY !== null && e.clientY < midY;
       drag.line.classList.toggle('is-target-locked', Boolean(oppCard));
       drag.line.classList.toggle('is-direct-armed', directArmed);
       line.setAttribute('marker-end', oppCard || directArmed ? 'url(#ygoAtkRed)' : 'url(#ygoAtkGold)');
@@ -570,6 +600,7 @@ export function installTouchDrag() {
     const dragged = Boolean(drag.ghost || drag.line);
     const source = drag.el;
     const fromHand = drag.fromHand;
+    const spellSide = drag.spellSide;
     cancelAll();
     if (!dragged) return;
 
@@ -577,6 +608,10 @@ export function installTouchDrag() {
     const hit = document.elementFromPoint(e.clientX, e.clientY);
     if (fromHand) {
       playSfx('cardDrop');
+      if (spellSide) {
+        castOnTarget(source, findSpellTarget(hit, spellSide));
+        return;
+      }
       if (!hit?.closest('.hand-tray')) {
         const dropSlot = hit?.closest<HTMLElement>('.board-slot.slot-summon');
         const validEmpty = dropSlot && !dropSlot.querySelector('[data-iid]') ? dropSlot : null;

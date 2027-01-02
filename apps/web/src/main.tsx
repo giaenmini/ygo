@@ -4,6 +4,7 @@ import { App } from './App';
 import './battle.css';
 import './styles/yugi-ui-kit.css';
 import { installHandFan } from './vfx/handFan';
+import { installTargetArrow } from './targetArrow';
 import { installBoardFx } from './fxBoard';
 import { installTouchDrag } from './touchDrag';
 import { installRotateGate } from './rotateGate';
@@ -12,6 +13,7 @@ installBoardFx();
 installTouchDrag();
 installRotateGate();
 installHandFan();
+installTargetArrow();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
